@@ -2,7 +2,7 @@
 
 **LeoRadar** is a cross-platform desktop application for discovering devices on your local IPv4 network. It is developed by YoungLionOrganization with C++20 and Qt 6.
 
-> Current status: early development. The first milestone provides interface detection, manual CIDR input, concurrent ICMP ping discovery, and a live device results view.
+> Current status: early development. The first milestone provides interface detection, manual CIDR input, concurrent ICMP ping discovery, live incremental device results, and automated CIDR unit tests.
 
 ## Features
 
@@ -34,7 +34,7 @@ Install a C++ compiler, CMake, Ninja or Make, and the Qt 6 development packages 
 ### Linux (CachyOS / Arch Linux)
 
 ```bash
-sudo pacman -S --needed base-devel cmake ninja qt6-base
+sudo pacman -S --needed base-devel cmake ninja qt6-base iputils
 
 git clone https://github.com/YoungLionOrganization/LeoRadar.git
 cd LeoRadar
@@ -46,7 +46,7 @@ cmake --build build
 ### Ubuntu / Debian
 
 ```bash
-sudo apt install build-essential cmake ninja-build qt6-base-dev
+sudo apt install build-essential cmake ninja-build qt6-base-dev iputils-ping
 git clone https://github.com/YoungLionOrganization/LeoRadar.git
 cd LeoRadar
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -84,7 +84,8 @@ LICENSE
 - [ ] MAC address and vendor identification
 - [ ] Export results to CSV and JSON
 - [ ] Packaging for Linux, Windows, and macOS
-- [ ] Automated scanner unit and integration tests
+- [x] Automated IPv4 CIDR scanner unit tests
+- [ ] Discovery integration tests
 
 ## License
 
