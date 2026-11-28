@@ -22,7 +22,11 @@ struct ScanRequest
 class NetworkScanner
 {
 public:
+    using CancelCheck = std::function<bool()>;
+    using ResultCallback = std::function<void(const ScanResult &)>;
+
     static bool parseCidr(const QString &cidr, ScanRequest &request, QString &error);
     static QVector<ScanResult> scan(const ScanRequest &request,
-                                    const std::function<bool()> &shouldCancel);
+                                    const CancelCheck &shouldCancel,
+                                    const ResultCallback &onResult = {});
 };
