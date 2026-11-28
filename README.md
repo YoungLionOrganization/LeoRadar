@@ -84,7 +84,7 @@ LICENSE
 - [ ] MAC address and vendor identification
 - [ ] Export results to CSV and JSON
 - [ ] Packaging for Linux, Windows, and macOS
-- [x] Automated IPv4 CIDR scanner unit tests
+- [ ] Automated IPv4 CIDR scanner unit tests (CI verification pending)
 - [ ] Discovery integration tests
 
 ## License
