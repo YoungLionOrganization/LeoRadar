@@ -12,6 +12,10 @@ class QLabel;
 class QPushButton;
 class QProgressBar;
 class QTableView;
+class QSortFilterProxyModel;
+class QStackedWidget;
+class QListWidget;
+class QLineEdit;
 
 class MainWindow final : public QMainWindow
 {
@@ -30,17 +34,34 @@ private slots:
 private:
     void setScanning(bool scanning);
     void addResult(const ScanResult &result);
+    void navigateTo(int page);
+    void updateDeviceDetails();
     QString selectedInterfaceCidr() const;
 
     QComboBox *m_interfaceCombo{};
+    QComboBox *m_statusFilter{};
+    QLineEdit *m_searchEdit{};
     QPushButton *m_scanButton{};
     QPushButton *m_stopButton{};
     QPushButton *m_refreshButton{};
     QLabel *m_statusLabel{};
     QLabel *m_countLabel{};
+    QLabel *m_discoveredValue{};
+    QLabel *m_onlineValue{};
+    QLabel *m_unknownValue{};
+    QLabel *m_portsValue{};
+    QLabel *m_detailIp{};
+    QLabel *m_detailHostname{};
+    QLabel *m_detailStatus{};
+    QLabel *m_detailMac{};
+    QLabel *m_detailVendor{};
+    QLabel *m_detailLatency{};
     QProgressBar *m_progress{};
     QTableView *m_table{};
     QStandardItemModel *m_model{};
+    QSortFilterProxyModel *m_proxy{};
+    QStackedWidget *m_pages{};
+    QListWidget *m_navigation{};
     QFutureWatcher<QVector<ScanResult>> *m_watcher{};
     std::atomic_bool m_cancelRequested{false};
     quint64 m_scanGeneration{0};
