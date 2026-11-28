@@ -35,6 +35,7 @@ private:
     QComboBox *m_interfaceCombo{};
     QPushButton *m_scanButton{};
     QPushButton *m_stopButton{};
+    QPushButton *m_refreshButton{};
     QLabel *m_statusLabel{};
     QLabel *m_countLabel{};
     QProgressBar *m_progress{};
