@@ -4,6 +4,7 @@
 #include <QFrame>
 #include <QAbstractItemView>
 #include <QMetaObject>
+#include <QHostInfo>
 #include <QNetworkAddressEntry>
 #include <QHeaderView>
 #include <QLabel>
@@ -204,24 +205,38 @@ void MainWindow::startScan()
     m_model->removeRows(0, m_model->rowCount());
     m_countLabel->setText("0 cihaz bulundu");
     m_cancelRequested = false;
+    const quint64 scanGeneration = ++m_scanGeneration;
     m_statusLabel->setText("Ağ taranıyor: " + m_cidrEdit->text());
     m_progress->setRange(0, 0);
     m_progress->show();
     setScanning(true);
 
-    m_watcher->setFuture(QtConcurrent::run([this, request] {
+    m_watcher->setFuture(QtConcurrent::run([this, request, scanGeneration] {
         return NetworkScanner::scan(
             request,
             [this] { return m_cancelRequested.load(); },
-            [this](const ScanResult &result) {
-                QMetaObject::invokeMethod(this, [this, result] {
+            [this, scanGeneration](const ScanResult &result) {
+                QMetaObject::invokeMethod(this, [this, result, scanGeneration] {
+                    if (scanGeneration != m_scanGeneration)
+                        return;
+
                     addResult(result);
                     m_countLabel->setText(QString("%1 cihaz bulundu").arg(m_model->rowCount()));
+
+                    // Reverse DNS is independent of the scan and never blocks a probe worker.
+                    const QString ip = result.ip;
+                    QHostInfo::lookupHost(ip, this, [this, ip, scanGeneration](const QHostInfo &info) {
+                        if (scanGeneration != m_scanGeneration
+                            || info.error() != QHostInfo::NoError
+                            || info.hostName() == ip)
+                            return;
+
+                        addResult({ip, info.hostName(), "Çevrimiçi"});
+                    });
                 }, Qt::QueuedConnection);
             });
     }));
 }
-
 void MainWindow::stopScan()
 {
     m_cancelRequested = true;
