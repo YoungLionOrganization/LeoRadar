@@ -44,5 +44,4 @@ private:
     QStandardItemModel *m_model{};
     QFutureWatcher<QVector<ScanResult>> *m_watcher{};
     std::atomic_bool m_cancelRequested{false};
-    int m_completed{};
 };
