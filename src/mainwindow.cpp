@@ -250,6 +250,14 @@ void MainWindow::handleScanFinished()
 
 void MainWindow::addResult(const ScanResult &result)
 {
+    const auto existing = m_model->findItems(result.ip, Qt::MatchExactly, 0);
+    if (!existing.isEmpty()) {
+        const int row = existing.constFirst()->row();
+        m_model->item(row, 1)->setText(result.hostname.isEmpty() ? "—" : result.hostname);
+        m_model->item(row, 2)->setText(result.status);
+        return;
+    }
+
     m_model->appendRow({
         new QStandardItem(result.ip),
         new QStandardItem(result.hostname.isEmpty() ? "—" : result.hostname),
