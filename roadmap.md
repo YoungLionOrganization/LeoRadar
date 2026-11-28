@@ -609,3 +609,45 @@ Bağlantılar geliştirme sırasında yeniden kontrol edilmelidir; API, platform
 - Geliştirme doğrudan main dalında yürütülür; değişiklikler küçük ve doğrulanabilir tutulmalı, test edilmeden tamamlandı işaretlenmemelidir.
 
 **Nihai hedef:** İlk açılışta anlaşılır, günlük kullanımda hızlı, ileri kullanımda güçlü, teknik olarak güvenilir ve bakımı sürdürülebilir bir LeoRadar.
+
+## UI implementation roadmap (execution checklist)
+
+The visual direction above is binding. The following stages are ordered to avoid building decorative pages disconnected from the discovery engine.
+
+### UI-0 — Design contract and shell
+- [ ] Centralize color, typography, spacing and component tokens.
+- [ ] Replace the single-screen prototype with the persistent sidebar/topbar/workspace/status-bar shell.
+- [ ] Implement real page navigation for all six sections.
+- [ ] Add explicit empty and in-development states; no fake data.
+- [ ] Validate minimum window size, keyboard navigation and scaling.
+
+### UI-1 — Overview and live Devices
+- [ ] Build data-backed KPI cards (discovered, online, unknown, open ports).
+- [ ] Build sortable/filterable/searchable eight-column device table.
+- [ ] Add live updates without duplicate rows.
+- [ ] Add right-side device details panel and selection synchronization.
+- [ ] Distinguish unknown/unqueried values from confirmed negative results.
+
+### UI-2 — Scanner experience
+- [ ] Move adapter context and scan lifecycle into a clear Scanner workflow while retaining one-click Quick Scan.
+- [ ] Add scan profile model and explain each profile's methods and impact.
+- [ ] Add elapsed time, truthful progress, warnings, cancellation and completion summary.
+- [ ] Add advanced target controls only as a separate advanced flow.
+
+### UI-3 — Network Map
+- [ ] Add a scalable node view based on real discovered-device data.
+- [ ] Synchronize selection with Devices.
+- [ ] Mark gateway only when confirmed; do not infer physical links.
+
+### UI-4 — History and Settings
+- [ ] Implement local scan snapshots before presenting History as functional.
+- [ ] Add reopen/compare after persistence schema and migration tests exist.
+- [ ] Add settings only when each control is connected to runtime behavior.
+
+### UI-5 — Polish and release readiness
+- [ ] Add UI tests for navigation, empty state, live results, selection, filtering and scan lifecycle.
+- [ ] Verify accessibility, high-DPI scaling, narrow layouts and long text.
+- [ ] Capture real application screenshots on Linux and compare against this specification.
+- [ ] Update README/release screenshots only after the UI is actually shipped.
+
+**Definition of done:** a checkbox is marked complete only after implementation and verification. A placeholder page is not a completed feature. All work continues directly on `main`; no feature branch is created.
