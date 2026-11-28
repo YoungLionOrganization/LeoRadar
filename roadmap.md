@@ -178,9 +178,9 @@ Ağdaki cihazları görsel olarak inceleme alanı.
 Yeni tarama oluşturma ve çalıştırma alanı.
 
 Gerekli kontroller:
-- Network interface seçimi.
-- Otomatik algılanan yerel ağ/CIDR.
-- Manuel CIDR veya IP aralığı girişi.
+- Network interface seçimi (Wi-Fi, Ethernet ve kullanılabilir diğer IPv4 arayüzleri).
+- Seçili arayüzün yerel IPv4 ağını otomatik algılama.
+- İlk kullanımda tek tıklamayla Quick Scan; CIDR/IP aralığı elle girme yalnızca daha sonra eklenecek gelişmiş hedef ayarlarında.
 - Tarama profili seçimi.
 - Gelişmiş ayarlar.
 - Start Scan / Stop Scan.
@@ -211,10 +211,10 @@ Gerekli kontroller:
 ### 5.1 İlk kullanım
 
 1. Kullanıcı uygulamanın amacını kısa bir karşılama ekranında görür.
-2. Aktif, loopback olmayan IPv4 arayüzleri arasından seçim yapabilir.
-3. Yerel CIDR otomatik doldurulur.
-4. İsterse CIDR/IP aralığını elle değiştirebilir.
-5. Quick Scan başlatabilir.
+2. Aktif, loopback olmayan IPv4 arayüzleri (Wi-Fi/Ethernet) otomatik listelenir.
+3. Kullanıcı kullanılacak ağ adaptörünü seçer; yerel CIDR arka planda otomatik hesaplanır ve normal kullanımda gösterilmesi/girilmesi gerekmez.
+4. Kullanıcı tek bir Quick Scan düğmesiyle seçili arayüzün yerel ağını tarar.
+5. Manuel CIDR/IP aralığı yalnızca ileride eklenecek gelişmiş tarama hedefi ayarlarında sunulur.
 
 Otomatik algılama başarısız olursa uygulama bunu açıkça söylemeli ve manuel giriş sunmalıdır. Sessizce yanlış arayüz veya hedef seçilmemelidir.
 
@@ -464,14 +464,14 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 - [x] C++20 + Qt6 + CMake teknoloji yönü seçildi.
 - [x] Koyu tema ve elektrik mavisi vurgu yönü onaylandı.
 - [x] Otomatik ağ algılama ve manuel CIDR hedefi belirlendi.
-- [ ] Mevcut feature branch kodunu derlemek ve hataları gidermek.
+- [ ] Mevcut prototipi derlemek ve hataları gidermek.
 - [ ] CI iş akışını doğrulamak.
 - [ ] Tarama/iptal/eşzamanlılık kodunu test etmek.
 - [ ] Kod yapısını katmanlı mimariye kademeli taşımak.
 
 ### Phase 1 — Güvenilir temel keşif (P0)
 
-- [ ] Ağ arayüzü algılamasını sağlamlaştırmak.
+- [ ] Ağ arayüzü algılamasını sağlamlaştırmak (aktif adaptörlerin doğru listelenmesi, seçim ve otomatik subnet hesaplama).
 - [ ] CIDR ve hedef aralığı doğrulamasını testlerle güvenceye almak.
 - [ ] ICMP keşfini platform bağımlılıklarıyla güvenilir hale getirmek.
 - [ ] Yerel ağ ARP keşfi eklemek.
@@ -486,7 +486,7 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 - [ ] Sol gezinme ve Overview dashboard.
 - [ ] Devices tablosu: sıralama, filtreleme, arama.
 - [ ] Device details paneli.
-- [ ] Scanner sayfası ve ilk kullanım akışı.
+- [ ] Scanner sayfası ve ilk kullanım akışı (tek tıkla yerel ağ taraması, adaptör seçimi).
 - [ ] Quick Scan / Full Scan / Port Scan / Custom profil arayüzü.
 - [ ] Loading, empty, error, partial-result ve completion durumları.
 - [ ] Erişilebilirlik, ölçeklendirme ve klavye kullanımı.
@@ -606,6 +606,6 @@ Bağlantılar geliştirme sırasında yeniden kontrol edilmelidir; API, platform
 - Tamamlanan işler yalnızca kod, test ve mümkünse gerçek ortam doğrulaması yapıldıktan sonra işaretlenmelidir.
 - Yeni özellikler mevcut mimariye ve kullanıcı deneyimi ilkelerine uygun olmalıdır.
 - Özellik eklemek, temel tarama güvenilirliğini ve uygulama kararlılığını geriye atmamalıdır.
-- main dalına birleştirme, ayrı inceleme ve kullanıcı onayı olmadan yapılmamalıdır.
+- Geliştirme doğrudan main dalında yürütülür; değişiklikler küçük ve doğrulanabilir tutulmalı, test edilmeden tamamlandı işaretlenmemelidir.
 
 **Nihai hedef:** İlk açılışta anlaşılır, günlük kullanımda hızlı, ileri kullanımda güçlü, teknik olarak güvenilir ve bakımı sürdürülebilir bir LeoRadar.
