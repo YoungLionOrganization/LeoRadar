@@ -24,7 +24,7 @@ jobs:
           - {target: macos-arm64, runner: macos-15, arch: ARM64}
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
         with:
@@ -35,6 +35,12 @@ jobs:
           ACTUAL_ARCH: ${{ runner.arch }}
           EXPECTED_ARCH: ${{ matrix.arch }}
         run: test "$ACTUAL_ARCH" = "$EXPECTED_ARCH"
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          modules: 'qtbase'
+          cache: true
       - if: runner.os == 'Windows'
         run: cmake -S . -B build -G "${{ matrix.generator }}" -A ${{ matrix.cmake_arch }} -DBUILD_TESTING=ON
       - if: runner.os != 'Windows'
