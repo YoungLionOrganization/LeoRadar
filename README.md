@@ -1,0 +1,46 @@
+# YoungLion GitHub Release Template
+
+A GitHub Actions starter for cross-platform CI, versioned release metadata, and verified GitHub Releases. It includes a small CMake/C++ CLI that builds and tests on Linux, Windows, and macOS, each with x64 and ARM64 targets.
+
+| Workflow | Trigger | Result |
+| --- | --- | --- |
+| CI | Push, pull request, or manual run | Validates release metadata and runs tests on each target |
+| Build Release Artifacts | Manual run on the configured release branch | Builds a source ZIP and per-target ZIPs, then records their sizes and SHA-256 digests |
+| Publish Release | Manual run with a build run ID | Validates the candidate or publishes it through a verified GitHub Release draft |
+| Platform build | Called by CI and Build Release Artifacts | Shares the platform matrix, build commands, tests, and packaging steps |
+
+## Use this template
+
+1. Select **Use this template** on GitHub and create your repository.
+2. Replace the sample `src/` and CMake configuration with your project. Adapt the install, build, test, and package steps in `.github/workflows/platform-build.yml`. Update `releases/assets.json` whenever the published filenames or target matrix change.
+3. Set the release branch, package name, version, tag, title, and GitHub publisher usernames in `releases/release.json`. Write notes in `releases/notes/<tag>.md`.
+4. Create the `release` environment under **Settings → Environments**. Configure its deployment branch restrictions and required reviewers where supported by your repository and plan. Packaging types, signing, and distribution credentials depend on your project.
+
+## Publish a release
+
+1. Push the release commit to the configured release branch and wait for its push-triggered **CI** run to pass.
+2. Manually run **Build Release Artifacts** on that branch. Copy the numeric ID from the successful run's URL.
+3. Run **Publish Release** with that build run ID and the default `validate` mode.
+4. When ready to publish, run **Publish Release** with the same ID and `publish` mode. An authorized publisher must start the run. Complete the environment approval if required.
+
+Publication checks that the branch head still matches the validated commit. It uploads the allowlisted packages to a draft and checks their names, sizes, and SHA-256 digests before making the release public.
+
+If the branch advances, rerun CI and build artifacts for the new head. If an interrupted publication left a draft, inspect the draft and its tag before retrying. Remove only the failed attempt's draft and resolve any conflicting tag. Use a new version for changes to a published release.
+
+## Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| `.github/workflows/` | CI, reusable platform builds, artifact aggregation, and publication |
+| `releases/release.json` | Version, tag, title, branch, notes path, prerelease flag, and publishers |
+| `releases/assets.json` | Exact allowlist for public asset filenames |
+| `releases/notes/` | Versioned Markdown release notes |
+| `releases/release.py` | Metadata, candidate, and publication checks |
+
+To offer a copy of this repository as a GitHub template, enable **Settings → General → Template repository**. Organizations can also publish individual starter workflows in a `.github` repository under `workflow-templates/`. Those starters require the release metadata and scripts to be added to the target repository separately.
+
+The [LeoMiniGames release operator guide](https://github.com/YoungLionOrganization/LeoMiniGames/blob/main/docs/GITHUB_RELEASES.md) describes the workflow this template is based on.
+
+## License
+
+The template and sample are available under the [MIT License](LICENSE). Keep the copyright and license notices when redistributing copies or substantial portions. The included CMake packaging step ships the license with the example executable.
