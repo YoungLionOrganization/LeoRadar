@@ -12,7 +12,8 @@
 - Resolve hostnames where reverse DNS is available.
 - Run probes concurrently with a bounded worker pool.
 - Cancel an active scan.
-- Modern dark Qt Widgets interface.
+- Modern dark Qt Widgets dashboard with a persistent sidebar, adapter selector, overview metrics, searchable device table and contextual device details.
+- Overview, Devices and Scanner navigation; Network Map, History and Settings are clearly marked as in development until their data/features are implemented.
 
 ## Scope and safety
 
@@ -72,6 +73,10 @@ src/
 CMakeLists.txt
 LICENSE
 ```
+
+## UI design
+
+The approved visual direction, page specifications, interaction rules and implementation gates are documented in [`docs/design-system.md`](docs/design-system.md). The executable UI work plan is tracked in [`roadmap.md`](roadmap.md).
 
 ## Roadmap
 
