@@ -48,8 +48,8 @@ bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QStrin
     bool prefixOk = false;
     const int prefix = parts.at(1).toInt(&prefixOk);
     if (!address.setAddress(parts.at(0)) || address.protocol() != QAbstractSocket::IPv4Protocol
-        || !prefixOk || prefix < 16 || prefix > 30) {
-        error = "IPv4 CIDR kullanın; desteklenen ağ maskesi /16 ile /30 arasındadır.";
+        || !prefixOk || prefix < 20 || prefix > 30) {
+        error = "IPv4 CIDR kullanın; desteklenen ağ maskesi /20 ile /30 arasındadır.";
         return false;
     }
 
@@ -73,7 +73,6 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
     const quint32 mask = maskForPrefix(request.prefixLength);
     const quint32 first = (network & mask) + 1;
     const quint32 last = (network | ~mask) - 1;
-    const int count = int(last - first + 1);
 
     QVector<ScanResult> found;
     QMutex mutex;
@@ -84,7 +83,7 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
 
     for (quint32 value = first; value <= last && !shouldCancel(); ++value) {
         const QString ip = QHostAddress(value).toString();
-        ++remaining;
+        { QMutexLocker lock(&mutex); ++remaining; }
         pool.start(QRunnable::create([&, ip] {
             if (!shouldCancel() && pingHost(ip, request.timeoutMs)) {
                 ScanResult result{ip, {}, "Çevrimiçi"};
