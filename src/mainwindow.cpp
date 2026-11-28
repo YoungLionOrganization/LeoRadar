@@ -1,6 +1,9 @@
 #include "mainwindow.h"
 
 #include <QComboBox>
+#include <QFrame>
+#include <QAbstractItemView>
+#include <QNetworkAddressEntry>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
@@ -150,6 +153,12 @@ MainWindow::MainWindow(QWidget *parent)
     });
 
     detectNetwork();
+}
+
+MainWindow::~MainWindow()
+{
+    m_cancelRequested = true;
+    if (m_watcher->isRunning()) m_watcher->waitForFinished();
 }
 
 QString MainWindow::selectedInterfaceCidr() const
