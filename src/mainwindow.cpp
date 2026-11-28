@@ -1,0 +1,241 @@
+#include "mainwindow.h"
+
+#include <QComboBox>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QNetworkInterface>
+#include <QProgressBar>
+#include <QPushButton>
+#include <QTableView>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QWidget>
+#include <QtConcurrent/QtConcurrentRun>
+
+namespace {
+QString prefixFromNetmask(const QHostAddress &mask)
+{
+    quint32 bits = mask.toIPv4Address();
+    int prefix = 0;
+    while (bits & 0x80000000u) {
+        ++prefix;
+        bits <<= 1;
+    }
+    return QString::number(prefix);
+}
+
+QString appStyle()
+{
+    return R"(
+        QWidget { background: #0b1020; color: #e5eaf5; font-family: "Inter", "Noto Sans", sans-serif; font-size: 13px; }
+        QFrame#Panel { background: #111a2e; border: 1px solid #24324d; border-radius: 14px; }
+        QLabel#Title { font-size: 25px; font-weight: 700; color: #f5f8ff; }
+        QLabel#Subtitle { color: #8fa3c4; font-size: 13px; }
+        QLabel#Section { color: #a9bbd8; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+        QLineEdit, QComboBox { background: #0c1528; border: 1px solid #2b3b59; border-radius: 8px; padding: 10px 12px; color: #f1f5ff; min-height: 20px; }
+        QLineEdit:focus, QComboBox:focus { border: 1px solid #398bff; }
+        QPushButton { background: #1b2942; border: 1px solid #344967; border-radius: 8px; padding: 10px 16px; font-weight: 600; }
+        QPushButton:hover { background: #263957; }
+        QPushButton#Primary { background: #1769e0; border: 1px solid #398bff; color: white; }
+        QPushButton#Primary:hover { background: #287cf0; }
+        QPushButton:disabled { color: #63718a; background: #182338; border-color: #26344d; }
+        QTableView { background: #0e1729; alternate-background-color: #111e34; border: 1px solid #24324d; border-radius: 10px; gridline-color: #1d2a40; selection-background-color: #193e70; selection-color: white; }
+        QHeaderView::section { background: #16233a; color: #8fa3c4; padding: 10px; border: none; font-weight: 700; }
+        QProgressBar { background: #16233a; border: none; border-radius: 4px; height: 7px; }
+        QProgressBar::chunk { background: #3287ff; border-radius: 4px; }
+    )";
+}
+}
+
+MainWindow::MainWindow(QWidget *parent)
+    : QMainWindow(parent), m_watcher(new QFutureWatcher<QVector<ScanResult>>(this))
+{
+    setWindowTitle("LeoRadar");
+    resize(1040, 700);
+    setMinimumSize(780, 560);
+    setStyleSheet(appStyle());
+
+    auto *central = new QWidget(this);
+    auto *root = new QVBoxLayout(central);
+    root->setContentsMargins(28, 24, 28, 24);
+    root->setSpacing(18);
+
+    auto *heading = new QVBoxLayout;
+    auto *title = new QLabel("LeoRadar");
+    title->setObjectName("Title");
+    auto *subtitle = new QLabel("Yerel ağını keşfet. Bağlı cihazları tek ekranda gör.");
+    subtitle->setObjectName("Subtitle");
+    heading->addWidget(title);
+    heading->addWidget(subtitle);
+    root->addLayout(heading);
+
+    auto *panel = new QFrame;
+    panel->setObjectName("Panel");
+    auto *panelLayout = new QVBoxLayout(panel);
+    panelLayout->setContentsMargins(18, 16, 18, 18);
+    panelLayout->setSpacing(12);
+
+    auto *section = new QLabel("TARAMA HEDEFİ");
+    section->setObjectName("Section");
+    panelLayout->addWidget(section);
+
+    auto *networkRow = new QHBoxLayout;
+    m_interfaceCombo = new QComboBox;
+    m_interfaceCombo->setMinimumWidth(240);
+    m_cidrEdit = new QLineEdit;
+    m_cidrEdit->setPlaceholderText("192.168.1.0/24");
+    m_cidrEdit->setClearButtonEnabled(true);
+    auto *refreshButton = new QPushButton("Ağları yenile");
+    networkRow->addWidget(m_interfaceCombo, 2);
+    networkRow->addWidget(m_cidrEdit, 3);
+    networkRow->addWidget(refreshButton);
+    panelLayout->addLayout(networkRow);
+
+    auto *actionRow = new QHBoxLayout;
+    m_scanButton = new QPushButton("Taramayı başlat");
+    m_scanButton->setObjectName("Primary");
+    m_stopButton = new QPushButton("Durdur");
+    m_stopButton->setEnabled(false);
+    actionRow->addWidget(m_scanButton);
+    actionRow->addWidget(m_stopButton);
+    actionRow->addStretch();
+    panelLayout->addLayout(actionRow);
+    root->addWidget(panel);
+
+    auto *resultsHeader = new QHBoxLayout;
+    auto *resultsTitle = new QLabel("Bulunan cihazlar");
+    resultsTitle->setStyleSheet("font-size: 17px; font-weight: 700;");
+    m_countLabel = new QLabel("0 cihaz");
+    m_countLabel->setStyleSheet("color: #8fa3c4;");
+    resultsHeader->addWidget(resultsTitle);
+    resultsHeader->addStretch();
+    resultsHeader->addWidget(m_countLabel);
+    root->addLayout(resultsHeader);
+
+    m_model = new QStandardItemModel(0, 3, this);
+    m_model->setHorizontalHeaderLabels({"IP ADRESİ", "HOSTNAME", "DURUM"});
+    m_table = new QTableView;
+    m_table->setModel(m_model);
+    m_table->setAlternatingRowColors(true);
+    m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_table->verticalHeader()->hide();
+    m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+    m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    root->addWidget(m_table, 1);
+
+    m_progress = new QProgressBar;
+    m_progress->setTextVisible(false);
+    m_progress->setRange(0, 1);
+    m_progress->setValue(0);
+    m_progress->hide();
+    root->addWidget(m_progress);
+
+    m_statusLabel = new QLabel("Hazır · Tarama yalnızca seçtiğiniz IPv4 ağında yapılır.");
+    m_statusLabel->setStyleSheet("color: #8fa3c4;");
+    root->addWidget(m_statusLabel);
+    setCentralWidget(central);
+
+    connect(refreshButton, &QPushButton::clicked, this, &MainWindow::detectNetwork);
+    connect(m_scanButton, &QPushButton::clicked, this, &MainWindow::startScan);
+    connect(m_stopButton, &QPushButton::clicked, this, &MainWindow::stopScan);
+    connect(m_watcher, &QFutureWatcher<QVector<ScanResult>>::finished,
+            this, &MainWindow::handleScanFinished);
+    connect(m_interfaceCombo, &QComboBox::currentIndexChanged, this, [this] {
+        const QString cidr = selectedInterfaceCidr();
+        if (!cidr.isEmpty()) m_cidrEdit->setText(cidr);
+    });
+
+    detectNetwork();
+}
+
+QString MainWindow::selectedInterfaceCidr() const
+{
+    return m_interfaceCombo->currentData().toString();
+}
+
+void MainWindow::detectNetwork()
+{
+    m_interfaceCombo->clear();
+    for (const QNetworkInterface &iface : QNetworkInterface::allInterfaces()) {
+        if (!(iface.flags() & QNetworkInterface::IsUp)
+            || (iface.flags() & QNetworkInterface::IsLoopBack))
+            continue;
+        for (const QNetworkAddressEntry &entry : iface.addressEntries()) {
+            if (entry.ip().protocol() != QAbstractSocket::IPv4Protocol
+                || entry.ip().isLoopback())
+                continue;
+            const QString cidr = entry.ip().toString() + "/" + prefixFromNetmask(entry.netmask());
+            m_interfaceCombo->addItem(iface.humanReadableName() + " · " + cidr, cidr);
+        }
+    }
+
+    if (m_interfaceCombo->count() > 0) {
+        m_cidrEdit->setText(selectedInterfaceCidr());
+        m_statusLabel->setText("Ağ arayüzleri algılandı. Otomatik ağı kullanabilir veya CIDR girebilirsiniz.");
+    } else {
+        m_cidrEdit->clear();
+        m_statusLabel->setText("Aktif IPv4 ağ arayüzü bulunamadı. Bağlantınızı kontrol edin.");
+    }
+}
+
+void MainWindow::startScan()
+{
+    ScanRequest request;
+    QString error;
+    if (!NetworkScanner::parseCidr(m_cidrEdit->text(), request, error)) {
+        QMessageBox::warning(this, "Geçersiz ağ", error);
+        return;
+    }
+
+    m_model->removeRows(0, m_model->rowCount());
+    m_cancelRequested = false;
+    m_countLabel->setText("Tarama sürüyor…");
+    m_statusLabel->setText("Ağ taranıyor: " + m_cidrEdit->text());
+    m_progress->setRange(0, 0);
+    m_progress->show();
+    setScanning(true);
+
+    m_watcher->setFuture(QtConcurrent::run([this, request] {
+        return NetworkScanner::scan(request, [this] { return m_cancelRequested.load(); });
+    }));
+}
+
+void MainWindow::stopScan()
+{
+    m_cancelRequested = true;
+    m_stopButton->setEnabled(false);
+    m_statusLabel->setText("Tarama durduruluyor…");
+}
+
+void MainWindow::handleScanFinished()
+{
+    const QVector<ScanResult> results = m_watcher->result();
+    for (const ScanResult &result : results) addResult(result);
+    m_countLabel->setText(QString("%1 cihaz").arg(results.size()));
+    m_statusLabel->setText(m_cancelRequested
+        ? "Tarama kullanıcı tarafından durduruldu."
+        : QString("Tarama tamamlandı · %1 aktif cihaz bulundu.").arg(results.size()));
+    m_progress->hide();
+    setScanning(false);
+}
+
+void MainWindow::addResult(const ScanResult &result)
+{
+    m_model->appendRow({
+        new QStandardItem(result.ip),
+        new QStandardItem(result.hostname.isEmpty() ? "—" : result.hostname),
+        new QStandardItem(result.status)
+    });
+}
+
+void MainWindow::setScanning(bool scanning)
+{
+    m_scanButton->setEnabled(!scanning);
+    m_stopButton->setEnabled(scanning);
+    m_interfaceCombo->setEnabled(!scanning);
+    m_cidrEdit->setEnabled(!scanning);
+}
