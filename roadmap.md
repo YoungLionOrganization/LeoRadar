@@ -1,0 +1,611 @@
+# LeoRadar — Product Roadmap & Design Specification
+
+> **Belge durumu:** Kullanıcı tarafından onaylandı — ürün yönü ve tasarım gereksinimleri
+> **Hedef başlangıç sürümü:** 0.1.0
+> **Teknoloji:** C++20, Qt 6 Widgets, CMake
+> **Lisans:** GNU General Public License v3.0
+> **Birincil platform:** Linux (öncelikle Arch Linux / CachyOS); uzun vadede Windows ve macOS
+
+Bu belge LeoRadar'ın ürün vizyonunu, kullanıcı deneyimini, görsel dilini, işlevsel kapsamını, teknik mimarisini, kalite ölçütlerini ve geliştirme sırasını tanımlar. Burada yazanlar ürün gereksinimidir. Henüz geliştirilmemiş veya test edilmemiş özellikler tamamlanmış sayılmaz.
+
+---
+
+## 1. Ürün vizyonu
+
+**LeoRadar**, kullanıcının sahip olduğu veya tarama izni bulunan ağları keşfetmek, ağdaki cihazları anlaşılır biçimde tanımlamak ve uygulanabilir teknik bilgi sunmak için geliştirilen modern, açık kaynaklı, modüler bir masaüstü ağ keşif ve analiz uygulamasıdır.
+
+LeoRadar; Angry IP Scanner'ın tarama esnekliğini, Fing'in kullanıcı dostu sunumunu ve Zenmap'in gelişmiş analiz/tekrarlanabilir tarama yaklaşımını bir araya getirmeyi hedefler. Bu uygulamaların markaları veya arayüzleri kopyalanmayacak; iyi tasarım ve iş akışı fikirleri LeoRadar'ın kendi kimliğiyle uygulanacaktır.
+
+### Temel ürün ilkeleri
+
+1. **Kolay başlangıç:** Kullanıcı uygulamayı açtıktan sonra ağını seçip birkaç adımda tarama başlatabilmeli.
+2. **Güçlü keşif:** Tek bir yönteme, özellikle yalnızca ICMP ping'e bağımlı olunmamalı.
+3. **Canlı geri bildirim:** Bulunan cihazlar tarama sürerken görünmeli ve yeni bilgiler geldikçe güncellenmeli.
+4. **Anlaşılır sonuçlar:** Teknik ayrıntılar gerektiğinde sunulmalı; varsayılan görünüm karmaşık olmamalı.
+5. **Kullanıcı kontrolü:** Tarama durdurulabilmeli; kapsam, yöntemler ve olası etkiler açıkça gösterilmeli.
+6. **Modüler mimari:** Yeni keşif yöntemleri ana uygulamayı yeniden yazmadan eklenebilmeli.
+7. **Güvenilirlik:** Hatalar, zaman aşımları, iptal ve ağ arayüzü değişiklikleri kontrollü yönetilmeli.
+8. **Açık kaynak ve taşınabilirlik:** Kod test edilebilir, belgelenmiş ve mümkün olduğunca platformlar arası olmalı.
+
+### Hedef kullanıcılar
+
+- Ev veya küçük ofis ağındaki cihazları görmek isteyen kullanıcılar.
+- Linux kullanıcıları ve sistem yöneticileri.
+- Ağ sorunlarını teşhis eden teknik kullanıcılar.
+- İleri aşamalarda port ve servis bilgilerini incelemek isteyen kullanıcılar.
+
+### Kapsam ve etik sınır
+
+İlk ürün odağı yerel ağ keşfidir. Port taraması ve daha ileri analizler açık kullanıcı seçimi gerektirmelidir. Uygulama hedef kapsamını ve tarama etkisini kullanıcıdan saklamamalıdır.
+
+---
+
+## 2. Ürün referansları
+
+| Referans | Öğrenilecek yaklaşım | LeoRadar karşılığı |
+|---|---|---|
+| Angry IP Scanner | Hedef belirleme esnekliği, paralel keşif, modüler bilgi toplayıcılar, dışa aktarma | CIDR/IP aralığı, keşif modülleri, sonuç tablosu |
+| Fing | Ağ görünümünü anlaşılır sunma, cihaz türleri/durumları, sade başlangıç | Dashboard, cihaz sınıflandırma, yeni/bilinmeyen cihaz vurgusu |
+| Zenmap / Nmap | Tarama profilleri, ayrıntılı host görünümü, tekrarlanabilir taramalar, geçmiş | Quick/Full/Port/Custom profilleri, cihaz ayrıntıları ve geçmiş |
+| Advanced IP Scanner | Basit tarama akışı, tablo üzerinden hızlı inceleme | Hızlı başlangıç, kolay seçilebilir cihaz satırları |
+
+Bunlar tasarım ve iş akışı referanslarıdır; LeoRadar'ın kendine ait marka kimliği ve kullanıcı akışı olacaktır.
+
+---
+
+## 3. Görsel kimlik ve tasarım sistemi
+
+### 3.1 Genel görünüm
+
+- Modern, profesyonel, koyu temalı masaüstü uygulaması.
+- Ana renk yaklaşımı: koyu lacivert/siyaha yakın yüzeyler ve elektrik mavisi/cyan vurgu rengi.
+- Ağ ve radar çağrışımı yapan sade ikonografi.
+- Temiz tipografi, dengeli boşluklar ve kolay taranabilir bilgi hiyerarşisi.
+- Gereksiz dekorasyon, aşırı gradient, yoğun neon ve kalabalık paneller kullanılmamalı.
+- Tasarım Qt6 Widgets ile yerel masaüstü davranışlarına uygun uygulanmalı.
+- Farklı pencere boyutları ve ekran ölçeklendirmelerinde kullanılabilir olmalı.
+
+### 3.2 Renk paleti
+
+Aşağıdaki değerler başlangıç tasarım token'larıdır; kontrast ve gerçek ekran testleriyle iyileştirilebilir.
+
+| Token | Önerilen değer | Kullanım |
+|---|---|---|
+| Background | #101722 | Ana pencere zemini |
+| Surface | #192635 | Kartlar ve paneller |
+| Surface elevated | #202F40 | Açılır alanlar, seçili satırlar |
+| Border | #293849 | Ayırıcılar ve kenarlıklar |
+| Primary | #2796DC | Ana aksiyonlar ve seçili öğeler |
+| Accent | #53B9FF | Radar/aktif vurgu |
+| Text primary | #E6EDF5 | Ana metin |
+| Text secondary | #A7B8C9 | İkincil bilgi |
+| Success | #65D9A0 | Online / başarılı |
+| Warning | #F2C66D | Uyarı / kısmi bilgi |
+| Error | #F07878 | Hata / başarısız |
+
+Durum renkleri yalnızca renkle anlatılmamalı; metin veya ikonla da belirtilmelidir. Kontrast için WCAG AA hedefleri gözetilmelidir.
+
+### 3.3 Bileşen kuralları
+
+- Tutarlı köşe yuvarlaklığı ve boşluk ölçeği kullanılmalı.
+- Birincil eylem belirgin, ikincil eylemler daha sakin görünmeli.
+- Tablo satırlarında hover ve seçili durumları net olmalı.
+- Durum rozetleri kısa ve metinli olmalı: Online, Offline, Unknown, Scanning.
+- İkonlar aynı çizgi/ağırlık ailesinden seçilmeli.
+- Tooltip'ler teknik terimleri kısa biçimde açıklamalı.
+- Uzun IP, hostname ve MAC değerleri pencereyi bozmamalı; gerektiğinde kopyalanabilmeli.
+- Boş, yükleniyor, hata, kısmi sonuç ve sonuç bulunamadı durumları tasarlanmalı.
+
+---
+
+## 4. Uygulama bilgi mimarisi ve ana pencere
+
+Ana pencere beş ana alana dayanmalıdır:
+
+1. **Üst başlık alanı:** LeoRadar kimliği, mevcut ağ/arayüz bağlamı ve uygulama durumu.
+2. **Sol gezinme:** Overview, Devices, Network Map, Scanner, History, Settings.
+3. **Ana içerik:** Seçilen bölümün içeriği.
+4. **Bağlamsal ayrıntı paneli:** Seçilen cihaz veya tarama hakkında ayrıntılar.
+5. **Alt durum alanı:** Tarama durumu, ilerleme, bulunan cihaz sayısı, hata/uyarı özeti.
+
+### 4.1 Overview
+
+Ağ durumunu ilk bakışta anlaşılır sunar.
+
+Özet kartları:
+- Discovered devices
+- Online devices
+- Unknown devices (uygulanabilir olduğunda)
+- Open ports (port taraması yapılmışsa)
+
+İçerik:
+- Aktif ağ arayüzü ve CIDR.
+- Son taramanın zamanı ve durumu.
+- Hızlı tarama başlatma.
+- Son keşfedilen cihazlar.
+- Son taramadan beri görülen değişiklikler (değişiklik takibi geliştirildiğinde).
+
+Özet değerleri gerçek tarama verisinden gelmeli; sabit veya örnek sayılar üretim arayüzünde gösterilmemelidir.
+
+### 4.2 Devices
+
+Cihaz envanterinin ana görünümüdür.
+
+Önerilen sütunlar:
+- Status
+- IP Address
+- Hostname
+- MAC Address
+- Vendor
+- Latency
+- Open Ports
+- Services
+
+Kurallar:
+- Sütunlar sıralanabilir ve filtrelenebilir olmalı.
+- Sütun görünürlüğü ve sıralama tercihi ayarlanabilmeli.
+- Arama IP, hostname, MAC ve vendor üzerinde çalışmalı.
+- Online/Offline/Unknown filtreleri olmalı.
+- Cihaz satırına tıklanınca ayrıntı paneli açılmalı.
+- Sonuçlar geldikçe tablo güncellenmeli.
+- Eksik bilgi yanlış veya kesin bilgi gibi sunulmamalı.
+
+### 4.3 Device details
+
+Seçilen cihaz için sekmeli veya bölümlü ayrıntı paneli:
+
+- **Overview:** IP, hostname, MAC, vendor, durum, ilk/son görülme.
+- **Connectivity:** Kullanılan keşif yöntemleri, ping yanıtı, gecikme ve zaman bilgileri.
+- **Ports:** Port numarası, TCP/UDP, durum ve servis (port taraması varsa).
+- **Services:** Tespit edilen servis/protokol ve tespit yöntemi.
+- **History:** Cihazın önceki taramalardaki görünümü (geçmiş desteği geldiğinde).
+
+Tahmini vendor veya servis bilgisi kesin gerçek gibi gösterilmemeli.
+
+### 4.4 Network Map
+
+Ağdaki cihazları görsel olarak inceleme alanı.
+
+- İlk sürümde basit ve performanslı bir topoloji görünümü yeterlidir.
+- Gateway ve taranan cihazlar görsel olarak ayrılmalı.
+- Cihaz seçimi Devices görünümüyle senkronize olmalı.
+- Çok sayıda cihazda harita okunabilir kalmalı.
+- Harita, gerçek fiziksel bağlantıyı bildiğini iddia etmemeli; yalnızca keşfedilen ilişkileri göstermeli.
+- Temel keşif ve veri modeli güvenilir hale geldikten sonra geliştirilmelidir.
+
+### 4.5 Scanner
+
+Yeni tarama oluşturma ve çalıştırma alanı.
+
+Gerekli kontroller:
+- Network interface seçimi.
+- Otomatik algılanan yerel ağ/CIDR.
+- Manuel CIDR veya IP aralığı girişi.
+- Tarama profili seçimi.
+- Gelişmiş ayarlar.
+- Start Scan / Stop Scan.
+- Tarama ilerlemesi, bulunan cihaz sayısı ve aktif durum.
+
+### 4.6 History
+
+- Önceki taramaları listeleme.
+- Başlangıç/bitiş zamanı, hedef ağ, profil ve sonuç sayısı.
+- Bir tarama sonucunu yeniden açma.
+- İki taramayı karşılaştırma (sonraki aşama).
+- Geçmiş verisini temizleme ve saklama politikasını ayarlama.
+
+### 4.7 Settings
+
+- Tema (ilk sürüm koyu tema; açık tema daha sonra değerlendirilebilir).
+- Varsayılan arayüz ve tarama profili.
+- Timeout ve eşzamanlılık sınırları.
+- Varsayılan dışa aktarma konumu/biçimi.
+- Geçmiş saklama ayarları.
+- Gelişmiş tarama izinleri ve uyarılar.
+- Uygulama hakkında, sürüm ve lisans bilgisi.
+
+---
+
+## 5. Tarama oluşturma ve kullanıcı akışı
+
+### 5.1 İlk kullanım
+
+1. Kullanıcı uygulamanın amacını kısa bir karşılama ekranında görür.
+2. Aktif, loopback olmayan IPv4 arayüzleri arasından seçim yapabilir.
+3. Yerel CIDR otomatik doldurulur.
+4. İsterse CIDR/IP aralığını elle değiştirebilir.
+5. Quick Scan başlatabilir.
+
+Otomatik algılama başarısız olursa uygulama bunu açıkça söylemeli ve manuel giriş sunmalıdır. Sessizce yanlış arayüz veya hedef seçilmemelidir.
+
+### 5.2 Tarama profilleri
+
+| Profil | Amaç | Hedef davranış |
+|---|---|---|
+| Quick Scan | Hızlı cihaz keşfi | Yerel ağda düşük etkili temel keşif |
+| Full Scan | Daha fazla cihaz bilgisi | Etkin keşif modülleriyle ek bilgi toplama |
+| Port Scan | Port analizi | Kullanıcının seçtiği port kapsamını tarama |
+| Custom | Deneyimli kullanıcı | Yöntem, timeout, eşzamanlılık ve port seçenekleri |
+
+Profil isimleri ne yapıldığını anlatmalıdır. Port Scan ve Custom kapsamı açıkça gösterilmeli; kullanıcı onayı olmadan genişletilmemelidir.
+
+### 5.3 Tarama sırasında
+
+- Tarama gerçek zamanlı ilerlemeli.
+- Her yeni cihaz UI modeline güvenli biçimde aktarılmalı.
+- Aynı cihazın yeni bilgileri geldikçe tek kayıt güncellenmeli; yinelenen satırlar oluşmamalı.
+- İlerleme yüzdesi yalnızca gerçek iş miktarı biliniyorsa gösterilmeli; bilinmiyorsa belirsiz ilerleme animasyonu kullanılmalı.
+- Bulunan cihaz sayısı ve tamamlanan/başarısız işler gösterilmeli.
+- Stop işlemi tüm iş parçacıklarına ve alt süreçlere iptal iletmeli.
+- Kullanıcı tarama sürerken sonuçları inceleyebilmeli.
+- Aktif tarama sırasında dışa aktarma tutarlı bir sonuç anlık görüntüsü kullanmalı.
+
+### 5.4 Tarama bitince
+
+- Tamamlandı / kısmen tamamlandı / iptal edildi / hata durumlarından doğru olanı göster.
+- Özet ve uyarıları sun.
+- Sonuçları filtreleme, sıralama ve dışa aktarma olanağı ver.
+- Aynı profille yeniden taramayı kolaylaştır.
+
+---
+
+## 6. Keşif motoru ve işlevsel kapsam
+
+Keşif motoru bağımsız modüllerden oluşmalı ve modüller ortak bir sonuç modeline veri sağlamalıdır.
+
+| Modül | Amaç | Öncelik |
+|---|---|---|
+| Interface Discovery | Aktif arayüz, IPv4, netmask/prefix ve route bilgisi | P0 |
+| CIDR Parser | IPv4 CIDR ve sınır doğrulaması | P0 |
+| ICMP Discovery | Ping yanıtı ve gecikme | P0 |
+| ARP Discovery | Aynı Layer-2 ağdaki cihazlar ve MAC | P0 |
+| Reverse DNS | IP adresinden hostname | P1 |
+| MAC Vendor Lookup | OUI verisinden üretici tahmini | P1 |
+| TCP Connect Scan | Seçili portlarda TCP bağlantı testi | P1 |
+| UDP Discovery | Seçili UDP servislerini kontrollü sorgulama | P2 |
+| Service Detection | Port/servis protokolü hakkında ek bilgi | P2 |
+| Change Detection | Önceki taramayla yeni/kaybolan/değişen cihazları karşılaştırma | P2 |
+
+### Teknik ve doğruluk ilkeleri
+
+- ICMP yanıt vermeyen cihaz otomatik olarak kesin Offline sayılmamalı; diğer yöntemlerin sonuçlarına göre Unknown/Unreachable ayrımı yapılmalı.
+- ARP yalnızca aynı yerel Layer-2 segmentinde kullanılabilir; uzak ağlarda ARP sonucu beklenmemeli.
+- ARP için gerekli işletim sistemi izinleri ve platform farklılıkları açıklanmalı.
+- Ping komutu bağımlılığı (ör. Linux'ta iputils) belgelenmeli; mümkün olduğunda platforma uygun soyutlama kullanılmalı.
+- Reverse DNS yavaş veya başarısız olabilir; ana tarama akışını bloke etmemeli.
+- Vendor bilgisi MAC OUI verisine dayanmalı ve veri tabanı güncelleme yöntemi belgelenmeli.
+- TCP/UDP taraması yalnızca seçilen hedef ve port kapsamı içinde çalışmalı.
+- Ağ hataları ve zaman aşımları uygulamayı çökertmemeli.
+
+---
+
+## 7. Teknik mimari
+
+### 7.1 Teknoloji tercihleri
+
+- C++20
+- Qt 6 Widgets
+- Qt Network
+- Qt Concurrent (gerektiği yerde ve sınırlandırılmış eşzamanlılıkla)
+- CMake
+- CTest
+- Geliştirme derlemesinde Ninja önerilir.
+
+İlk aşamada Rust/C++ köprüsü yerine C++20 + Qt6 seçilmiştir. Qt'nin yerel API'leri, masaüstü entegrasyonu ve bakım kolaylığı temel gerekçelerdir.
+
+### 7.2 Katmanlar
+
+1. **Presentation/UI:** Pencereler, sayfalar, diyaloglar, stil ve kullanıcı etkileşimi.
+2. **Application Controller:** Tarama yaşam döngüsü, profiller, iptal, ilerleme ve uygulama akışı.
+3. **Domain/Data Model:** Device, ScanRequest, ScanResult, ScanProfile ve geçmiş modelleri.
+4. **Discovery Modules:** ARP, ICMP, DNS, TCP, UDP ve servis tespiti.
+5. **Platform Layer:** Linux/Windows/macOS'a özgü ağ ve süreç işlemleri.
+6. **Persistence & Export:** Ayarlar, tarama geçmişi, CSV/JSON/TXT dışa aktarma.
+
+### 7.3 Hedef kaynak düzeni
+
+    LeoRadar/
+    ├── .github/
+    │   └── workflows/
+    ├── docs/
+    │   ├── architecture.md
+    │   ├── design-system.md
+    │   └── testing.md
+    ├── resources/
+    │   ├── icons/
+    │   └── styles/
+    ├── src/
+    │   ├── app/
+    │   ├── ui/
+    │   │   ├── pages/
+    │   │   ├── widgets/
+    │   │   └── dialogs/
+    │   ├── core/
+    │   │   ├── models/
+    │   │   ├── controller/
+    │   │   └── profiles/
+    │   ├── discovery/
+    │   │   ├── arp/
+    │   │   ├── icmp/
+    │   │   ├── dns/
+    │   │   ├── tcp/
+    │   │   └── udp/
+    │   ├── platform/
+    │   ├── storage/
+    │   └── export/
+    ├── tests/
+    │   ├── unit/
+    │   ├── integration/
+    │   └── fixtures/
+    ├── packaging/
+    │   ├── arch/
+    │   ├── deb/
+    │   ├── rpm/
+    │   └── windows/
+    ├── CMakeLists.txt
+    ├── README.md
+    ├── LICENSE
+    └── roadmap.md
+
+Bu hedef düzendir; dosyalar özellikler geliştikçe kademeli taşınmalıdır. Sırf klasör yapısını doldurmak için boş dosyalar eklenmemelidir.
+
+### 7.4 Eşzamanlılık ve UI güvenliği
+
+- Ağ taraması GUI thread'ini bloke etmemeli.
+- Eşzamanlı iş sayısı yapılandırılabilir ve güvenli bir üst sınırla kontrol edilmeli.
+- UI modeli yalnızca GUI thread üzerinden güncellenmeli; worker sonuçları signal/slot veya queued connection ile aktarılmalı.
+- İptal token'ı tüm modüllere iletilmeli.
+- Alt süreç başlatılıyorsa süreç yaşam döngüsü, timeout ve iptal doğru yönetilmeli.
+- Pencere kapanırken aktif işler güvenli biçimde durdurulmalı.
+- Aynı IP için farklı modüllerden gelen bilgiler tek Device kaydında birleştirilmeli.
+
+### 7.5 Veri modeli
+
+Asgari kavramsal modeller:
+- **Device:** IP, hostname, MAC, vendor, status, latency, timestamps, discovery evidence, ports/services.
+- **ScanRequest:** target, interface, profile, selected modules, timeout, concurrency, port range.
+- **ScanResult:** scan metadata, discovered devices, warnings, errors, completion state.
+- **ScanProfile:** isim, açıklama, etkin modüller ve varsayılan ayarlar.
+
+Bir alanın bulunmaması ile alanın henüz sorgulanmamış olması ayırt edilebilmelidir.
+
+---
+
+## 8. Dışa aktarma, geçmiş ve veri yönetimi
+
+Hedef formatlar:
+- **CSV:** Elektronik tablo ve kolay inceleme.
+- **JSON:** Otomasyon ve diğer araçlarla entegrasyon.
+- **TXT:** Hızlı, okunabilir özet.
+
+Dışa aktarma:
+- Aktif tarama sırasında tutarlı sonuç anlık görüntüsü kullanmalı.
+- UTF-8 ve doğru CSV escaping uygulamalı.
+- Tarih/saat, hedef ağ, profil ve keşif yöntemleri gibi metadata içermeli.
+- Eksik alanları boş bırakmalı; uydurma değer üretmemeli.
+
+Geçmiş:
+- İlk aşamada yerel depolama.
+- Saklama ve temizleme kullanıcı kontrolünde.
+- Kullanıcı onayı olmadan ağ envanteri veya tarama geçmişi dış servise gönderilmemeli.
+
+---
+
+## 9. Güvenlik, gizlilik ve izinler
+
+- Varsayılan hedef yerel ağdır.
+- Kullanıcı tarama hedefini ve kapsamını her zaman görebilmelidir.
+- Geniş ağ veya port taraması için açık kapsam ve uyarı sunulmalıdır.
+- Gereken ayrıcalıklar mümkün olan en dar kapsamda istenmelidir.
+- Uygulama normal cihaz keşfi için mümkün olduğunca root/administrator olmadan çalışmalıdır.
+- Ayrıcalık gerektiren ARP/raw socket özellikleri varsa neden gerektiği açıklanmalı ve güvenli alternatif sunulmalıdır.
+- Ağ verisi varsayılan olarak yerel cihazda kalmalıdır.
+- Kullanıcı geçmiş kayıtları ve dışa aktarma dosyaları üzerinde kontrol sahibi olmalıdır.
+- Hatalı CIDR, aşırı büyük hedef aralığı ve geçersiz port listesi doğrulama aşamasında reddedilmelidir.
+- Maksimum hedef sayısı ve eşzamanlılık için koruyucu limitler bulunmalıdır.
+
+---
+
+## 10. Dağıtım ve çalıştırma hedefleri
+
+| Platform | Dağıtım biçimi | Öncelik |
+|---|---|---|
+| Arch Linux / CachyOS | PKGBUILD ve .pkg.tar.zst | P0 |
+| Debian / Ubuntu | .deb | P1 |
+| Diğer Linux dağıtımları | AppImage | P1 |
+| Fedora | RPM | P2 |
+| Windows | Kurulum paketi | P2 |
+| macOS | .dmg | P3 |
+
+Dağıtım ilkeleri:
+- Temiz sistemde bağımlılıkların doğru tanımlanması.
+- Uygulama simgesi, masaüstü girdisi ve sürüm metadata'sı.
+- Kurulum, güncelleme ve kaldırma testleri.
+- Debug/release yapılandırmalarının ayrılması.
+- Sürüm paketlerinin CI tarafından üretilmesi ve mümkün olduğunda imzalanması.
+- Linux paketlerinde runtime bağımlılıkları ve ping/ARP gereksinimlerinin belgelenmesi.
+
+---
+
+## 11. Kalite, test ve kabul ölçütleri
+
+“Kusursuz” hedefi, her sürümde doğrulanan kalite kapıları anlamına gelir.
+
+### Test katmanları
+
+- **Unit tests:** CIDR parser, subnet hesaplama, model birleştirme, port aralığı doğrulama.
+- **Integration tests:** Sahte/yerel test hedefleriyle discovery modülleri.
+- **UI tests:** Başlangıç, sayfa geçişleri, tarama başlatma/durdurma ve hata durumları.
+- **Platform tests:** Desteklenen işletim sistemlerinde ağ davranışı.
+- **Packaging tests:** Kurulum, başlatma, güncelleme ve kaldırma.
+- **Manual acceptance:** Farklı arayüzler, Wi-Fi/Ethernet, ICMP engelli cihazlar ve boş ağ koşulları.
+
+### Her sürüm için kabul kriterleri
+
+- Temiz derleme.
+- Testlerin başarılı olması.
+- Uygulamanın açılıp kapanması; çökme olmaması.
+- Tarama iptalinin güvenilir çalışması.
+- UI'nin tarama sırasında yanıt vermeye devam etmesi.
+- Hatalı girdilerin güvenli biçimde reddedilmesi.
+- Gerçek ağda yanlış kesinlikte cihaz durumu sunulmaması.
+- README ve kullanıcı dokümantasyonunun güncel olması.
+- Paketlerin temiz ortamda kurulup çalıştırılması.
+
+Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaretlenmemelidir.
+
+---
+
+## 12. Geliştirme yol haritası
+
+### Phase 0 — Ürün temeli ve prototipin sağlamlaştırılması
+
+- [x] Ürün yönü ve temel tasarım yaklaşımı belirlendi.
+- [x] C++20 + Qt6 + CMake teknoloji yönü seçildi.
+- [x] Koyu tema ve elektrik mavisi vurgu yönü onaylandı.
+- [x] Otomatik ağ algılama ve manuel CIDR hedefi belirlendi.
+- [ ] Mevcut feature branch kodunu derlemek ve hataları gidermek.
+- [ ] CI iş akışını doğrulamak.
+- [ ] Tarama/iptal/eşzamanlılık kodunu test etmek.
+- [ ] Kod yapısını katmanlı mimariye kademeli taşımak.
+
+### Phase 1 — Güvenilir temel keşif (P0)
+
+- [ ] Ağ arayüzü algılamasını sağlamlaştırmak.
+- [ ] CIDR ve hedef aralığı doğrulamasını testlerle güvenceye almak.
+- [ ] ICMP keşfini platform bağımlılıklarıyla güvenilir hale getirmek.
+- [ ] Yerel ağ ARP keşfi eklemek.
+- [ ] Ortak Device modelini oluşturmak.
+- [ ] Aynı IP'den gelen keşif bilgilerini birleştirmek.
+- [ ] Canlı sonuç tablosu ve gerçek ilerleme/iptal akışı.
+- [ ] Online/Offline/Unknown durum mantığını doğru uygulamak.
+
+### Phase 2 — Onaylanan ana arayüz
+
+- [ ] Ana pencere ve koyu tasarım sistemi.
+- [ ] Sol gezinme ve Overview dashboard.
+- [ ] Devices tablosu: sıralama, filtreleme, arama.
+- [ ] Device details paneli.
+- [ ] Scanner sayfası ve ilk kullanım akışı.
+- [ ] Quick Scan / Full Scan / Port Scan / Custom profil arayüzü.
+- [ ] Loading, empty, error, partial-result ve completion durumları.
+- [ ] Erişilebilirlik, ölçeklendirme ve klavye kullanımı.
+
+### Phase 3 — Cihaz bilgilerini zenginleştirme
+
+- [ ] Reverse DNS.
+- [ ] MAC OUI/vendor verisi.
+- [ ] TCP Connect port taraması.
+- [ ] Port ve servis görünümü.
+- [ ] Timeout, concurrency ve port kapsamı ayarları.
+- [ ] Modül bazında hata ve kanıt bilgisi.
+
+### Phase 4 — Geçmiş, dışa aktarma ve ağ haritası
+
+- [ ] CSV dışa aktarma.
+- [ ] JSON dışa aktarma.
+- [ ] TXT raporu.
+- [ ] Yerel tarama geçmişi.
+- [ ] Tarama sonuçlarını yeniden açma.
+- [ ] İki tarama arasında cihaz değişikliklerini karşılaştırma.
+- [ ] Network Map görünümü.
+
+### Phase 5 — İleri keşif
+
+- [ ] UDP keşfi.
+- [ ] Servis tespiti ve güvenli banner okuma.
+- [ ] Gelişmiş özel tarama profilleri.
+- [ ] Modül/eklenti genişletme arayüzünü değerlendirme.
+- [ ] Büyük ağlarda performans ve bellek optimizasyonu.
+
+### Phase 6 — Dağıtım ve platform genişletme
+
+- [ ] Arch PKGBUILD.
+- [ ] CachyOS üzerinde temiz kurulum ve kaldırma testi.
+- [ ] Debian/Ubuntu paketi.
+- [ ] AppImage.
+- [ ] Fedora RPM.
+- [ ] Windows paketi.
+- [ ] macOS paketi.
+- [ ] Sürümleme, changelog ve release otomasyonu.
+
+### Phase 7 — Kararlı sürüm
+
+- [ ] Kullanıcı dokümantasyonu ve yardım ekranları.
+- [ ] Güvenlik ve gizlilik incelemesi.
+- [ ] Desteklenen platformların temiz ortam testleri.
+- [ ] Performans ve kullanılabilirlik değerlendirmesi.
+- [ ] Sürüm adayı (RC) testleri.
+- [ ] 1.0.0 kararlı sürüm.
+
+---
+
+## 13. Sürüm kapsamı önerisi
+
+### 0.1.x — Teknik prototip
+- Derlenebilir ve açılabilir temel Qt6 uygulaması.
+- Otomatik arayüz algılama ve manuel CIDR.
+- İlk ICMP tabanlı keşif.
+- Hataların ve iptalin güvenilir yönetimi.
+
+### 0.2.x — Yerel ağ keşfi
+- ARP + ICMP.
+- Ortak cihaz modeli.
+- Canlı sonuçlar.
+- Kullanılabilir Devices ekranı.
+
+### 0.3.x — Kullanıcı deneyimi
+- Onaylanan dashboard ve navigasyon.
+- Cihaz ayrıntıları.
+- Tarama profilleri.
+- Filtreleme ve arama.
+
+### 0.4.x — Zengin cihaz analizi
+- Reverse DNS ve vendor.
+- TCP port taraması.
+- Servis/port detayları.
+
+### 0.5.x — Veri ve görselleştirme
+- Geçmiş.
+- CSV/JSON/TXT.
+- Network Map.
+- Tarama karşılaştırma.
+
+### 1.0.0 — Kararlı ürün
+- Test edilmiş temel modüller.
+- Belgelenmiş desteklenen platformlar.
+- Paketleme ve CI.
+- Kullanıcı deneyimi ve güvenlik kabul kriterleri karşılanmış.
+
+Sürüm numaraları geliştirme sırasında değişebilir; kalite kapıları atlanmamalıdır.
+
+---
+
+## 14. Araştırma ve tasarım referansları
+
+Bu yol haritasının ürün ve tasarım kararlarında kullanılan referanslar:
+
+- Angry IP Scanner: https://angryip.org/
+- Angry IP Scanner kaynak kodu: https://github.com/angryip/ipscan
+- Fing: https://www.fing.com/
+- Nmap: https://nmap.org/
+- Zenmap dokümantasyonu: https://nmap.org/book/zenmap.html
+- Qt Model/View Programming: https://doc.qt.io/qt-6/model-view-programming.html
+- Qt Concurrent: https://doc.qt.io/qt-6/qtconcurrent-index.html
+- Qt Network: https://doc.qt.io/qt-6/qtnetwork-index.html
+- CMake dokümantasyonu: https://cmake.org/cmake/help/latest/
+
+Bağlantılar geliştirme sırasında yeniden kontrol edilmelidir; API, platform ve lisans koşulları değişebilir.
+
+---
+
+## 15. Değişiklik yönetimi
+
+- Bu belge ürün yönü için ana referanstır.
+- Tasarım veya ürün kapsamındaki büyük değişiklikler roadmap.md üzerinde güncellenmelidir.
+- Tamamlanan işler yalnızca kod, test ve mümkünse gerçek ortam doğrulaması yapıldıktan sonra işaretlenmelidir.
+- Yeni özellikler mevcut mimariye ve kullanıcı deneyimi ilkelerine uygun olmalıdır.
+- Özellik eklemek, temel tarama güvenilirliğini ve uygulama kararlılığını geriye atmamalıdır.
+- main dalına birleştirme, ayrı inceleme ve kullanıcı onayı olmadan yapılmamalıdır.
+
+**Nihai hedef:** İlk açılışta anlaşılır, günlük kullanımda hızlı, ileri kullanımda güçlü, teknik olarak güvenilir ve bakımı sürdürülebilir bir LeoRadar.
