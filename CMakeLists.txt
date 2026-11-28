@@ -7,7 +7,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network Concurrent)
 
 qt_add_executable(leoradar
     src/main.cpp
@@ -17,7 +17,7 @@ qt_add_executable(leoradar
     src/scanner.h
 )
 
-target_link_libraries(leoradar PRIVATE Qt6::Widgets Qt6::Network)
+target_link_libraries(leoradar PRIVATE Qt6::Widgets Qt6::Network Qt6::Concurrent)
 target_include_directories(leoradar PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 install(TARGETS leoradar RUNTIME DESTINATION bin)
