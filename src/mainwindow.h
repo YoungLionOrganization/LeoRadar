@@ -1,8 +1,11 @@
 #pragma once
 
+#include "scanner.h"
+
 #include <QMainWindow>
 #include <QFutureWatcher>
 #include <QStandardItemModel>
+#include <atomic>
 
 class QComboBox;
 class QLabel;
@@ -10,8 +13,6 @@ class QLineEdit;
 class QPushButton;
 class QProgressBar;
 class QTableView;
-class QTimer;
-struct ScanResult;
 
 class MainWindow final : public QMainWindow
 {
@@ -40,9 +41,7 @@ private:
     QProgressBar *m_progress{};
     QTableView *m_table{};
     QStandardItemModel *m_model{};
-    QFutureWatcher<ScanResult> *m_watcher{};
-    QTimer *m_scanTimer{};
+    QFutureWatcher<QVector<ScanResult>> *m_watcher{};
+    std::atomic_bool m_cancelRequested{false};
     int m_completed{};
-    int m_total{};
-    bool m_cancelRequested{};
 };
