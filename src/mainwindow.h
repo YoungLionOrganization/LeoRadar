@@ -9,7 +9,6 @@
 
 class QComboBox;
 class QLabel;
-class QLineEdit;
 class QPushButton;
 class QProgressBar;
 class QTableView;
@@ -34,7 +33,6 @@ private:
     QString selectedInterfaceCidr() const;
 
     QComboBox *m_interfaceCombo{};
-    QLineEdit *m_cidrEdit{};
     QPushButton *m_scanButton{};
     QPushButton *m_stopButton{};
     QLabel *m_statusLabel{};
