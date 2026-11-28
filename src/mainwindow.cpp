@@ -58,7 +58,7 @@ MainWindow::MainWindow(QWidget *parent)
     auto *heading = new QVBoxLayout;
     auto *title = new QLabel("LeoRadar");
     title->setObjectName("Title");
-    auto *subtitle = new QLabel("Yerel ağını keşfet. Bağlı cihazları tek ekranda gör.");
+    auto *subtitle = new QLabel("Ağ adaptörünü seç, tek tıkla yerel ağını tara.");
     subtitle->setObjectName("Subtitle");
     heading->addWidget(title);
     heading->addWidget(subtitle);
@@ -79,9 +79,9 @@ MainWindow::MainWindow(QWidget *parent)
     m_interfaceCombo->setMinimumWidth(320);
     m_interfaceCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_interfaceCombo->setMinimumContentsLength(32);
-    auto *refreshButton = new QPushButton("Yenile");
+    m_refreshButton = new QPushButton("Arayüzleri yenile");
     networkRow->addWidget(m_interfaceCombo, 1);
-    networkRow->addWidget(refreshButton);
+    networkRow->addWidget(m_refreshButton);
     panelLayout->addLayout(networkRow);
 
     auto *actionRow = new QHBoxLayout;
@@ -130,7 +130,7 @@ MainWindow::MainWindow(QWidget *parent)
     root->addWidget(m_statusLabel);
     setCentralWidget(central);
 
-    connect(refreshButton, &QPushButton::clicked, this, &MainWindow::detectNetwork);
+    connect(m_refreshButton, &QPushButton::clicked, this, &MainWindow::detectNetwork);
     connect(m_scanButton, &QPushButton::clicked, this, &MainWindow::startScan);
     connect(m_stopButton, &QPushButton::clicked, this, &MainWindow::stopScan);
     connect(m_watcher, &QFutureWatcher<QVector<ScanResult>>::finished,
@@ -313,4 +313,5 @@ void MainWindow::setScanning(bool scanning)
     m_scanButton->setEnabled(!scanning);
     m_stopButton->setEnabled(scanning);
     m_interfaceCombo->setEnabled(!scanning);
+    m_refreshButton->setEnabled(!scanning);
 }
