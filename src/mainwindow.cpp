@@ -19,17 +19,6 @@
 #include <QtConcurrent/QtConcurrentRun>
 
 namespace {
-QString prefixFromNetmask(const QHostAddress &mask)
-{
-    quint32 bits = mask.toIPv4Address();
-    int prefix = 0;
-    while (bits & 0x80000000u) {
-        ++prefix;
-        bits <<= 1;
-    }
-    return QString::number(prefix);
-}
-
 QString appStyle()
 {
     return R"(
