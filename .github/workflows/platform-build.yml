@@ -39,7 +39,6 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'
-          modules: 'qtbase'
           cache: true
       - if: runner.os == 'Windows'
         run: cmake -S . -B build -G "${{ matrix.generator }}" -A ${{ matrix.cmake_arch }} -DBUILD_TESTING=ON
