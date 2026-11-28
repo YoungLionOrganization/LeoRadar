@@ -25,6 +25,17 @@ install(FILES LICENSE DESTINATION .)
 
 include(CTest)
 if(BUILD_TESTING)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
+
+    add_executable(leoradar-tests
+        tests/test_scanner.cpp
+        src/scanner.cpp
+        src/scanner.h
+    )
+    target_link_libraries(leoradar-tests PRIVATE Qt6::Test Qt6::Network)
+    target_include_directories(leoradar-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
+    add_test(NAME scanner-unit-tests COMMAND leoradar-tests)
     add_test(NAME app-starts COMMAND leoradar --version)
     set_tests_properties(app-starts PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
