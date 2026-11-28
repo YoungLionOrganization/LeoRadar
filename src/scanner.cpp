@@ -39,7 +39,7 @@ bool pingHost(const QString &ip, int timeoutMs)
 bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QString &error)
 {
     const QStringList parts = cidr.trimmed().split('/');
-    if (parts.size() != 2) {
+    if (parts.size() != 2 || parts.at(0).isEmpty() || parts.at(1).isEmpty()) {
         error = "CIDR biçimi geçersiz. Örnek: 192.168.1.0/24";
         return false;
     }
@@ -67,8 +67,13 @@ bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QStrin
 }
 
 QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
-                                         const std::function<bool()> &shouldCancel)
+                                         const CancelCheck &shouldCancel,
+                                         const ResultCallback &onResult)
 {
+    const auto cancelled = [&shouldCancel] {
+        return shouldCancel && shouldCancel();
+    };
+
     const quint32 network = request.network.toIPv4Address();
     const quint32 mask = maskForPrefix(request.prefixLength);
     const quint32 first = (network & mask) + 1;
@@ -81,17 +86,29 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
     pool.setMaxThreadCount(32);
     int remaining = 0;
 
-    for (quint32 value = first; value <= last && !shouldCancel(); ++value) {
+    for (quint32 value = first; value <= last && !cancelled(); ++value) {
         const QString ip = QHostAddress(value).toString();
-        { QMutexLocker lock(&mutex); ++remaining; }
+        {
+            QMutexLocker lock(&mutex);
+            ++remaining;
+        }
+
         pool.start(QRunnable::create([&, ip] {
-            if (!shouldCancel() && pingHost(ip, request.timeoutMs)) {
+            if (!cancelled() && pingHost(ip, request.timeoutMs)) {
                 ScanResult result{ip, {}, "Çevrimiçi"};
                 const QString hostname = QHostInfo::fromName(ip).hostName();
                 if (hostname != ip) result.hostname = hostname;
-                QMutexLocker lock(&mutex);
-                found.append(result);
+
+                {
+                    QMutexLocker lock(&mutex);
+                    found.append(result);
+                }
+
+                // The callback is invoked from worker threads. UI consumers must
+                // marshal updates to their GUI thread (for example, queued invokeMethod).
+                if (onResult) onResult(result);
             }
+
             QMutexLocker lock(&mutex);
             --remaining;
             done.wakeAll();
