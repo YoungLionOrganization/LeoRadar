@@ -1,6 +1,5 @@
 #include "scanner.h"
 
-#include <QHostInfo>
 #include <QProcess>
 #include <QThreadPool>
 #include <QMutex>
@@ -95,17 +94,14 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
 
         pool.start(QRunnable::create([&, ip] {
             if (!cancelled() && pingHost(ip, request.timeoutMs)) {
-                ScanResult result{ip, {}, "Çevrimiçi"};
-                const QString hostname = QHostInfo::fromName(ip).hostName();
-                if (hostname != ip) result.hostname = hostname;
-
+                const ScanResult result{ip, {}, "Çevrimiçi"};
                 {
                     QMutexLocker lock(&mutex);
                     found.append(result);
                 }
 
-                // The callback is invoked from worker threads. UI consumers must
-                // marshal updates to their GUI thread (for example, queued invokeMethod).
+                // Publish immediately; reverse DNS is handled asynchronously by the UI.
+                // The callback runs on a worker thread and must not touch widgets directly.
                 if (onResult) onResult(result);
             }
 
