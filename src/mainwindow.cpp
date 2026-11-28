@@ -8,7 +8,6 @@
 #include <QNetworkAddressEntry>
 #include <QHeaderView>
 #include <QLabel>
-#include <QLineEdit>
 #include <QMessageBox>
 #include <QNetworkInterface>
 #include <QProgressBar>
@@ -39,8 +38,8 @@ QString appStyle()
         QLabel#Title { font-size: 25px; font-weight: 700; color: #f5f8ff; }
         QLabel#Subtitle { color: #8fa3c4; font-size: 13px; }
         QLabel#Section { color: #a9bbd8; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
-        QLineEdit, QComboBox { background: #0c1528; border: 1px solid #2b3b59; border-radius: 8px; padding: 10px 12px; color: #f1f5ff; min-height: 20px; }
-        QLineEdit:focus, QComboBox:focus { border: 1px solid #398bff; }
+        QComboBox { background: #0c1528; border: 1px solid #2b3b59; border-radius: 8px; padding: 10px 12px; color: #f1f5ff; min-height: 20px; }
+        QComboBox:focus { border: 1px solid #398bff; }
         QPushButton { background: #1b2942; border: 1px solid #344967; border-radius: 8px; padding: 10px 16px; font-weight: 600; }
         QPushButton:hover { background: #263957; }
         QPushButton#Primary { background: #1769e0; border: 1px solid #398bff; color: white; }
@@ -82,24 +81,22 @@ MainWindow::MainWindow(QWidget *parent)
     panelLayout->setContentsMargins(18, 16, 18, 18);
     panelLayout->setSpacing(12);
 
-    auto *section = new QLabel("TARAMA HEDEFİ");
+    auto *section = new QLabel("AĞ ARAYÜZÜ");
     section->setObjectName("Section");
     panelLayout->addWidget(section);
 
     auto *networkRow = new QHBoxLayout;
     m_interfaceCombo = new QComboBox;
-    m_interfaceCombo->setMinimumWidth(240);
-    m_cidrEdit = new QLineEdit;
-    m_cidrEdit->setPlaceholderText("192.168.1.0/24");
-    m_cidrEdit->setClearButtonEnabled(true);
-    auto *refreshButton = new QPushButton("Ağları yenile");
-    networkRow->addWidget(m_interfaceCombo, 2);
-    networkRow->addWidget(m_cidrEdit, 3);
+    m_interfaceCombo->setMinimumWidth(320);
+    m_interfaceCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_interfaceCombo->setMinimumContentsLength(32);
+    auto *refreshButton = new QPushButton("Yenile");
+    networkRow->addWidget(m_interfaceCombo, 1);
     networkRow->addWidget(refreshButton);
     panelLayout->addLayout(networkRow);
 
     auto *actionRow = new QHBoxLayout;
-    m_scanButton = new QPushButton("Taramayı başlat");
+    m_scanButton = new QPushButton("Yerel ağı tara");
     m_scanButton->setObjectName("Primary");
     m_stopButton = new QPushButton("Durdur");
     m_stopButton->setEnabled(false);
@@ -150,8 +147,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_watcher, &QFutureWatcher<QVector<ScanResult>>::finished,
             this, &MainWindow::handleScanFinished);
     connect(m_interfaceCombo, &QComboBox::currentIndexChanged, this, [this] {
-        const QString cidr = selectedInterfaceCidr();
-        if (!cidr.isEmpty()) m_cidrEdit->setText(cidr);
+        if (m_interfaceCombo->currentIndex() < 0)
+            return;
+        m_statusLabel->setText("Seçili arayüz: " + m_interfaceCombo->currentText()
+                               + " · Taramayı başlatmaya hazır.");
     });
 
     detectNetwork();
@@ -170,35 +169,72 @@ QString MainWindow::selectedInterfaceCidr() const
 
 void MainWindow::detectNetwork()
 {
+    const QString previousInterface = m_interfaceCombo->currentData(Qt::UserRole + 1).toString();
     m_interfaceCombo->clear();
+
     for (const QNetworkInterface &iface : QNetworkInterface::allInterfaces()) {
-        if (!(iface.flags() & QNetworkInterface::IsUp)
-            || (iface.flags() & QNetworkInterface::IsLoopBack))
+        const auto flags = iface.flags();
+        if (!(flags & QNetworkInterface::IsUp)
+            || !(flags & QNetworkInterface::IsRunning)
+            || (flags & QNetworkInterface::IsLoopBack))
             continue;
+
         for (const QNetworkAddressEntry &entry : iface.addressEntries()) {
-            if (entry.ip().protocol() != QAbstractSocket::IPv4Protocol
-                || entry.ip().isLoopback())
+            const QHostAddress address = entry.ip();
+            if (address.protocol() != QAbstractSocket::IPv4Protocol
+                || address.isLoopback() || address.isLinkLocal()
+                || address.isMulticast() || address.isNull())
                 continue;
-            const QString cidr = entry.ip().toString() + "/" + prefixFromNetmask(entry.netmask());
-            m_interfaceCombo->addItem(iface.humanReadableName() + " · " + cidr, cidr);
+
+            const int prefix = entry.prefixLength();
+            if (prefix < 20 || prefix > 30)
+                continue;
+
+            const QString cidr = address.toString() + "/" + QString::number(prefix);
+            const QString interfaceName = iface.name().isEmpty()
+                ? iface.humanReadableName() : iface.name();
+            const QString label = QString("%1  ·  %2/%3")
+                .arg(interfaceName, address.toString(), QString::number(prefix));
+
+            m_interfaceCombo->addItem(label, cidr);
+            m_interfaceCombo->setItemData(m_interfaceCombo->count() - 1,
+                                          interfaceName, Qt::UserRole + 1);
         }
     }
 
-    if (m_interfaceCombo->count() > 0) {
-        m_cidrEdit->setText(selectedInterfaceCidr());
-        m_statusLabel->setText("Ağ arayüzleri algılandı. Otomatik ağı kullanabilir veya CIDR girebilirsiniz.");
+    int selectedIndex = -1;
+    for (int i = 0; i < m_interfaceCombo->count(); ++i) {
+        if (m_interfaceCombo->itemData(i, Qt::UserRole + 1).toString() == previousInterface) {
+            selectedIndex = i;
+            break;
+        }
+    }
+    if (selectedIndex >= 0)
+        m_interfaceCombo->setCurrentIndex(selectedIndex);
+
+    const bool hasNetwork = m_interfaceCombo->count() > 0;
+    m_scanButton->setEnabled(hasNetwork);
+    if (hasNetwork) {
+        m_statusLabel->setText(QString("%1 ağ arayüzü bulundu. Birini seçip yerel ağ taramasını başlatabilirsiniz.")
+                                   .arg(m_interfaceCombo->count()));
     } else {
-        m_cidrEdit->clear();
-        m_statusLabel->setText("Aktif IPv4 ağ arayüzü bulunamadı. Bağlantınızı kontrol edin.");
+        m_statusLabel->setText("Taranabilir aktif IPv4 arayüzü bulunamadı. Wi-Fi veya Ethernet bağlantınızı kontrol edin.");
     }
 }
 
 void MainWindow::startScan()
 {
+    const QString selectedCidr = selectedInterfaceCidr();
+    if (selectedCidr.isEmpty()) {
+        QMessageBox::warning(this, "Ağ arayüzü bulunamadı",
+                             "Önce taranabilir bir Wi-Fi veya Ethernet arayüzü seçin.");
+        return;
+    }
+
     ScanRequest request;
     QString error;
-    if (!NetworkScanner::parseCidr(m_cidrEdit->text(), request, error)) {
-        QMessageBox::warning(this, "Geçersiz ağ", error);
+    if (!NetworkScanner::parseCidr(selectedCidr, request, error)) {
+        QMessageBox::warning(this, "Yerel ağ desteklenmiyor", error);
         return;
     }
 
@@ -206,7 +242,7 @@ void MainWindow::startScan()
     m_countLabel->setText("0 cihaz bulundu");
     m_cancelRequested = false;
     const quint64 scanGeneration = ++m_scanGeneration;
-    m_statusLabel->setText("Ağ taranıyor: " + m_cidrEdit->text());
+    m_statusLabel->setText("Yerel ağ taranıyor: " + selectedCidr);
     m_progress->setRange(0, 0);
     m_progress->show();
     setScanning(true);
@@ -285,5 +321,4 @@ void MainWindow::setScanning(bool scanning)
     m_scanButton->setEnabled(!scanning);
     m_stopButton->setEnabled(scanning);
     m_interfaceCombo->setEnabled(!scanning);
-    m_cidrEdit->setEnabled(!scanning);
 }
