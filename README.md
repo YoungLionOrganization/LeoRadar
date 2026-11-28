@@ -43,4 +43,4 @@ The [LeoMiniGames release operator guide](https://github.com/YoungLionOrganizati
 
 ## License
 
-The template and sample are available under the [MIT License](LICENSE). Keep the copyright and license notices when redistributing copies or substantial portions. The included CMake packaging step ships the license with the example executable.
+LeoRadar is licensed under the **GNU General Public License v3.0 only (GPL-3.0-only)**. See [LICENSE](LICENSE) for the complete license text. When redistributing binaries, provide the corresponding source code and preserve the required license and copyright notices.
