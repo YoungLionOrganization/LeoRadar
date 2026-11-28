@@ -3,6 +3,7 @@
 #include <QComboBox>
 #include <QFrame>
 #include <QAbstractItemView>
+#include <QMetaObject>
 #include <QNetworkAddressEntry>
 #include <QHeaderView>
 #include <QLabel>
@@ -201,15 +202,23 @@ void MainWindow::startScan()
     }
 
     m_model->removeRows(0, m_model->rowCount());
+    m_countLabel->setText("0 cihaz bulundu");
     m_cancelRequested = false;
-    m_countLabel->setText("Tarama sürüyor…");
     m_statusLabel->setText("Ağ taranıyor: " + m_cidrEdit->text());
     m_progress->setRange(0, 0);
     m_progress->show();
     setScanning(true);
 
     m_watcher->setFuture(QtConcurrent::run([this, request] {
-        return NetworkScanner::scan(request, [this] { return m_cancelRequested.load(); });
+        return NetworkScanner::scan(
+            request,
+            [this] { return m_cancelRequested.load(); },
+            [this](const ScanResult &result) {
+                QMetaObject::invokeMethod(this, [this, result] {
+                    addResult(result);
+                    m_countLabel->setText(QString("%1 cihaz bulundu").arg(m_model->rowCount()));
+                }, Qt::QueuedConnection);
+            });
     }));
 }
 
@@ -223,8 +232,15 @@ void MainWindow::stopScan()
 void MainWindow::handleScanFinished()
 {
     const QVector<ScanResult> results = m_watcher->result();
-    for (const ScanResult &result : results) addResult(result);
-    m_countLabel->setText(QString("%1 cihaz").arg(results.size()));
+
+    // Reconcile the final snapshot in case the completion event was delivered
+    // before one of the queued live UI updates.
+    for (const ScanResult &result : results) {
+        if (m_model->findItems(result.ip, Qt::MatchExactly, 0).isEmpty())
+            addResult(result);
+    }
+
+    m_countLabel->setText(QString("%1 cihaz bulundu").arg(results.size()));
     m_statusLabel->setText(m_cancelRequested
         ? "Tarama kullanıcı tarafından durduruldu."
         : QString("Tarama tamamlandı · %1 aktif cihaz bulundu.").arg(results.size()));
