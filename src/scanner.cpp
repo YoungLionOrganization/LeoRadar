@@ -2,10 +2,11 @@
 
 #include <QHostInfo>
 #include <QProcess>
-#include <QtConcurrent>
 #include <QThreadPool>
-#include <atomic>
-#include <functional>
+#include <QMutex>
+#include <QMutexLocker>
+#include <QWaitCondition>
+#include <QRunnable>
 
 namespace {
 quint32 maskForPrefix(int prefix)
@@ -19,12 +20,14 @@ bool pingHost(const QString &ip, int timeoutMs)
     QProcess process;
 #ifdef Q_OS_WIN
     process.start("ping", {"-n", "1", "-w", QString::number(timeoutMs), ip});
+#elif defined(Q_OS_MACOS)
+    process.start("ping", {"-c", "1", "-W", QString::number(timeoutMs), ip});
 #else
     process.start("ping", {"-c", "1", "-W",
-                           QString::number(qMax(1, timeoutMs / 1000)), ip});
+                           QString::number(qMax(1, (timeoutMs + 999) / 1000)), ip});
 #endif
     if (!process.waitForStarted(1000)) return false;
-    if (!process.waitForFinished(timeoutMs + 1200)) {
+    if (!process.waitForFinished(timeoutMs + 1500)) {
         process.kill();
         process.waitForFinished();
         return false;
@@ -50,7 +53,8 @@ bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QStrin
         return false;
     }
 
-    const quint32 network = address.toIPv4Address() & maskForPrefix(prefix);
+    const quint32 mask = maskForPrefix(prefix);
+    const quint32 network = address.toIPv4Address() & mask;
     const quint64 hostCount = (quint64(1) << (32 - prefix)) - 2;
     if (hostCount > 4094) {
         error = "Tek taramada en fazla 4094 adres desteklenir.";
@@ -63,8 +67,7 @@ bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QStrin
 }
 
 QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
-                                         const std::function<bool()> &shouldCancel,
-                                         const std::function<void(const ScanResult &)> &onResult)
+                                         const std::function<bool()> &shouldCancel)
 {
     const quint32 network = request.network.toIPv4Address();
     const quint32 mask = maskForPrefix(request.prefixLength);
@@ -74,35 +77,31 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
 
     QVector<ScanResult> found;
     QMutex mutex;
+    QWaitCondition done;
     QThreadPool pool;
     pool.setMaxThreadCount(32);
-    QWaitCondition done;
-    int remaining = count;
+    int remaining = 0;
 
-    for (quint32 value = first; value <= last; ++value) {
-        if (shouldCancel()) break;
+    for (quint32 value = first; value <= last && !shouldCancel(); ++value) {
         const QString ip = QHostAddress(value).toString();
-        QtConcurrent::run(&pool, [&, ip] {
+        ++remaining;
+        pool.start(QRunnable::create([&, ip] {
             if (!shouldCancel() && pingHost(ip, request.timeoutMs)) {
-                ScanResult result{ip, QHostInfo::fromName(ip).hostName(), "Çevrimiçi"};
-                if (result.hostname == ip) result.hostname.clear();
-                {
-                    QMutexLocker lock(&mutex);
-                    found.append(result);
-                }
-                onResult(result);
-            }
-            {
+                ScanResult result{ip, {}, "Çevrimiçi"};
+                const QString hostname = QHostInfo::fromName(ip).hostName();
+                if (hostname != ip) result.hostname = hostname;
                 QMutexLocker lock(&mutex);
-                --remaining;
-                done.wakeAll();
+                found.append(result);
             }
-        });
+            QMutexLocker lock(&mutex);
+            --remaining;
+            done.wakeAll();
+        }));
     }
 
     {
         QMutexLocker lock(&mutex);
-        while (remaining > 0 && !shouldCancel())
+        while (remaining > 0)
             done.wait(&mutex, 100);
     }
     pool.waitForDone();
