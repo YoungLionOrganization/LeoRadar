@@ -176,9 +176,12 @@ void MainWindow::detectNetwork()
                 continue;
 
             const int prefix = entry.prefixLength();
-            if (prefix < 20 || prefix > 30)
+            if (prefix < 0 || prefix > 32)
                 continue;
 
+            // Keep valid adapters visible even when their subnet is outside the
+            // scanner's current safe host-count limit; the scan validator explains
+            // the supported range after the user selects that adapter.
             const QString cidr = address.toString() + "/" + QString::number(prefix);
             const QString interfaceName = iface.name().isEmpty()
                 ? iface.humanReadableName() : iface.name();
