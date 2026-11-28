@@ -1,46 +1,91 @@
-# YoungLion GitHub Release Template
+# LeoRadar
 
-A GitHub Actions starter for cross-platform CI, versioned release metadata, and verified GitHub Releases. It includes a small CMake/C++ CLI that builds and tests on Linux, Windows, and macOS, each with x64 and ARM64 targets.
+**LeoRadar** is a cross-platform desktop application for discovering devices on your local IPv4 network. It is developed by YoungLionOrganization with C++20 and Qt 6.
 
-| Workflow | Trigger | Result |
-| --- | --- | --- |
-| CI | Push, pull request, or manual run | Validates release metadata and runs tests on each target |
-| Build Release Artifacts | Manual run on the configured release branch | Builds a source ZIP and per-target ZIPs, then records their sizes and SHA-256 digests |
-| Publish Release | Manual run with a build run ID | Validates the candidate or publishes it through a verified GitHub Release draft |
-| Platform build | Called by CI and Build Release Artifacts | Shares the platform matrix, build commands, tests, and packaging steps |
+> Current status: early development. The first milestone provides interface detection, manual CIDR input, concurrent ICMP ping discovery, and a live device results view.
 
-## Use this template
+## Features
 
-1. Select **Use this template** on GitHub and create your repository.
-2. Replace the sample `src/` and CMake configuration with your project. Adapt the install, build, test, and package steps in `.github/workflows/platform-build.yml`. Update `releases/assets.json` whenever the published filenames or target matrix change.
-3. Set the release branch, package name, version, tag, title, and GitHub publisher usernames in `releases/release.json`. Write notes in `releases/notes/<tag>.md`.
-4. Create the `release` environment under **Settings → Environments**. Configure its deployment branch restrictions and required reviewers where supported by your repository and plan. Packaging types, signing, and distribution credentials depend on your project.
+- Detect active local IPv4 interfaces and suggest their network range.
+- Scan an automatically detected network or a manually entered IPv4 CIDR.
+- Discover responding hosts using ICMP echo requests.
+- Resolve hostnames where reverse DNS is available.
+- Run probes concurrently with a bounded worker pool.
+- Cancel an active scan.
+- Modern dark Qt Widgets interface.
 
-## Publish a release
+## Scope and safety
 
-1. Push the release commit to the configured release branch and wait for its push-triggered **CI** run to pass.
-2. Manually run **Build Release Artifacts** on that branch. Copy the numeric ID from the successful run's URL.
-3. Run **Publish Release** with that build run ID and the default `validate` mode.
-4. When ready to publish, run **Publish Release** with the same ID and `publish` mode. An authorized publisher must start the run. Complete the environment approval if required.
+LeoRadar is intended for networks you own or are explicitly authorized to assess. Only scan networks for which you have permission.
 
-Publication checks that the branch head still matches the validated commit. It uploads the allowlisted packages to a draft and checks their names, sizes, and SHA-256 digests before making the release public.
+The initial scanner accepts IPv4 prefixes from `/20` through `/30` and limits a scan to 4,094 host addresses. ICMP filtering can cause devices to be missed; a missing result does not prove that a device is offline. Later milestones will add ARP-based discovery and optional TCP service checks.
 
-If the branch advances, rerun CI and build artifacts for the new head. If an interrupted publication left a draft, inspect the draft and its tag before retrying. Remove only the failed attempt's draft and resolve any conflicting tag. Use a new version for changes to a published release.
+## Technology
 
-## Repository layout
+- C++20
+- Qt 6 (Widgets, Network, Concurrent)
+- CMake 3.21+
+- CTest
 
-| Path | Purpose |
-| --- | --- |
-| `.github/workflows/` | CI, reusable platform builds, artifact aggregation, and publication |
-| `releases/release.json` | Version, tag, title, branch, notes path, prerelease flag, and publishers |
-| `releases/assets.json` | Exact allowlist for public asset filenames |
-| `releases/notes/` | Versioned Markdown release notes |
-| `releases/release.py` | Metadata, candidate, and publication checks |
+## Build
 
-To offer a copy of this repository as a GitHub template, enable **Settings → General → Template repository**. Organizations can also publish individual starter workflows in a `.github` repository under `workflow-templates/`. Those starters require the release metadata and scripts to be added to the target repository separately.
+Install a C++ compiler, CMake, Ninja or Make, and the Qt 6 development packages for Widgets, Network, and Concurrent.
 
-The [LeoMiniGames release operator guide](https://github.com/YoungLionOrganization/LeoMiniGames/blob/main/docs/GITHUB_RELEASES.md) describes the workflow this template is based on.
+### Linux (CachyOS / Arch Linux)
+
+```bash
+sudo pacman -S --needed base-devel cmake ninja qt6-base
+
+git clone https://github.com/YoungLionOrganization/LeoRadar.git
+cd LeoRadar
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/leoradar
+```
+
+### Ubuntu / Debian
+
+```bash
+sudo apt install build-essential cmake ninja-build qt6-base-dev
+git clone https://github.com/YoungLionOrganization/LeoRadar.git
+cd LeoRadar
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/leoradar
+```
+
+### Run tests
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+## Project layout
+
+```text
+src/
+  main.cpp
+  mainwindow.h
+  mainwindow.cpp
+  scanner.h
+  scanner.cpp
+CMakeLists.txt
+LICENSE
+```
+
+## Roadmap
+
+- [x] Qt 6 application skeleton and dark desktop UI
+- [x] Automatic IPv4 interface detection
+- [x] Manual IPv4 CIDR input and bounded concurrent ping scan
+- [x] Scan cancellation and hostname display
+- [ ] ARP discovery for hosts that do not answer ICMP
+- [ ] TCP port checks with user-selectable port profiles
+- [ ] MAC address and vendor identification
+- [ ] Export results to CSV and JSON
+- [ ] Packaging for Linux, Windows, and macOS
+- [ ] Automated scanner unit and integration tests
 
 ## License
 
-LeoRadar is licensed under the **GNU General Public License v3.0 only (GPL-3.0-only)**. See [LICENSE](LICENSE) for the complete license text. When redistributing binaries, provide the corresponding source code and preserve the required license and copyright notices.
+LeoRadar is licensed under the **GNU General Public License v3.0 only (GPL-3.0-only)**. See [LICENSE](LICENSE) for the complete license text.
