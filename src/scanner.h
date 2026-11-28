@@ -3,6 +3,7 @@
 #include <QString>
 #include <QVector>
 #include <QHostAddress>
+#include <functional>
 
 struct ScanResult
 {
@@ -15,7 +16,7 @@ struct ScanRequest
 {
     QHostAddress network;
     int prefixLength{24};
-    int timeoutMs{900};
+    int timeoutMs{1000};
 };
 
 class NetworkScanner
@@ -23,6 +24,5 @@ class NetworkScanner
 public:
     static bool parseCidr(const QString &cidr, ScanRequest &request, QString &error);
     static QVector<ScanResult> scan(const ScanRequest &request,
-                                    const std::function<bool()> &shouldCancel,
-                                    const std::function<void(const ScanResult &)> &onResult);
+                                    const std::function<bool()> &shouldCancel);
 };
