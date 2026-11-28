@@ -2,12 +2,12 @@
 
 **LeoRadar** is a cross-platform desktop application for discovering devices on your local IPv4 network. It is developed by YoungLionOrganization with C++20 and Qt 6.
 
-> Current status: early development. The first milestone provides interface detection, manual CIDR input, concurrent ICMP ping discovery, live incremental device results, and automated CIDR unit tests.
+> Current status: early development. The first milestone provides network-adapter selection, one-click local IPv4 scanning, concurrent ICMP discovery, live incremental results, and initial CIDR unit tests.
 
 ## Features
 
-- Detect active local IPv4 interfaces and suggest their network range.
-- Scan an automatically detected network or a manually entered IPv4 CIDR.
+- Detect active IPv4 network adapters and let the user choose Wi-Fi or Ethernet.
+- Start scanning the selected adapter's local IPv4 network with one click; the subnet is calculated automatically.
 - Discover responding hosts using ICMP echo requests.
 - Resolve hostnames where reverse DNS is available.
 - Run probes concurrently with a bounded worker pool.
@@ -18,7 +18,7 @@
 
 LeoRadar is intended for networks you own or are explicitly authorized to assess. Only scan networks for which you have permission.
 
-The initial scanner accepts IPv4 prefixes from `/20` through `/30` and limits a scan to 4,094 host addresses. ICMP filtering can cause devices to be missed; a missing result does not prove that a device is offline. Later milestones will add ARP-based discovery and optional TCP service checks.
+The initial scanner automatically uses the selected adapter's IPv4 subnet. Supported prefixes are currently `/20` through `/30`, with a maximum of 4,094 host addresses. ICMP filtering can cause devices to be missed; a missing result does not prove that a device is offline. Later milestones will add ARP-based discovery and optional TCP service checks.
 
 ## Technology
 
@@ -77,7 +77,8 @@ LICENSE
 
 - [x] Qt 6 application skeleton and dark desktop UI
 - [x] Automatic IPv4 interface detection
-- [x] Manual IPv4 CIDR input and bounded concurrent ping scan
+- [x] One-click scan of the selected adapter's local IPv4 network
+- [x] Adapter selection for available Wi-Fi/Ethernet interfaces and bounded concurrent ping scan
 - [x] Scan cancellation and hostname display
 - [ ] ARP discovery for hosts that do not answer ICMP
 - [ ] TCP port checks with user-selectable port profiles
