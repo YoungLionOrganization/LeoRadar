@@ -1017,6 +1017,7 @@ void MainWindow::startScan()
         return;
     }
 
+    m_deviceRegistry.clear();
     m_model->removeRows(0, m_model->rowCount());
     m_countLabel->setText("0 cihaz");
     m_discoveredValue->setText("0");
@@ -1050,7 +1051,8 @@ void MainWindow::startScan()
                             || info.error() != QHostInfo::NoError
                             || info.hostName() == ip)
                             return;
-                        addResult({ip, info.hostName(), "Çevrimiçi"});
+                        addResult({ip, info.hostName(), "Çevrimiçi"},
+                                  DiscoveryMethod::ReverseDns);
                     });
                 }, Qt::QueuedConnection);
             });
@@ -1094,30 +1096,64 @@ void MainWindow::handleScanFinished()
     setScanning(false);
 }
 
-void MainWindow::addResult(const ScanResult &result)
+void MainWindow::addResult(const ScanResult &result, DiscoveryMethod method)
 {
+    QHostAddress address;
+    if (!address.setAddress(result.ip)
+        || address.protocol() != QAbstractSocket::IPv4Protocol)
+        return;
+
+    DeviceObservation observation;
+    observation.address = address;
+    observation.method = method;
+    observation.hostname = result.hostname;
+    observation.reachable = result.status == "Çevrimiçi";
+
+    QString error;
+    if (!m_deviceRegistry.merge(observation, error))
+        return;
+
+    const Device *device = m_deviceRegistry.find(address);
+    if (!device)
+        return;
+
+    const QString status = device->reachability == DeviceReachability::Reachable
+        ? "Çevrimiçi" : "Bilinmiyor";
+    const QString hostname = device->hostname.isEmpty() ? "—" : device->hostname;
+    const QString macAddress = device->macAddress.isEmpty() ? "—" : device->macAddress;
+    const QString vendor = device->vendor.isEmpty() ? "—" : device->vendor;
+    const QString latency = device->latencyMs
+        ? QString("%1 ms").arg(*device->latencyMs, 0, 'f', 1) : "—";
+
     const auto existing = m_model->findItems(result.ip, Qt::MatchExactly, 1);
     if (!existing.isEmpty()) {
         const int row = existing.constFirst()->row();
-        m_model->item(row, 0)->setText(result.status);
-        m_model->item(row, 2)->setText(result.hostname.isEmpty() ? "—" : result.hostname);
+        m_model->item(row, 0)->setText(status);
+        m_model->item(row, 2)->setText(hostname);
+        m_model->item(row, 3)->setText(macAddress);
+        m_model->item(row, 4)->setText(vendor);
+        m_model->item(row, 5)->setText(latency);
+        m_model->item(row, 0)->setForeground(
+            QBrush(QColor(device->reachability == DeviceReachability::Reachable
+                              ? "#65D9A0" : "#A7B8C9")));
         if (m_table->selectionModel()->currentIndex().isValid())
             updateDeviceDetails();
         return;
     }
 
-    auto *statusItem = new QStandardItem(result.status);
-    if (result.status == "Çevrimiçi")
-        statusItem->setForeground(QBrush(QColor("#65D9A0")));
+    auto *statusItem = new QStandardItem(status);
+    statusItem->setForeground(
+        QBrush(QColor(device->reachability == DeviceReachability::Reachable
+                          ? "#65D9A0" : "#A7B8C9")));
     auto *ipItem = new QStandardItem(result.ip);
     ipItem->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     m_model->appendRow({
         statusItem,
         ipItem,
-        new QStandardItem(result.hostname.isEmpty() ? "—" : result.hostname),
-        new QStandardItem("—"),
-        new QStandardItem("—"),
-        new QStandardItem("—"),
+        new QStandardItem(hostname),
+        new QStandardItem(macAddress),
+        new QStandardItem(vendor),
+        new QStandardItem(latency),
         new QStandardItem("—"),
         new QStandardItem("—")
     });
@@ -1163,9 +1199,9 @@ void MainWindow::updateDeviceDetails()
     m_detailIp->setText(m_model->item(row, 1)->text());
     m_copyIpButton->setEnabled(!m_detailIp->text().isEmpty() && m_detailIp->text() != "—");
     m_detailHostname->setText(m_model->item(row, 2)->text());
-    m_detailMac->setText("Henüz sorgulanmadı");
-    m_detailVendor->setText("Henüz sorgulanmadı");
-    m_detailLatency->setText("Henüz ölçülmüyor");
+    m_detailMac->setText(m_model->item(row, 3)->text());
+    m_detailVendor->setText(m_model->item(row, 4)->text());
+    m_detailLatency->setText(m_model->item(row, 5)->text());
 }
 
 void MainWindow::setScanning(bool scanning)
