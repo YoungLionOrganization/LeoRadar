@@ -8,7 +8,9 @@
 #include <QThreadPool>
 #include <QRunnable>
 
+#include <algorithm>
 #include <atomic>
+#include <exception>
 #include <utility>
 
 namespace {
@@ -17,19 +19,8 @@ constexpr int kProcessStartupTimeoutMs = 1000;
 constexpr int kProcessShutdownGraceMs = 1500;
 constexpr int kCancellationPollIntervalMs = 50;
 
-enum class ProbeOutcome
-{
-    Reachable,
-    NoResponse,
-    Cancelled,
-    Failed
-};
-
-struct ProbeResult
-{
-    ProbeOutcome outcome{ProbeOutcome::NoResponse};
-    QString error;
-};
+using ProbeOutcome = NetworkScanner::ProbeOutcome;
+using ProbeResult = NetworkScanner::ProbeResult;
 
 quint32 maskForPrefix(int prefix)
 {
@@ -177,7 +168,8 @@ bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QStrin
 
 ScanReport NetworkScanner::scan(const ScanRequest &request,
                                 const CancelCheck &shouldCancel,
-                                const ResultCallback &onResult)
+                                const ResultCallback &onResult,
+                                const ProbeFunction &probe)
 {
     ScanReport report;
     if (!validateRequest(request, report.error))
@@ -197,10 +189,10 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
         return report;
     }
 
-    if (!validateEnvironment(report.error))
+    if (!probe && !validateEnvironment(report.error))
         return report;
 
-    const QString pingExecutable = QStandardPaths::findExecutable("ping");
+    const QString pingExecutable = probe ? QString() : QStandardPaths::findExecutable("ping");
     const quint32 network = request.network.toIPv4Address();
     const quint32 mask = maskForPrefix(request.prefixLength);
     const quint32 first = (network & mask) + 1;
@@ -228,21 +220,36 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
                     return;
 
                 const QString ip = QHostAddress(value).toString();
-                const ProbeResult probe = pingHost(pingExecutable, ip, request.timeoutMs, shouldStop);
-                if (probe.outcome == ProbeOutcome::Cancelled)
+                ProbeResult probeResult;
+                try {
+                    probeResult = probe
+                        ? probe(ip, request.timeoutMs, shouldStop)
+                        : pingHost(pingExecutable, ip, request.timeoutMs, shouldStop);
+                } catch (const std::exception &exception) {
+                    probeResult = {ProbeOutcome::Failed,
+                                   QString("Keşif sağlayıcısı hata verdi: %1")
+                                       .arg(QString::fromUtf8(exception.what()))};
+                } catch (...) {
+                    probeResult = {ProbeOutcome::Failed,
+                                   "Keşif sağlayıcısı bilinmeyen bir hata verdi."};
+                }
+
+                if (probeResult.outcome == ProbeOutcome::Cancelled)
                     return;
 
-                if (probe.outcome == ProbeOutcome::Failed) {
+                if (probeResult.outcome == ProbeOutcome::Failed) {
                     {
                         QMutexLocker lock(&resultMutex);
                         if (firstError.isEmpty())
-                            firstError = probe.error;
+                            firstError = probeResult.error.isEmpty()
+                                ? "Keşif sağlayıcısı başarısız oldu."
+                                : probeResult.error;
                     }
                     abortForError.store(true, std::memory_order_relaxed);
                     return;
                 }
 
-                if (probe.outcome != ProbeOutcome::Reachable || shouldStop())
+                if (probeResult.outcome != ProbeOutcome::Reachable || shouldStop())
                     continue;
 
                 const ScanResult result{ip, {}, "Çevrimiçi"};
@@ -264,6 +271,10 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
     }
 
     pool.waitForDone();
+    std::sort(found.begin(), found.end(), [](const ScanResult &left, const ScanResult &right) {
+        return QHostAddress(left.ip).toIPv4Address()
+            < QHostAddress(right.ip).toIPv4Address();
+    });
     report.results = std::move(found);
     report.error = std::move(firstError);
     report.cancelled = report.error.isEmpty() && cancelled();
