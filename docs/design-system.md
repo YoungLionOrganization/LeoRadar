@@ -12,24 +12,24 @@ LeoRadar is a focused desktop network-discovery tool: technical enough for admin
 - Quiet layered surfaces, restrained borders, clear hierarchy; no excessive glow, gradients, neon or decorative clutter.
 - Use consistent navigation icons, compact scan controls, restrained metric accents, and a clear scan-context card on Overview.
 - Give inputs, tables, scrollbars, tooltips and disabled/focus/hover states the same visual treatment.
-- Native Qt 6 Widgets behavior, keyboard focus, accessible labels and platform-aware sizing.
+- Native Qt 6 Widgets behavior, keyboard focus, accessible labels and platform-aware sizing. Keep the shell usable from a 900 × 600 logical-pixel window upward; allow dense tables to scroll horizontally rather than forcing columns to clip.
 - Status is never communicated by color alone: pair colors with text/icons.
-- Use consistent 8 px spacing rhythm, 8–12 px corner radii and thin low-contrast separators.
-- Prefer Inter when installed, with Noto Sans and system sans-serif fallbacks.
+- Use a consistent 4 px base spacing rhythm (most gaps 8–16 px), 8–14 px corner radii and thin low-contrast separators.
+- Prefer Inter when installed, with Noto Sans and system sans-serif fallbacks. The shipped interface copy is Turkish; technical protocol and field names may remain conventional (IPv4, ICMP, MAC).
 
 ### Color tokens
 
 | Token | Value | Purpose |
 |---|---|---|
-| Background | #101722 | Main application canvas |
+| Background | #0D1520 | Main application canvas |
 | Sidebar | #111C2B | Navigation rail |
-| Surface | #192635 | Cards and panels |
-| Surface elevated | #202F40 | Hover, popup and selected surfaces |
-| Border | #293849 | Separators and outlines |
+| Surface | #172535 | Cards and metric cards |
+| Surface elevated | #1B2B3B | Hover, popup and tooltip surfaces |
+| Border | #293B4D | Separators and outlines |
 | Primary | #2796DC | Main actions and active navigation |
 | Accent | #53B9FF | Active scan and focus accent |
 | Text primary | #E6EDF5 | Main text |
-| Text secondary | #A7B8C9 | Supporting text |
+| Text secondary | #9FB1C3 | Supporting text |
 | Success | #65D9A0 | Online/success |
 | Warning | #F2C66D | Partial/uncertain |
 | Error | #F07878 | Failure/error |
@@ -37,6 +37,8 @@ LeoRadar is a focused desktop network-discovery tool: technical enough for admin
 These are design tokens, not permission to hardcode unrelated colors in individual widgets. Centralize future refinements in the application style layer.
 
 ## Application shell
+
+The application UI uses Turkish consistently for navigation, page titles, actions, table headings and status messages. Keep protocol names and standard network terminology (IPv4, ICMP, MAC) unchanged where translating them would reduce clarity.
 
 The target desktop window has five persistent regions:
 
