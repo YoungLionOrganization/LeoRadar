@@ -51,6 +51,8 @@ QString appStyle()
         QLabel#MetricTitle { color: #9FB1C3; font-size: 10px; font-weight: 750; letter-spacing: .8px; }
         QLabel#MetricValue { color: #F4F8FC; font-size: 30px; font-weight: 750; }
         QLabel#MetricHint { color: #7F93A7; font-size: 11px; }
+        QLabel#ContextValue { color: #E6EDF5; font-size: 13px; font-weight: 650; }
+        QLabel#ContextMode { color: #D6E3EF; font-size: 12px; font-weight: 600; }
         QLabel#StatusFooter { color: #A7B8C9; background: #111C2B; border: 1px solid #263748; border-radius: 8px; padding: 9px 12px; }
         QLabel#EmptyStateEyebrow { color: #53B9FF; font-size: 10px; font-weight: 800; letter-spacing: 1.4px; }
         QLabel#EmptyStateTitle { color: #F3F7FC; font-size: 19px; font-weight: 750; }
@@ -170,10 +172,10 @@ QWidget *placeholderPage(const QString &title, const QString &description)
     panelLayout->setSpacing(12);
     panelLayout->addStretch();
 
-    auto *eyebrow = new QLabel("ROADMAP");
+    auto *eyebrow = new QLabel("YOL HARİTASI");
     eyebrow->setObjectName("EmptyStateEyebrow");
     eyebrow->setAlignment(Qt::AlignCenter);
-    auto *state = new QLabel("This section is in development");
+    auto *state = new QLabel("Bu bölüm geliştirme aşamasında");
     state->setObjectName("ComingSoonTitle");
     state->setAlignment(Qt::AlignCenter);
     auto *body = new QLabel(description);
@@ -348,12 +350,12 @@ MainWindow::MainWindow(QWidget *parent)
     auto *targetCaption = new QLabel("ETKİN ADAPTÖR");
     targetCaption->setObjectName("MetricHint");
     m_targetSummary = new QLabel("Etkin IPv4 adaptörü bekleniyor");
-    m_targetSummary->setStyleSheet("color: #E6EDF5; font-size: 13px; font-weight: 650;");
+    m_targetSummary->setObjectName("ContextValue");
     m_targetSummary->setWordWrap(true);
     auto *modeCaption = new QLabel("TARAMA MODU");
     modeCaption->setObjectName("MetricHint");
     auto *modeValue = new QLabel("Hızlı tarama · ICMP keşfi");
-    modeValue->setStyleSheet("color: #D6E3EF; font-size: 12px; font-weight: 600;");
+    modeValue->setObjectName("ContextMode");
     auto *contextDivider = new QFrame;
     contextDivider->setObjectName("SidebarDivider");
     contextDivider->setFixedHeight(1);
@@ -397,14 +399,14 @@ MainWindow::MainWindow(QWidget *parent)
     m_searchEdit->setClearButtonEnabled(true);
     m_searchEdit->setMinimumHeight(40);
     m_searchEdit->setAccessibleName("Cihazlarda ara");
-    m_searchEdit->setToolTip("IP adresi, hostname, MAC veya üreticiye göre filtrele (Ctrl+F)");
+    m_searchEdit->setToolTip("IP adresi, ana makine adı, MAC veya üreticiye göre filtrele (Ctrl+F)");
     filters->addWidget(m_searchEdit, 1);
     devicesLayout->addLayout(filters);
 
     auto *deviceBody = new QHBoxLayout;
     deviceBody->setSpacing(14);
     m_model = new QStandardItemModel(0, 8, this);
-    m_model->setHorizontalHeaderLabels({"STATUS", "IP ADDRESS", "HOSTNAME", "MAC ADDRESS", "VENDOR", "LATENCY", "AÇIK PORTLAR", "SERVICES"});
+    m_model->setHorizontalHeaderLabels({"DURUM", "IP ADRESİ", "ANA MAKİNE ADI", "MAC ADRESİ", "ÜRETİCİ", "GECİKME", "AÇIK PORTLAR", "SERVİSLER"});
     m_proxy = new QSortFilterProxyModel(this);
     m_proxy->setSourceModel(m_model);
     m_proxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
@@ -471,7 +473,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_pages->addWidget(placeholderPage("Ağ Haritası",
         "Cihaz topolojisi, gerçek keşif verisi ve doğrulanmış gateway bilgisi hazır olduğunda eklenecek."));
     m_pages->addWidget(placeholderPage("Tarayıcı",
-        "Şu anda üst çubuktaki Yerel ağı tara eylemi seçili adaptör için Quick Scan çalıştırır. Tarama profilleri ve gelişmiş hedef seçenekleri sonraki aşamada eklenecek."));
+        "Şu anda üst çubuktaki Yerel ağı tara eylemi seçili adaptör için hızlı tarama çalıştırır. Tarama profilleri ve gelişmiş hedef seçenekleri sonraki aşamada eklenecek."));
     m_pages->addWidget(placeholderPage("Geçmiş",
         "Tarama geçmişi, yerel kayıt altyapısı ve sonuçları yeniden açma desteği tamamlandığında etkinleştirilecek."));
     m_pages->addWidget(placeholderPage("Ayarlar",
@@ -594,7 +596,7 @@ void MainWindow::detectNetwork()
     }
     m_statusLabel->setText(hasNetwork
         ? QString("%1 IPv4 ağ arayüzü bulundu. Hızlı tarama için hazır.").arg(m_interfaceCombo->count())
-        : "Aktif IPv4 arayüzü bulunamadı. Wi-Fi veya Ethernet bağlantınızı kontrol edin.");
+        : "Etkin IPv4 arayüzü bulunamadı. Wi-Fi veya Ethernet bağlantınızı kontrol edin.");
 }
 
 void MainWindow::startScan()
