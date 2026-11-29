@@ -39,6 +39,25 @@ public:
     using CancelCheck = std::function<bool()>;
     using ResultCallback = std::function<void(const ScanResult &)>;
 
+    enum class ProbeOutcome
+    {
+        Reachable,
+        NoResponse,
+        Cancelled,
+        Failed
+    };
+
+    struct ProbeResult
+    {
+        ProbeOutcome outcome{ProbeOutcome::NoResponse};
+        QString error;
+    };
+
+    // Optional injected probe for deterministic tests and future discovery backends.
+    // Like the other callbacks, it may be called concurrently and must be thread-safe.
+    using ProbeFunction = std::function<ProbeResult(
+        const QString &ip, int timeoutMs, const CancelCheck &shouldStop)>;
+
     static bool parseCidr(const QString &cidr, ScanRequest &request, QString &error);
     static bool validateRequest(const ScanRequest &request, QString &error);
     static bool validateEnvironment(QString &error, const QStringList &searchPaths = {});
@@ -46,5 +65,6 @@ public:
     // Synchronous operation: call from a background thread, never from the GUI thread.
     static ScanReport scan(const ScanRequest &request,
                            const CancelCheck &shouldCancel,
-                           const ResultCallback &onResult = {});
+                           const ResultCallback &onResult = {},
+                           const ProbeFunction &probe = {});
 };
