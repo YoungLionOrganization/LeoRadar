@@ -24,6 +24,8 @@ add_library(leoradar_core STATIC
     src/scanner.h
     src/icmp_probe.cpp
     src/icmp_probe.h
+    src/device.cpp
+    src/device.h
 )
 target_include_directories(leoradar_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(leoradar_core PUBLIC Qt6::Network)
