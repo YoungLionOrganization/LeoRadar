@@ -1,8 +1,9 @@
 #pragma once
 
+#include <QHostAddress>
 #include <QString>
 #include <QVector>
-#include <QHostAddress>
+
 #include <functional>
 
 struct ScanResult
@@ -22,10 +23,15 @@ struct ScanRequest
 class NetworkScanner
 {
 public:
+    static constexpr int MinimumTimeoutMs = 100;
+    static constexpr int MaximumTimeoutMs = 10000;
+
     using CancelCheck = std::function<bool()>;
     using ResultCallback = std::function<void(const ScanResult &)>;
 
     static bool parseCidr(const QString &cidr, ScanRequest &request, QString &error);
+    static bool validateRequest(const ScanRequest &request, QString &error);
+
     static QVector<ScanResult> scan(const ScanRequest &request,
                                     const CancelCheck &shouldCancel,
                                     const ResultCallback &onResult = {});
