@@ -69,7 +69,10 @@ Navigation must be real. Unimplemented pages may show an explicit “In developm
 - Live rows update in place as discovery modules report new evidence.
 - Missing/unqueried values display an em dash and are distinguishable from negative results.
 - Selecting a row opens a right-hand details panel with Overview, Connectivity, Ports, Services and History sections. Sections whose data is not yet collected must say so explicitly.
-- Column visibility and saved preferences are later enhancements.
+- Column visibility is user-controlled through the **Sütunlar** menu, with a one-click reset to show all fields.
+- CSV export writes the currently filtered rows and visible columns as UTF-8, using an atomic save; export is disabled when there are no visible results.
+- Right-clicking a device row offers copy actions for its IP, hostname or complete row.
+- Persisting column visibility and other view preferences across launches remains a later enhancement.
 
 ### Network Map
 - Show discovered nodes and a clearly identified gateway only when gateway data is known.
