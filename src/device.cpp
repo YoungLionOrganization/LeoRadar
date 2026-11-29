@@ -17,7 +17,26 @@ bool isValidMacAddress(const QString &value)
 {
     static const QRegularExpression expression(
         QStringLiteral("^[0-9a-f]{2}(:[0-9a-f]{2}){5}$"));
-    return expression.match(value).hasMatch();
+    if (!expression.match(value).hasMatch())
+        return false;
+
+    const QStringList octets = value.split(':');
+    bool firstOctetOk = false;
+    const uint firstOctet = octets.constFirst().toUInt(&firstOctetOk, 16);
+    if (!firstOctetOk || (firstOctet & 0x01u) != 0u)
+        return false;
+
+    bool allZero = true;
+    bool allOnes = true;
+    for (const QString &octet : octets) {
+        bool ok = false;
+        const uint byte = octet.toUInt(&ok, 16);
+        if (!ok)
+            return false;
+        allZero = allZero && byte == 0u;
+        allOnes = allOnes && byte == 0xFFu;
+    }
+    return !allZero && !allOnes;
 }
 }
 
