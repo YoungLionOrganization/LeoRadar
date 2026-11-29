@@ -91,7 +91,15 @@ bool NetworkScanner::validateEnvironment(QString &error)
 {
     error.clear();
     if (QStandardPaths::findExecutable("ping").isEmpty()) {
-        error = "ping komutu bulunamadı. Linux üzerinde iputils-ping paketini kurun.";
+#ifdef Q_OS_LINUX
+        error = "ping komutu bulunamadı. iputils paketini kurun.";
+#elif defined(Q_OS_WIN)
+        error = "Windows ping aracı bulunamadı. Sistem PATH ayarını kontrol edin.";
+#elif defined(Q_OS_MACOS)
+        error = "macOS ping aracı bulunamadı. Sistem PATH ayarını kontrol edin.";
+#else
+        error = "Bu platformda ping komutu bulunamadı.";
+#endif
         return false;
     }
     return true;
