@@ -268,7 +268,7 @@ private slots:
         QCOMPARE(device->vendor, QString("Example Networks"));
         QVERIFY(device->latencyMs.has_value());
         QCOMPARE(*device->latencyMs, 7.5);
-        QCOMPARE(device->reachability, DeviceReachability::Reachable);
+        QVERIFY(device->reachability == DeviceReachability::Reachable);
         QCOMPARE(device->discoveryMethods.size(), 3);
 
         QVERIFY2(registry.merge(arp, error), qPrintable(error));
