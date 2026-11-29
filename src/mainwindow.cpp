@@ -761,15 +761,15 @@ void MainWindow::startScan()
     }
 
     QString error;
-    if (!NetworkScanner::validateEnvironment(error)) {
-        QMessageBox::critical(this, "Tarama bileşeni bulunamadı", error);
-        m_statusLabel->setText("Tarama başlatılamadı: ping komutu bulunamadı.");
-        return;
-    }
-
     ScanRequest request;
     if (!NetworkScanner::parseCidr(selectedCidr, request, error)) {
         QMessageBox::warning(this, "Yerel ağ desteklenmiyor", error);
+        return;
+    }
+
+    if (!NetworkScanner::validateEnvironment(error)) {
+        QMessageBox::critical(this, "Tarama bileşeni bulunamadı", error);
+        m_statusLabel->setText("Tarama başlatılamadı: ping komutu bulunamadı.");
         return;
     }
 
