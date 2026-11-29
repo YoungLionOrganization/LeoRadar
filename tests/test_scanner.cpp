@@ -145,6 +145,25 @@ private slots:
         QVERIFY(!NetworkScanner::validateRequest(request, error));
     }
 
+    void rejectsReservedScanNetworks()
+    {
+        ScanRequest request;
+        QString error;
+        request.prefixLength = 24;
+
+        for (const QHostAddress &address : {
+                 QHostAddress(QHostAddress::AnyIPv4),
+                 QHostAddress("127.0.0.0"),
+                 QHostAddress("224.0.0.0"),
+                 QHostAddress(QHostAddress::Broadcast)
+             }) {
+            request.network = address;
+            QVERIFY2(!NetworkScanner::validateRequest(request, error),
+                     qPrintable(address.toString()));
+            QVERIFY(!error.isEmpty());
+        }
+    }
+
     void scanRejectsInvalidRequestsWithoutProbing()
     {
         ScanRequest request;
