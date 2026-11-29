@@ -1,9 +1,8 @@
 #include "scanner.h"
+#include "icmp_probe.h"
 
-#include <QElapsedTimer>
 #include <QMutex>
 #include <QMutexLocker>
-#include <QProcess>
 #include <QStandardPaths>
 #include <QThreadPool>
 #include <QRunnable>
@@ -15,9 +14,6 @@
 
 namespace {
 constexpr int kMaximumConcurrentPings = 32;
-constexpr int kProcessStartupTimeoutMs = 1000;
-constexpr int kProcessShutdownGraceMs = 1500;
-constexpr int kCancellationPollIntervalMs = 50;
 
 using ProbeOutcome = NetworkScanner::ProbeOutcome;
 using ProbeResult = NetworkScanner::ProbeResult;
@@ -30,65 +26,6 @@ quint32 maskForPrefix(int prefix)
     return 0xFFFFFFFFu << (32 - prefix);
 }
 
-ProbeResult pingHost(const QString &executable, const QString &ip, int timeoutMs,
-                     const NetworkScanner::CancelCheck &shouldStop)
-{
-    QProcess process;
-#ifdef Q_OS_WIN
-    process.start(executable, {"-n", "1", "-w", QString::number(timeoutMs), ip});
-#elif defined(Q_OS_MACOS)
-    process.start(executable, {"-c", "1", "-W", QString::number(timeoutMs), ip});
-#else
-    // iputils expresses -W in seconds; round up to avoid cutting the requested wait short.
-    process.start(executable, {"-c", "1", "-W",
-                               QString::number(qMax(1, (timeoutMs + 999) / 1000)), ip});
-#endif
-
-    if (!process.waitForStarted(kProcessStartupTimeoutMs)) {
-        const QProcess::ProcessError processError = process.error();
-        if (process.state() != QProcess::NotRunning) {
-            process.kill();
-            process.waitForFinished();
-        }
-        return {ProbeOutcome::Failed,
-                QString("ping işlemi başlatılamadı veya zamanında başlatılamadı: %1")
-                    .arg(processError == QProcess::FailedToStart
-                             ? process.errorString()
-                             : QString("başlatma zaman aşımı"))};
-    }
-
-    QElapsedTimer elapsed;
-    elapsed.start();
-    const int processTimeoutMs = timeoutMs + kProcessShutdownGraceMs;
-
-    while (process.state() != QProcess::NotRunning) {
-        if (shouldStop && shouldStop()) {
-            process.kill();
-            process.waitForFinished();
-            return {ProbeOutcome::Cancelled, {}};
-        }
-
-        if (elapsed.elapsed() >= processTimeoutMs) {
-            process.kill();
-            process.waitForFinished();
-            return {ProbeOutcome::Failed,
-                    "ping işlemi beklenen süre içinde tamamlanmadı."};
-        }
-
-        const int remainingMs = processTimeoutMs - static_cast<int>(elapsed.elapsed());
-        process.waitForFinished(qMax(1, qMin(remainingMs, kCancellationPollIntervalMs)));
-    }
-
-    if (process.exitStatus() != QProcess::NormalExit) {
-        return {ProbeOutcome::Failed,
-                QString("ping işlemi beklenmedik biçimde sonlandı: %1").arg(process.errorString())};
-    }
-
-    return process.exitCode() == 0
-        ? ProbeResult{ProbeOutcome::Reachable, {}}
-        : ProbeResult{};
-}
-}
 
 bool NetworkScanner::validateRequest(const ScanRequest &request, QString &error)
 {
@@ -224,7 +161,7 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
                 try {
                     probeResult = probe
                         ? probe(ip, request.timeoutMs, shouldStop)
-                        : pingHost(pingExecutable, ip, request.timeoutMs, shouldStop);
+                        : IcmpProbe::run(pingExecutable, ip, request.timeoutMs, shouldStop);
                 } catch (const std::exception &exception) {
                     probeResult = {ProbeOutcome::Failed,
                                    QString("Keşif sağlayıcısı hata verdi: %1")
