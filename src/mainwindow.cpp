@@ -196,7 +196,7 @@ MainWindow::MainWindow(QWidget *parent)
 {
     setWindowTitle("LeoRadar");
     resize(1280, 820);
-    setMinimumSize(980, 640);
+    setMinimumSize(900, 600);
     setStyleSheet(appStyle());
 
     auto *central = new QWidget(this);
@@ -207,14 +207,14 @@ MainWindow::MainWindow(QWidget *parent)
     // Persistent navigation rail.
     auto *sidebar = new QFrame;
     sidebar->setObjectName("Sidebar");
-    sidebar->setFixedWidth(218);
+    sidebar->setFixedWidth(196);
     auto *sideLayout = new QVBoxLayout(sidebar);
     sideLayout->setContentsMargins(16, 18, 16, 16);
     sideLayout->setSpacing(10);
     auto *brand = new QLabel("◉  LeoRadar");
     brand->setObjectName("Brand");
     sideLayout->addWidget(brand);
-    auto *navCaption = new QLabel("WORKSPACE");
+    auto *navCaption = new QLabel("ÇALIŞMA ALANI");
     navCaption->setObjectName("Section");
     sideLayout->addWidget(navCaption);
 
@@ -223,13 +223,13 @@ MainWindow::MainWindow(QWidget *parent)
     m_navigation->setIconSize(QSize(18, 18));
     m_navigation->setSpacing(3);
     m_navigation->setUniformItemSizes(true);
-    m_navigation->setAccessibleName("Main navigation");
+    m_navigation->setAccessibleName("Ana gezinme");
     const QList<QStyle::StandardPixmap> navIcons = {
         QStyle::SP_ComputerIcon, QStyle::SP_FileDialogListView,
         QStyle::SP_DirIcon, QStyle::SP_MediaPlay,
         QStyle::SP_FileDialogContentsView, QStyle::SP_FileDialogInfoView
     };
-    const QStringList sections = {"Overview", "Devices", "Network Map", "Scanner", "History", "Settings"};
+    const QStringList sections = {"Genel Bakış", "Cihazlar", "Ağ Haritası", "Tarayıcı", "Geçmiş", "Ayarlar"};
     for (qsizetype i = 0; i < sections.size(); ++i) {
         auto *item = new QListWidgetItem(style()->standardIcon(navIcons.at(i)), sections.at(i));
         item->setToolTip(sections.at(i));
@@ -255,14 +255,14 @@ MainWindow::MainWindow(QWidget *parent)
     auto *topLayout = new QHBoxLayout(topbar);
     topLayout->setContentsMargins(16, 12, 16, 12);
     topLayout->setSpacing(10);
-    auto *networkLabel = new QLabel("NETWORK");
+    auto *networkLabel = new QLabel("AĞ");
     networkLabel->setObjectName("Section");
     m_interfaceCombo = new QComboBox;
-    m_interfaceCombo->setMinimumWidth(230);
+    m_interfaceCombo->setMinimumWidth(132);
     m_interfaceCombo->setMinimumHeight(40);
     m_interfaceCombo->setAccessibleName("Taranacak ağ adaptörü");
     m_interfaceCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_interfaceCombo->setMinimumContentsLength(25);
+    m_interfaceCombo->setMinimumContentsLength(16);
     m_refreshButton = new QPushButton;
     m_refreshButton->setIcon(style()->standardIcon(QStyle::SP_BrowserReload));
     m_refreshButton->setIconSize(QSize(16, 16));
@@ -294,7 +294,7 @@ MainWindow::MainWindow(QWidget *parent)
     auto *overviewLayout = new QVBoxLayout(overview);
     overviewLayout->setContentsMargins(4, 8, 4, 8);
     overviewLayout->setSpacing(18);
-    auto *overviewTitle = new QLabel("Overview");
+    auto *overviewTitle = new QLabel("Genel Bakış");
     overviewTitle->setObjectName("PageTitle");
     auto *overviewSubtitle = new QLabel("Yerel ağınızın genel durumu ve son keşif özeti.");
     overviewSubtitle->setObjectName("Subtitle");
@@ -303,10 +303,10 @@ MainWindow::MainWindow(QWidget *parent)
 
     auto *metrics = new QGridLayout;
     metrics->setSpacing(14);
-    metrics->addWidget(metricCard("DISCOVERED DEVICES", "Bu taramada bulunan cihazlar", &m_discoveredValue), 0, 0);
-    metrics->addWidget(metricCard("ONLINE", "ICMP yanıtı alınan cihazlar", &m_onlineValue), 0, 1);
-    metrics->addWidget(metricCard("UNKNOWN", "Diğer keşif yöntemleri eklenecek", &m_unknownValue), 0, 2);
-    metrics->addWidget(metricCard("OPEN PORTS", "Port taraması henüz etkin değil", &m_portsValue), 0, 3);
+    metrics->addWidget(metricCard("BULUNAN CİHAZLAR", "Bu taramada bulunan cihazlar", &m_discoveredValue), 0, 0);
+    metrics->addWidget(metricCard("ÇEVRİMİÇİ", "ICMP yanıtı alınan cihazlar", &m_onlineValue), 0, 1);
+    metrics->addWidget(metricCard("BİLİNMEYEN", "Diğer keşif yöntemleri eklenecek", &m_unknownValue), 0, 2);
+    metrics->addWidget(metricCard("AÇIK PORTLAR", "Port taraması henüz etkin değil", &m_portsValue), 0, 3);
     overviewLayout->addLayout(metrics);
 
     auto *welcome = new QFrame;
@@ -316,7 +316,7 @@ MainWindow::MainWindow(QWidget *parent)
     welcomeLayout->setSpacing(22);
     auto *welcomeCopy = new QVBoxLayout;
     welcomeCopy->setSpacing(8);
-    auto *eyebrow = new QLabel("QUICK DISCOVERY");
+    auto *eyebrow = new QLabel("HIZLI KEŞİF");
     eyebrow->setObjectName("EmptyStateEyebrow");
     auto *welcomeTitle = new QLabel("Ağınızı keşfetmeye hazır mısınız?");
     welcomeTitle->setObjectName("EmptyStateTitle");
@@ -343,21 +343,21 @@ MainWindow::MainWindow(QWidget *parent)
     auto *contextLayout = new QVBoxLayout(contextCard);
     contextLayout->setContentsMargins(18, 18, 18, 18);
     contextLayout->setSpacing(8);
-    auto *contextHeading = new QLabel("SCAN CONTEXT");
+    auto *contextHeading = new QLabel("TARAMA BAĞLAMI");
     contextHeading->setObjectName("Section");
-    auto *targetCaption = new QLabel("ACTIVE ADAPTER");
+    auto *targetCaption = new QLabel("ETKİN ADAPTÖR");
     targetCaption->setObjectName("MetricHint");
     m_targetSummary = new QLabel("Etkin IPv4 adaptörü bekleniyor");
     m_targetSummary->setStyleSheet("color: #E6EDF5; font-size: 13px; font-weight: 650;");
     m_targetSummary->setWordWrap(true);
-    auto *modeCaption = new QLabel("SCAN MODE");
+    auto *modeCaption = new QLabel("TARAMA MODU");
     modeCaption->setObjectName("MetricHint");
-    auto *modeValue = new QLabel("Quick Scan · ICMP discovery");
+    auto *modeValue = new QLabel("Hızlı tarama · ICMP keşfi");
     modeValue->setStyleSheet("color: #D6E3EF; font-size: 12px; font-weight: 600;");
     auto *contextDivider = new QFrame;
     contextDivider->setObjectName("SidebarDivider");
     contextDivider->setFixedHeight(1);
-    auto *contextHint = new QLabel("Target range is detected automatically from the selected adapter.");
+    auto *contextHint = new QLabel("Hedef ağ, seçilen adaptöre göre otomatik belirlenir.");
     contextHint->setObjectName("MetricHint");
     contextHint->setWordWrap(true);
     contextLayout->addWidget(contextHeading);
@@ -382,7 +382,7 @@ MainWindow::MainWindow(QWidget *parent)
     devicesLayout->setContentsMargins(4, 8, 4, 8);
     devicesLayout->setSpacing(14);
     auto *devicesHeading = new QHBoxLayout;
-    auto *devicesTitle = new QLabel("Devices");
+    auto *devicesTitle = new QLabel("Cihazlar");
     devicesTitle->setObjectName("PageTitle");
     m_countLabel = new QLabel("0 cihaz");
     m_countLabel->setObjectName("Subtitle");
@@ -393,7 +393,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     auto *filters = new QHBoxLayout;
     m_searchEdit = new QLineEdit;
-    m_searchEdit->setPlaceholderText("IP, hostname, MAC veya vendor ara…");
+    m_searchEdit->setPlaceholderText("IP, ana makine adı, MAC veya üretici ara…");
     m_searchEdit->setClearButtonEnabled(true);
     m_searchEdit->setMinimumHeight(40);
     m_searchEdit->setAccessibleName("Cihazlarda ara");
@@ -404,7 +404,7 @@ MainWindow::MainWindow(QWidget *parent)
     auto *deviceBody = new QHBoxLayout;
     deviceBody->setSpacing(14);
     m_model = new QStandardItemModel(0, 8, this);
-    m_model->setHorizontalHeaderLabels({"STATUS", "IP ADDRESS", "HOSTNAME", "MAC ADDRESS", "VENDOR", "LATENCY", "OPEN PORTS", "SERVICES"});
+    m_model->setHorizontalHeaderLabels({"STATUS", "IP ADDRESS", "HOSTNAME", "MAC ADDRESS", "VENDOR", "LATENCY", "AÇIK PORTLAR", "SERVICES"});
     m_proxy = new QSortFilterProxyModel(this);
     m_proxy->setSourceModel(m_model);
     m_proxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
@@ -418,7 +418,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_table->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_table->verticalHeader()->setDefaultSectionSize(42);
-    m_table->setAccessibleName("Discovered network devices");
+    m_table->setAccessibleName("Bulunan ağ cihazları");
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -439,7 +439,7 @@ MainWindow::MainWindow(QWidget *parent)
     auto *detailsLayout = new QVBoxLayout(details);
     detailsLayout->setContentsMargins(18, 18, 18, 18);
     detailsLayout->setSpacing(8);
-    auto *detailsTitle = new QLabel("DEVICE DETAILS");
+    auto *detailsTitle = new QLabel("CİHAZ AYRINTILARI");
     detailsTitle->setObjectName("Section");
     detailsLayout->addWidget(detailsTitle);
     auto addDetail = [detailsLayout](const QString &name, QLabel **value) {
@@ -457,24 +457,24 @@ MainWindow::MainWindow(QWidget *parent)
         detailsLayout->addWidget(separator);
         detailsLayout->addSpacing(3);
     };
-    addDetail("IP ADDRESS", &m_detailIp);
-    addDetail("HOSTNAME", &m_detailHostname);
-    addDetail("STATUS", &m_detailStatus);
-    addDetail("MAC ADDRESS", &m_detailMac);
-    addDetail("VENDOR", &m_detailVendor);
-    addDetail("LATENCY", &m_detailLatency);
+    addDetail("IP ADRESİ", &m_detailIp);
+    addDetail("ANA MAKİNE ADI", &m_detailHostname);
+    addDetail("DURUM", &m_detailStatus);
+    addDetail("MAC ADRESİ", &m_detailMac);
+    addDetail("ÜRETİCİ", &m_detailVendor);
+    addDetail("GECİKME", &m_detailLatency);
     detailsLayout->addStretch();
     deviceBody->addWidget(details);
     devicesLayout->addLayout(deviceBody, 1);
     m_pages->addWidget(devices);
 
-    m_pages->addWidget(placeholderPage("Network Map",
+    m_pages->addWidget(placeholderPage("Ağ Haritası",
         "Cihaz topolojisi, gerçek keşif verisi ve doğrulanmış gateway bilgisi hazır olduğunda eklenecek."));
-    m_pages->addWidget(placeholderPage("Scanner",
+    m_pages->addWidget(placeholderPage("Tarayıcı",
         "Şu anda üst çubuktaki Yerel ağı tara eylemi seçili adaptör için Quick Scan çalıştırır. Tarama profilleri ve gelişmiş hedef seçenekleri sonraki aşamada eklenecek."));
-    m_pages->addWidget(placeholderPage("History",
+    m_pages->addWidget(placeholderPage("Geçmiş",
         "Tarama geçmişi, yerel kayıt altyapısı ve sonuçları yeniden açma desteği tamamlandığında etkinleştirilecek."));
-    m_pages->addWidget(placeholderPage("Settings",
+    m_pages->addWidget(placeholderPage("Ayarlar",
         "Varsayılan tarama ayarları, zaman aşımı, eşzamanlılık ve dışa aktarma tercihleri ilgili özellikler bağlandığında burada sunulacak."));
 
     auto *footer = new QWidget;
@@ -517,7 +517,7 @@ MainWindow::MainWindow(QWidget *parent)
             this, &MainWindow::handleScanFinished);
     connect(m_interfaceCombo, &QComboBox::currentIndexChanged, this, [this] {
         if (m_interfaceCombo->currentIndex() >= 0) {
-            m_statusLabel->setText("Seçili arayüz: " + m_interfaceCombo->currentText());
+            m_statusLabel->setText("Seçili ağ arayüzü: " + m_interfaceCombo->currentText());
             if (m_targetSummary)
                 m_targetSummary->setText(m_interfaceCombo->currentText());
         }
