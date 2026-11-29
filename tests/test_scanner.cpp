@@ -217,16 +217,17 @@ private slots:
 
         std::atomic_int probeCalls{0};
         std::atomic_int resultCallbacks{0};
+        std::atomic_int observedTimeout{-1};
         const ScanReport report = NetworkScanner::scan(
             request,
             [] { return false; },
             [&resultCallbacks](const ScanResult &) {
                 resultCallbacks.fetch_add(1, std::memory_order_relaxed);
             },
-            [&probeCalls](const QString &ip, int timeoutMs,
-                          const NetworkScanner::CancelCheck &) {
+            [&probeCalls, &observedTimeout](const QString &ip, int timeoutMs,
+                                                const NetworkScanner::CancelCheck &) {
                 probeCalls.fetch_add(1, std::memory_order_relaxed);
-                QCOMPARE(timeoutMs, 1000);
+                observedTimeout.store(timeoutMs, std::memory_order_relaxed);
                 if (ip.endsWith(".1"))
                     QThread::msleep(30);
                 else if (ip.endsWith(".2"))
@@ -239,6 +240,7 @@ private slots:
         QVERIFY(!report.cancelled);
         QCOMPARE(probeCalls.load(), 6);
         QCOMPARE(resultCallbacks.load(), 6);
+        QCOMPARE(observedTimeout.load(), 1000);
         QCOMPARE(report.results.size(), 6);
         for (int index = 0; index < report.results.size(); ++index) {
             QCOMPARE(report.results.at(index).ip,
@@ -294,10 +296,11 @@ private slots:
              && !probeStarted.load(std::memory_order_relaxed); ++attempt) {
             QThread::msleep(1);
         }
-        QVERIFY(probeStarted.load(std::memory_order_relaxed));
+        const bool started = probeStarted.load(std::memory_order_relaxed);
         cancel.store(true, std::memory_order_relaxed);
         scanThread.join();
 
+        QVERIFY(started);
         QVERIFY(report.results.isEmpty());
         QVERIFY(report.error.isEmpty());
         QVERIFY(report.cancelled);
