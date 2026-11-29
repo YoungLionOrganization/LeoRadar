@@ -10,6 +10,7 @@
 #include <QTextStream>
 #include <QStringConverter>
 #include <QMenu>
+#include <QAction>
 #include <QToolButton>
 #include <QFontDatabase>
 #include <QColor>
