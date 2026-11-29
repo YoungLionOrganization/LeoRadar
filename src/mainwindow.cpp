@@ -366,7 +366,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_scanButton = new QPushButton("Yerel ağı tara");
     m_scanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
     m_scanButton->setIconSize(QSize(15, 15));
-    m_scanButton->setToolTip("Seçili ağ adaptörünün yerel IPv4 ağını tara (Ctrl+Enter)");
+    m_scanButton->setToolTip("Tarayıcı bölümünde belirlediğiniz IPv4 hedefini tara (Ctrl+Enter)");
     m_scanButton->setObjectName("Primary");
     m_stopButton = new QPushButton("Durdur");
     m_stopButton->setIcon(style()->standardIcon(QStyle::SP_MediaStop));
@@ -900,9 +900,12 @@ MainWindow::MainWindow(QWidget *parent)
             this, &MainWindow::handleScanFinished);
     connect(m_interfaceCombo, &QComboBox::currentIndexChanged, this, [this] {
         if (m_interfaceCombo->currentIndex() >= 0) {
+            if (m_targetEdit && !m_targetEdit->property("customTarget").toBool())
+                m_targetEdit->setText(m_interfaceCombo->currentData().toString());
             m_statusLabel->setText("Seçili ağ arayüzü: " + m_interfaceCombo->currentText());
             if (m_targetSummary)
-                m_targetSummary->setText(m_interfaceCombo->currentText());
+                m_targetSummary->setText(m_targetEdit
+                    ? m_targetEdit->text().trimmed() : m_interfaceCombo->currentText());
         }
     });
 
@@ -969,10 +972,15 @@ void MainWindow::detectNetwork()
     }
 
     const bool hasNetwork = m_interfaceCombo->count() > 0;
-    m_scanButton->setEnabled(hasNetwork);
+    if (m_targetEdit && !m_targetEdit->property("customTarget").toBool()) {
+        m_targetEdit->setText(hasNetwork
+            ? m_interfaceCombo->currentData().toString() : QString());
+    }
+    const bool hasTarget = m_targetEdit && !m_targetEdit->text().trimmed().isEmpty();
+    m_scanButton->setEnabled(hasNetwork || hasTarget);
     if (m_targetSummary) {
-        m_targetSummary->setText(hasNetwork
-            ? m_interfaceCombo->currentText()
+        m_targetSummary->setText(hasTarget
+            ? m_targetEdit->text().trimmed()
             : "Etkin IPv4 adaptörü bulunamadı");
     }
     m_statusLabel->setText(hasNetwork
@@ -982,17 +990,24 @@ void MainWindow::detectNetwork()
 
 void MainWindow::startScan()
 {
-    const QString selectedCidr = selectedInterfaceCidr();
-    if (selectedCidr.isEmpty()) {
-        QMessageBox::warning(this, "Ağ arayüzü bulunamadı",
-                             "Önce taranabilir bir Wi-Fi veya Ethernet arayüzü seçin.");
+    const QString targetCidr = m_targetEdit
+        ? m_targetEdit->text().trimmed() : selectedInterfaceCidr();
+    if (targetCidr.isEmpty()) {
+        QMessageBox::warning(this, "Tarama hedefi eksik",
+                             "Bir ağ adaptörü seçin veya Tarayıcı bölümüne IPv4 CIDR hedefi girin.");
         return;
     }
 
     QString error;
     ScanRequest request;
-    if (!NetworkScanner::parseCidr(selectedCidr, request, error)) {
-        QMessageBox::warning(this, "Yerel ağ desteklenmiyor", error);
+    if (!NetworkScanner::parseCidr(targetCidr, request, error)) {
+        QMessageBox::warning(this, "Geçersiz tarama hedefi", error);
+        return;
+    }
+    if (m_timeoutSpinBox)
+        request.timeoutMs = m_timeoutSpinBox->value();
+    if (!NetworkScanner::validateRequest(request, error)) {
+        QMessageBox::warning(this, "Geçersiz tarama ayarı", error);
         return;
     }
 
@@ -1010,7 +1025,7 @@ void MainWindow::startScan()
     m_portsValue->setText("—");
     m_cancelRequested = false;
     const quint64 scanGeneration = ++m_scanGeneration;
-    m_statusLabel->setText("Yerel ağ taranıyor: " + selectedCidr);
+    m_statusLabel->setText("Ağ taranıyor: " + targetCidr);
     m_progress->setRange(0, 0);
     m_progress->show();
     setScanning(true);
@@ -1160,4 +1175,8 @@ void MainWindow::setScanning(bool scanning)
     m_stopButton->setEnabled(scanning);
     m_interfaceCombo->setEnabled(!scanning);
     m_refreshButton->setEnabled(!scanning);
+    if (m_targetEdit)
+        m_targetEdit->setEnabled(!scanning);
+    if (m_timeoutSpinBox)
+        m_timeoutSpinBox->setEnabled(!scanning);
 }
