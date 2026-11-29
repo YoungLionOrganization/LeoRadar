@@ -1,0 +1,101 @@
+#include "icmp_probe.h"
+
+#include <QElapsedTimer>
+#include <QProcess>
+
+namespace {
+constexpr int kProcessStartupTimeoutMs = 1000;
+constexpr int kProcessShutdownGraceMs = 1500;
+constexpr int kCancellationPollIntervalMs = 50;
+
+QStringList pingArguments(const QString &ip, int timeoutMs)
+{
+#ifdef Q_OS_WIN
+    return {"-n", "1", "-w", QString::number(timeoutMs), ip};
+#elif defined(Q_OS_MACOS)
+    return {"-n", "-c", "1", "-W", QString::number(timeoutMs), ip};
+#else
+    // iputils accepts fractional seconds; preserve the UI's millisecond timeout.
+    return {"-n", "-c", "1", "-W",
+            QString::number(timeoutMs / 1000.0, 'f', 3), ip};
+#endif
+}
+
+NetworkScanner::ProbeResult classifyExitCode(int exitCode)
+{
+    using Outcome = NetworkScanner::ProbeOutcome;
+
+    if (exitCode == 0)
+        return {Outcome::Reachable, {}};
+
+#if defined(Q_OS_LINUX)
+    if (exitCode == 1)
+        return {Outcome::NoResponse, {}};
+#elif defined(Q_OS_MACOS)
+    if (exitCode == 2)
+        return {Outcome::NoResponse, {}};
+#elif defined(Q_OS_WIN)
+    // Windows ping.exe does not document a stable exit-code contract.
+    // Preserve its established non-zero-as-no-reply behavior until the
+    // native ICMP API replaces this process backend.
+    return {Outcome::NoResponse, {}};
+#endif
+
+    return {Outcome::Failed,
+            QString("ping işlemi beklenmeyen çıkış koduyla sonlandı: %1").arg(exitCode)};
+}
+}
+
+NetworkScanner::ProbeResult IcmpProbe::run(
+    const QString &executable,
+    const QString &ip,
+    int timeoutMs,
+    const NetworkScanner::CancelCheck &shouldStop)
+{
+    using Outcome = NetworkScanner::ProbeOutcome;
+
+    QProcess process;
+    process.start(executable, pingArguments(ip, timeoutMs));
+
+    if (!process.waitForStarted(kProcessStartupTimeoutMs)) {
+        const QProcess::ProcessError processError = process.error();
+        if (process.state() != QProcess::NotRunning) {
+            process.kill();
+            process.waitForFinished();
+        }
+        return {Outcome::Failed,
+                QString("ping işlemi başlatılamadı veya zamanında başlatılamadı: %1")
+                    .arg(processError == QProcess::FailedToStart
+                             ? process.errorString()
+                             : QString("başlatma zaman aşımı"))};
+    }
+
+    QElapsedTimer elapsed;
+    elapsed.start();
+    const int processTimeoutMs = timeoutMs + kProcessShutdownGraceMs;
+
+    while (process.state() != QProcess::NotRunning) {
+        if (shouldStop && shouldStop()) {
+            process.kill();
+            process.waitForFinished();
+            return {Outcome::Cancelled, {}};
+        }
+
+        if (elapsed.elapsed() >= processTimeoutMs) {
+            process.kill();
+            process.waitForFinished();
+            return {Outcome::Failed,
+                    "ping işlemi beklenen süre içinde tamamlanmadı."};
+        }
+
+        const int remainingMs = processTimeoutMs - static_cast<int>(elapsed.elapsed());
+        process.waitForFinished(qMax(1, qMin(remainingMs, kCancellationPollIntervalMs)));
+    }
+
+    if (process.exitStatus() != QProcess::NormalExit) {
+        return {Outcome::Failed,
+                QString("ping işlemi beklenmedik biçimde sonlandı: %1").arg(process.errorString())};
+    }
+
+    return classifyExitCode(process.exitCode());
+}
