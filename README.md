@@ -30,7 +30,7 @@ The initial scanner automatically uses the selected adapter's IPv4 subnet. Suppo
 
 ## Build
 
-Install a C++ compiler, CMake, Ninja or Make, and the Qt 6 development packages for Widgets, Network, and Concurrent.
+Install a C++ compiler, CMake, Ninja or Make, the Qt 6 development packages for Widgets, Network, and Concurrent, plus the platform ping utility. Linux builds use iputils.
 
 ### Linux (CachyOS / Arch Linux)
 
