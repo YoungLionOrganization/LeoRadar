@@ -1,6 +1,6 @@
 #include "device.h"
 
-#include <QMap>
+#include <QAbstractSocket>
 #include <QRegularExpression>
 
 #include <cmath>
