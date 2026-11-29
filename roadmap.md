@@ -475,8 +475,8 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 - [x] CIDR ve hedef aralığı doğrulamasını testlerle güvenceye almak.
 - [ ] ICMP keşfini platform bağımlılıklarıyla güvenilir hale getirmek.
 - [ ] Yerel ağ ARP keşfi eklemek.
-- [ ] Ortak Device modelini oluşturmak.
-- [ ] Aynı IP'den gelen keşif bilgilerini birleştirmek.
+- [x] Ortak Device modelini oluşturmak.
+- [x] Aynı IP'den gelen keşif bilgilerini birleştirmek.
 - [ ] Canlı sonuç tablosu ve gerçek ilerleme/iptal akışı.
 - [ ] Online/Offline/Unknown durum mantığını doğru uygulamak.
 
