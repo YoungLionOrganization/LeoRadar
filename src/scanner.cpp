@@ -16,6 +16,20 @@ constexpr int kProcessStartupTimeoutMs = 1000;
 constexpr int kProcessShutdownGraceMs = 1500;
 constexpr int kCancellationPollIntervalMs = 50;
 
+enum class ProbeOutcome
+{
+    Reachable,
+    NoResponse,
+    Cancelled,
+    Failed
+};
+
+struct ProbeResult
+{
+    ProbeOutcome outcome{ProbeOutcome::NoResponse};
+    QString error;
+};
+
 quint32 maskForPrefix(int prefix)
 {
     if (prefix <= 0 || prefix > 32)
@@ -24,8 +38,8 @@ quint32 maskForPrefix(int prefix)
     return 0xFFFFFFFFu << (32 - prefix);
 }
 
-bool pingHost(const QString &executable, const QString &ip, int timeoutMs,
-              const NetworkScanner::CancelCheck &shouldCancel)
+ProbeResult pingHost(const QString &executable, const QString &ip, int timeoutMs,
+                     const NetworkScanner::CancelCheck &shouldStop)
 {
     QProcess process;
 #ifdef Q_OS_WIN
@@ -35,28 +49,51 @@ bool pingHost(const QString &executable, const QString &ip, int timeoutMs,
 #else
     // iputils expresses -W in seconds; round up to avoid cutting the requested wait short.
     process.start(executable, {"-c", "1", "-W",
-                           QString::number(qMax(1, (timeoutMs + 999) / 1000)), ip});
+                               QString::number(qMax(1, (timeoutMs + 999) / 1000)), ip});
 #endif
 
-    if (!process.waitForStarted(kProcessStartupTimeoutMs))
-        return false;
+    if (!process.waitForStarted(kProcessStartupTimeoutMs)) {
+        const QProcess::ProcessError processError = process.error();
+        if (process.state() != QProcess::NotRunning) {
+            process.kill();
+            process.waitForFinished();
+        }
+        if (processError == QProcess::FailedToStart) {
+            return {ProbeOutcome::Failed,
+                    QString("ping işlemi başlatılamadı: %1").arg(process.errorString())};
+        }
+        return {};
+    }
 
     QElapsedTimer elapsed;
     elapsed.start();
     const int processTimeoutMs = timeoutMs + kProcessShutdownGraceMs;
 
     while (process.state() != QProcess::NotRunning) {
-        if ((shouldCancel && shouldCancel()) || elapsed.elapsed() >= processTimeoutMs) {
+        if (shouldStop && shouldStop()) {
             process.kill();
             process.waitForFinished();
-            return false;
+            return {ProbeOutcome::Cancelled, {}};
+        }
+
+        if (elapsed.elapsed() >= processTimeoutMs) {
+            process.kill();
+            process.waitForFinished();
+            return {};
         }
 
         const int remainingMs = processTimeoutMs - static_cast<int>(elapsed.elapsed());
         process.waitForFinished(qMax(1, qMin(remainingMs, kCancellationPollIntervalMs)));
     }
 
-    return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+    if (process.exitStatus() != QProcess::NormalExit) {
+        return {ProbeOutcome::Failed,
+                QString("ping işlemi beklenmedik biçimde sonlandı: %1").arg(process.errorString())};
+    }
+
+    return process.exitCode() == 0
+        ? ProbeResult{ProbeOutcome::Reachable, {}}
+        : ProbeResult{};
 }
 }
 
@@ -136,13 +173,13 @@ bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QStrin
     return true;
 }
 
-QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
-                                         const CancelCheck &shouldCancel,
-                                         const ResultCallback &onResult)
+ScanReport NetworkScanner::scan(const ScanRequest &request,
+                                const CancelCheck &shouldCancel,
+                                const ResultCallback &onResult)
 {
-    QString validationError;
-    if (!validateRequest(request, validationError))
-        return {};
+    ScanReport report;
+    if (!validateRequest(request, report.error))
+        return report;
 
     const auto cancelled = [&shouldCancel] {
         if (!shouldCancel)
@@ -153,42 +190,62 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
             return true;
         }
     };
-    if (cancelled())
-        return {};
+    if (cancelled()) {
+        report.cancelled = true;
+        return report;
+    }
 
-    QString environmentError;
-    if (!validateEnvironment(environmentError))
-        return {};
+    if (!validateEnvironment(report.error))
+        return report;
 
     const QString pingExecutable = QStandardPaths::findExecutable("ping");
-
     const quint32 network = request.network.toIPv4Address();
     const quint32 mask = maskForPrefix(request.prefixLength);
     const quint32 first = (network & mask) + 1;
     const quint32 last = (network | ~mask) - 1;
 
+    QMutex resultMutex;
     QVector<ScanResult> found;
-    QMutex resultsMutex;
+    QString firstError;
+    std::atomic_bool abortForError{false};
     QThreadPool pool;
     pool.setMaxThreadCount(kMaximumConcurrentPings);
+
+    const auto shouldStop = [&] {
+        return cancelled() || abortForError.load(std::memory_order_relaxed);
+    };
 
     // Keep only a fixed number of workers alive; do not enqueue thousands of per-host tasks.
     std::atomic<quint32> nextAddress{first};
     const int workerCount = qMin(kMaximumConcurrentPings, static_cast<int>(last - first + 1));
     for (int worker = 0; worker < workerCount; ++worker) {
         pool.start(QRunnable::create([&] {
-            while (!cancelled()) {
+            while (!shouldStop()) {
                 const quint32 value = nextAddress.fetch_add(1, std::memory_order_relaxed);
                 if (value > last)
                     return;
 
                 const QString ip = QHostAddress(value).toString();
-                if (!pingHost(pingExecutable, ip, request.timeoutMs, cancelled) || cancelled())
+                const ProbeResult probe = pingHost(pingExecutable, ip, request.timeoutMs, shouldStop);
+                if (probe.outcome == ProbeOutcome::Cancelled)
+                    return;
+
+                if (probe.outcome == ProbeOutcome::Failed) {
+                    {
+                        QMutexLocker lock(&resultMutex);
+                        if (firstError.isEmpty())
+                            firstError = probe.error;
+                    }
+                    abortForError.store(true, std::memory_order_relaxed);
+                    return;
+                }
+
+                if (probe.outcome != ProbeOutcome::Reachable || shouldStop())
                     continue;
 
                 const ScanResult result{ip, {}, "Çevrimiçi"};
                 {
-                    QMutexLocker lock(&resultsMutex);
+                    QMutexLocker lock(&resultMutex);
                     found.append(result);
                 }
 
@@ -204,7 +261,9 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
         }));
     }
 
-    // Each worker exits after exhausting the target range or observing cancellation.
     pool.waitForDone();
-    return found;
+    report.results = std::move(found);
+    report.error = std::move(firstError);
+    report.cancelled = report.error.isEmpty() && cancelled();
+    return report;
 }
