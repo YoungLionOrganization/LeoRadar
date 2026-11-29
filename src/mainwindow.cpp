@@ -2,6 +2,7 @@
 
 #include <QAbstractItemView>
 #include <QComboBox>
+#include <QClipboard>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHeaderView>
@@ -580,12 +581,28 @@ MainWindow::MainWindow(QWidget *parent)
         detailsLayout->addSpacing(3);
     };
     addDetail("IP ADRESİ", &m_detailIp);
+    m_copyIpButton = new QPushButton("IP adresini kopyala");
+    m_copyIpButton->setEnabled(false);
+    m_copyIpButton->setToolTip("Seçili cihazın IP adresini panoya kopyala");
+    detailsLayout->addWidget(m_copyIpButton);
+    connect(m_copyIpButton, &QPushButton::clicked, this, [this] {
+        QApplication::clipboard()->setText(m_detailIp->text());
+        m_statusLabel->setText("IP adresi panoya kopyalandı.");
+    });
     addDetail("ANA MAKİNE ADI", &m_detailHostname);
     addDetail("DURUM", &m_detailStatus);
     addDetail("MAC ADRESİ", &m_detailMac);
     addDetail("ÜRETİCİ", &m_detailVendor);
     addDetail("GECİKME", &m_detailLatency);
     detailsLayout->addStretch();
+    details->hide();
+    const auto updateDetailsVisibility = [this, details] {
+        details->setVisible(m_proxy->rowCount() > 0);
+    };
+    connect(m_proxy, &QAbstractItemModel::rowsInserted, this, updateDetailsVisibility);
+    connect(m_proxy, &QAbstractItemModel::rowsRemoved, this, updateDetailsVisibility);
+    connect(m_proxy, &QAbstractItemModel::modelReset, this, updateDetailsVisibility);
+    connect(m_proxy, &QAbstractItemModel::layoutChanged, this, updateDetailsVisibility);
     deviceSplitter->addWidget(details);
     deviceSplitter->setStretchFactor(0, 4);
     deviceSplitter->setStretchFactor(1, 1);
@@ -868,12 +885,14 @@ void MainWindow::updateDeviceDetails()
         m_detailMac->setText("—");
         m_detailVendor->setText("—");
         m_detailLatency->setText("—");
+        m_copyIpButton->setEnabled(false);
         return;
     }
 
     const int row = m_proxy->mapToSource(proxyIndex).row();
     m_detailStatus->setText(m_model->item(row, 0)->text());
     m_detailIp->setText(m_model->item(row, 1)->text());
+    m_copyIpButton->setEnabled(!m_detailIp->text().isEmpty() && m_detailIp->text() != "—");
     m_detailHostname->setText(m_model->item(row, 2)->text());
     m_detailMac->setText("Henüz sorgulanmadı");
     m_detailVendor->setText("Henüz sorgulanmadı");
