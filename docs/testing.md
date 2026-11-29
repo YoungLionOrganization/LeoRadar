@@ -1,0 +1,54 @@
+# LeoRadar testing strategy
+
+## Local quality gate
+
+Configure and build with tests enabled:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+For a clean verification, use a fresh build directory rather than relying on stale generated files:
+
+```bash
+rm -rf build-quality
+cmake -S . -B build-quality -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake --build build-quality --parallel
+ctest --test-dir build-quality --output-on-failure
+```
+
+## Current automated coverage
+
+`scanner-unit-tests` covers:
+
+- IPv4 CIDR parsing and network normalization.
+- Smallest and largest supported subnets (/30 and /20).
+- Malformed CIDR syntax, unsupported prefixes and IPv6 rejection.
+- Unspecified, loopback, multicast and broadcast target rejection.
+- Preservation of the previous request when parsing fails.
+- Scan request prefix and timeout boundaries.
+- Rejection of invalid requests before any network probe.
+- Cancellation before work is scheduled.
+
+`app-starts` verifies that the executable can initialize its Qt application and respond to `--version` without opening a visible window.
+
+## Runtime requirements
+
+- Qt 6.4 or newer (Widgets, Network, Concurrent; Test for tests).
+- C++20 compiler and CMake 3.21 or newer.
+- The system `ping` utility; Linux uses iputils.
+
+The scanner runs synchronously and must only be called from a background thread. Its cancellation predicate and result callback may be invoked concurrently. Callbacks must be thread-safe; UI updates must be queued to the GUI thread.
+
+## Still required before calling the scanner production-ready
+
+- Deterministic tests for process startup failure, timeout, cancellation during an active probe and abnormal process exit.
+- Integration tests with a controlled local target rather than depending on public networks.
+- Tests for simultaneous result callbacks and duplicate result aggregation.
+- UI lifecycle tests for start, stop, close-window-during-scan and repeated scans.
+- Manual validation on Linux, Windows and macOS, including systems where ICMP is filtered or ping is unavailable.
+- Sanitizer runs (AddressSanitizer and UndefinedBehaviorSanitizer) on supported Linux toolchains.
+
+Do not interpret an empty ICMP result as proof that every target is offline. It means no target replied to this discovery method within the configured limits.
