@@ -17,6 +17,7 @@ class QSortFilterProxyModel;
 class QStackedWidget;
 class QListWidget;
 class QLineEdit;
+class QSpinBox;
 
 class MainWindow final : public QMainWindow
 {
@@ -43,6 +44,8 @@ private:
     QComboBox *m_interfaceCombo{};
     QComboBox *m_statusFilter{};
     QLineEdit *m_searchEdit{};
+    QLineEdit *m_targetEdit{};
+    QSpinBox *m_timeoutSpinBox{};
     QPushButton *m_scanButton{};
     QPushButton *m_stopButton{};
     QPushButton *m_refreshButton{};
