@@ -2,6 +2,7 @@
 
 #include <QHostAddress>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 #include <functional>
@@ -40,7 +41,7 @@ public:
 
     static bool parseCidr(const QString &cidr, ScanRequest &request, QString &error);
     static bool validateRequest(const ScanRequest &request, QString &error);
-    static bool validateEnvironment(QString &error);
+    static bool validateEnvironment(QString &error, const QStringList &searchPaths = {});
 
     // Synchronous operation: call from a background thread, never from the GUI thread.
     static ScanReport scan(const ScanRequest &request,
