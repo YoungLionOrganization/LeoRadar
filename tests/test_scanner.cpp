@@ -2,6 +2,10 @@
 
 #include <QtTest>
 #include <QTemporaryDir>
+#include <QThread>
+
+#include <atomic>
+#include <thread>
 
 class ScannerTests final : public QObject
 {
@@ -203,6 +207,100 @@ private slots:
         QVERIFY(report.error.isEmpty());
         QVERIFY(report.cancelled);
         QVERIFY(!callbackInvoked);
+    }
+
+    void scanUsesInjectedProbeAndReturnsStableResults()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.0.2.0");
+        request.prefixLength = 29;
+
+        std::atomic_int probeCalls{0};
+        std::atomic_int resultCallbacks{0};
+        const ScanReport report = NetworkScanner::scan(
+            request,
+            [] { return false; },
+            [&resultCallbacks](const ScanResult &) {
+                resultCallbacks.fetch_add(1, std::memory_order_relaxed);
+            },
+            [&probeCalls](const QString &ip, int timeoutMs,
+                          const NetworkScanner::CancelCheck &) {
+                probeCalls.fetch_add(1, std::memory_order_relaxed);
+                QCOMPARE(timeoutMs, 1000);
+                if (ip.endsWith(".1"))
+                    QThread::msleep(30);
+                else if (ip.endsWith(".2"))
+                    QThread::msleep(15);
+                return NetworkScanner::ProbeResult{
+                    NetworkScanner::ProbeOutcome::Reachable, {}};
+            });
+
+        QVERIFY2(report.error.isEmpty(), qPrintable(report.error));
+        QVERIFY(!report.cancelled);
+        QCOMPARE(probeCalls.load(), 6);
+        QCOMPARE(resultCallbacks.load(), 6);
+        QCOMPARE(report.results.size(), 6);
+        for (int index = 0; index < report.results.size(); ++index) {
+            QCOMPARE(report.results.at(index).ip,
+                     QString("192.0.2.%1").arg(index + 1));
+        }
+    }
+
+    void scanReportsInjectedProbeFailures()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.0.2.0");
+        request.prefixLength = 30;
+
+        const ScanReport report = NetworkScanner::scan(
+            request,
+            [] { return false; },
+            {},
+            [](const QString &, int, const NetworkScanner::CancelCheck &) {
+                return NetworkScanner::ProbeResult{
+                    NetworkScanner::ProbeOutcome::Failed, "controlled probe failure"};
+            });
+
+        QVERIFY(report.results.isEmpty());
+        QCOMPARE(report.error, QString("controlled probe failure"));
+        QVERIFY(!report.cancelled);
+    }
+
+    void scanCancelsDuringActiveInjectedProbe()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.0.2.0");
+        request.prefixLength = 30;
+
+        std::atomic_bool cancel{false};
+        std::atomic_bool probeStarted{false};
+        ScanReport report;
+        std::thread scanThread([&] {
+            report = NetworkScanner::scan(
+                request,
+                [&cancel] { return cancel.load(std::memory_order_relaxed); },
+                {},
+                [&probeStarted](const QString &, int,
+                                const NetworkScanner::CancelCheck &shouldStop) {
+                    probeStarted.store(true, std::memory_order_relaxed);
+                    while (!shouldStop())
+                        QThread::msleep(1);
+                    return NetworkScanner::ProbeResult{
+                        NetworkScanner::ProbeOutcome::Cancelled, {}};
+                });
+        });
+
+        for (int attempt = 0; attempt < 1000
+             && !probeStarted.load(std::memory_order_relaxed); ++attempt) {
+            QThread::msleep(1);
+        }
+        QVERIFY(probeStarted.load(std::memory_order_relaxed));
+        cancel.store(true, std::memory_order_relaxed);
+        scanThread.join();
+
+        QVERIFY(report.results.isEmpty());
+        QVERIFY(report.error.isEmpty());
+        QVERIFY(report.cancelled);
     }
 };
 
