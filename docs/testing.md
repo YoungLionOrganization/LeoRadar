@@ -34,6 +34,7 @@ ctest --test-dir build-quality --output-on-failure
 - Injected probe tests exercise the parallel scan coordinator without network access or a system `ping` dependency.
 - Injected probe tests verify all host addresses in a subnet are scheduled, result callbacks are invoked, results are sorted deterministically, probe failures become report errors, and cancellation interrupts active probes.
 - Linux fake-executable tests cover `QProcess` startup failure, no-response versus execution-error exit codes, process timeout/termination, active cancellation and abnormal process exit.
+- Device registry tests cover same-IP observation merging, preservation of previously collected fields, monotonic reachability, MAC validation and numeric IPv4 snapshot ordering.
 - Missing `ping` detection is tested with an isolated empty executable search path. Native ping behavior on Windows and macOS still requires manual platform validation.
 
 `app-starts` verifies that the executable can initialize its Qt application and respond to `--version` without opening a visible window.
