@@ -35,6 +35,7 @@ ctest --test-dir build-quality --output-on-failure
 - Injected probe tests verify all host addresses in a subnet are scheduled, result callbacks are invoked, results are sorted deterministically, probe failures become report errors, and cancellation interrupts active probes.
 - Linux fake-executable tests cover `QProcess` startup failure, no-response versus execution-error exit codes, process timeout/termination, active cancellation and abnormal process exit.
 - Device registry tests cover same-IP observation merging, preservation of previously collected fields, monotonic reachability, MAC validation and numeric IPv4 snapshot ordering.
+- The post-scan neighbor-table reader uses Linux rtnetlink, Windows GetIpNetTable2, and the macOS IPv4 link-layer route table. Results are constrained to the requested IPv4 subnet and selected interface; cache entries do not automatically imply a device is reachable.
 - Missing `ping` detection is tested with an isolated empty executable search path. Native ping behavior on Windows and macOS still requires manual platform validation.
 
 `app-starts` verifies that the executable can initialize its Qt application and respond to `--version` without opening a visible window.
@@ -47,7 +48,7 @@ ctest --test-dir build-quality --output-on-failure
 
 The scanner returns a structured report containing discovered hosts, an error (when execution fails) and an explicit cancellation state. A no-response result is not conflated with an invalid request or missing runtime dependency.
 
-The scanner runs synchronously and must only be called from a background thread. Its cancellation predicate, optional injected probe and result callback may be invoked concurrently. Callbacks must be thread-safe; UI updates must be queued to the GUI thread. Injected probes are intended for deterministic unit tests and future discovery backends; production calls without an injected probe use the platform ping executable. Discovered results are sorted by numeric IPv4 address before the final report is returned.
+The scanner runs synchronously and must only be called from a background thread. The neighbor-table reader also runs in that worker after ICMP probing; it reads existing operating-system cache entries and does not transmit raw ARP packets or require elevated privileges. A cached MAC address is evidence of a link-layer mapping, not proof that a device is currently online. Its cancellation predicate, optional injected probe and result callback may be invoked concurrently. Callbacks must be thread-safe; UI updates must be queued to the GUI thread. Injected probes are intended for deterministic unit tests and future discovery backends; production calls without an injected probe use the platform ping executable. Discovered results are sorted by numeric IPv4 address before the final report is returned.
 
 ## Still required before calling the scanner production-ready
 

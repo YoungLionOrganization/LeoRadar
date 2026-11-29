@@ -474,7 +474,8 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 - [ ] Ağ arayüzü algılamasını sağlamlaştırmak (aktif adaptörlerin doğru listelenmesi, seçim ve otomatik subnet hesaplama).
 - [x] CIDR ve hedef aralığı doğrulamasını testlerle güvenceye almak.
 - [ ] ICMP keşfini platform bağımlılıklarıyla güvenilir hale getirmek.
-- [ ] Yerel ağ ARP keşfi eklemek.
+- [x] ICMP taraması sonrasında işletim sisteminin IPv4 ARP/komşu tablosundan MAC bilgisi zenginleştirmesi (Linux rtnetlink, Windows IP Helper, macOS route table; aktif raw-ARP taraması değildir).
+- [ ] Bağımsız aktif ARP probe modülünü tasarlamak ve uygulamak (ayrı izin/güvenlik değerlendirmesi).
 - [x] Ortak Device modelini oluşturmak.
 - [x] Aynı IP'den gelen keşif bilgilerini birleştirmek.
 - [ ] Canlı sonuç tablosu ve gerçek ilerleme/iptal akışı.

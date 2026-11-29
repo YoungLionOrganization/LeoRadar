@@ -38,6 +38,7 @@ private:
     void setScanning(bool scanning);
     void addResult(const ScanResult &result,
                    DiscoveryMethod method = DiscoveryMethod::Icmp);
+    void addObservation(const DeviceObservation &observation);
     void navigateTo(int page);
     void updateDeviceDetails();
     void updateDeviceCount();

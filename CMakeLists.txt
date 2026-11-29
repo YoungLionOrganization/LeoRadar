@@ -26,9 +26,14 @@ add_library(leoradar_core STATIC
     src/icmp_probe.h
     src/device.cpp
     src/device.h
+    src/neighbor_table.cpp
+    src/neighbor_table.h
 )
 target_include_directories(leoradar_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(leoradar_core PUBLIC Qt6::Network)
+if(WIN32)
+    target_link_libraries(leoradar_core PUBLIC iphlpapi)
+endif()
 leoradar_enable_warnings(leoradar_core)
 
 qt_add_executable(leoradar

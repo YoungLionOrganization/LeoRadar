@@ -170,6 +170,10 @@ private slots:
         QVERIFY(!NetworkScanner::validateRequest(request, error));
 
         request.timeoutMs = 1000;
+        request.interfaceIndex = -1;
+        QVERIFY(!NetworkScanner::validateRequest(request, error));
+        request.interfaceIndex = 0;
+
         request.network = QHostAddress("2001:db8::1");
         QVERIFY(!NetworkScanner::validateRequest(request, error));
     }

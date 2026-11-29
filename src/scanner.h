@@ -1,5 +1,7 @@
 #pragma once
 
+#include "device.h"
+
 #include <QHostAddress>
 #include <QString>
 #include <QStringList>
@@ -19,6 +21,7 @@ struct ScanRequest
     QHostAddress network;
     int prefixLength{24};
     int timeoutMs{1000};
+    int interfaceIndex{0};
 };
 
 struct ScanReport
@@ -26,6 +29,8 @@ struct ScanReport
     QVector<ScanResult> results;
     QString error;
     bool cancelled{false};
+    QVector<DeviceObservation> neighborObservations;
+    QString neighborError;
 };
 
 class NetworkScanner

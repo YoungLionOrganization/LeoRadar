@@ -44,6 +44,11 @@ bool NetworkScanner::validateRequest(const ScanRequest &request, QString &error)
         return false;
     }
 
+    if (request.interfaceIndex < 0) {
+        error = "Ağ arayüzü indeksi negatif olamaz.";
+        return false;
+    }
+
     if (request.timeoutMs < MinimumTimeoutMs || request.timeoutMs > MaximumTimeoutMs) {
         error = QString("Zaman aşımı %1–%2 ms arasında olmalıdır.")
                     .arg(MinimumTimeoutMs)

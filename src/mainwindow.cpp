@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "neighbor_table.h"
 
 #include <QAbstractItemView>
 #include <QAbstractSocket>
@@ -962,6 +963,8 @@ void MainWindow::detectNetwork()
             m_interfaceCombo->addItem(label, cidr);
             m_interfaceCombo->setItemData(m_interfaceCombo->count() - 1,
                                           interfaceName, Qt::UserRole + 1);
+            m_interfaceCombo->setItemData(m_interfaceCombo->count() - 1,
+                                          iface.index(), Qt::UserRole + 2);
         }
     }
 
@@ -1007,6 +1010,7 @@ void MainWindow::startScan()
     }
     if (m_timeoutSpinBox)
         request.timeoutMs = m_timeoutSpinBox->value();
+    request.interfaceIndex = m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
     if (!NetworkScanner::validateRequest(request, error)) {
         QMessageBox::warning(this, "Geçersiz tarama ayarı", error);
         return;
@@ -1033,7 +1037,7 @@ void MainWindow::startScan()
     setScanning(true);
 
     m_watcher->setFuture(QtConcurrent::run([this, request, scanGeneration] {
-        return NetworkScanner::scan(
+        ScanReport report = NetworkScanner::scan(
             request,
             [this] { return m_cancelRequested.load(); },
             [this, scanGeneration](const ScanResult &result) {
@@ -1057,6 +1061,10 @@ void MainWindow::startScan()
                     });
                 }, Qt::QueuedConnection);
             });
+        const NeighborTableReport neighbors = NeighborTableReader::read(request);
+        report.neighborObservations = neighbors.observations;
+        report.neighborError = neighbors.error;
+        return report;
     }));
     navigateTo(1);
     m_navigation->setCurrentRow(1);
@@ -1077,6 +1085,9 @@ void MainWindow::handleScanFinished()
             addResult(result);
     }
 
+    for (const DeviceObservation &observation : report.neighborObservations)
+        addObservation(observation);
+
     const int count = m_model->rowCount();
     updateDeviceCount();
     m_discoveredValue->setText(QString::number(count));
@@ -1093,6 +1104,8 @@ void MainWindow::handleScanFinished()
             ? "Yanıt veren cihaz bulunamadı. Güvenlik duvarları ICMP yanıtlarını engelliyor olabilir."
             : QString("Tarama tamamlandı · %1 yanıt veren cihaz bulundu.").arg(count));
     }
+    if (!report.neighborError.isEmpty())
+        m_statusLabel->setText(m_statusLabel->text() + " MAC bilgisi alınamadı: " + report.neighborError);
     m_progress->hide();
     setScanning(false);
 }
@@ -1109,7 +1122,16 @@ void MainWindow::addResult(const ScanResult &result, DiscoveryMethod method)
     observation.method = method;
     observation.hostname = result.hostname;
     observation.reachable = result.status == "Çevrimiçi";
+    addObservation(observation);
+}
 
+void MainWindow::addObservation(const DeviceObservation &observation)
+{
+    const QHostAddress address = observation.address;
+    if (address.protocol() != QAbstractSocket::IPv4Protocol)
+        return;
+
+    const QString ip = address.toString();
     QString error;
     if (!m_deviceRegistry.merge(observation, error))
         return;
@@ -1126,7 +1148,7 @@ void MainWindow::addResult(const ScanResult &result, DiscoveryMethod method)
     const QString latency = device->latencyMs
         ? QString("%1 ms").arg(*device->latencyMs, 0, 'f', 1) : "—";
 
-    const auto existing = m_model->findItems(result.ip, Qt::MatchExactly, 1);
+    const auto existing = m_model->findItems(ip, Qt::MatchExactly, 1);
     if (!existing.isEmpty()) {
         const int row = existing.constFirst()->row();
         m_model->item(row, 0)->setText(status);
@@ -1146,7 +1168,7 @@ void MainWindow::addResult(const ScanResult &result, DiscoveryMethod method)
     statusItem->setForeground(
         QBrush(QColor(device->reachability == DeviceReachability::Reachable
                           ? "#65D9A0" : "#A7B8C9")));
-    auto *ipItem = new QStandardItem(result.ip);
+    auto *ipItem = new QStandardItem(ip);
     ipItem->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     m_model->appendRow({
         statusItem,
