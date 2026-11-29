@@ -772,7 +772,7 @@ void MainWindow::startScan()
                         return;
                     addResult(result);
                     const int count = m_model->rowCount();
-                    m_countLabel->setText(QString("%1 cihaz").arg(count));
+                    updateDeviceCount();
                     m_discoveredValue->setText(QString::number(count));
                     m_onlineValue->setText(QString::number(count));
 
@@ -807,12 +807,14 @@ void MainWindow::handleScanFinished()
     }
 
     const int count = m_model->rowCount();
-    m_countLabel->setText(QString("%1 cihaz").arg(count));
+    updateDeviceCount();
     m_discoveredValue->setText(QString::number(count));
     m_onlineValue->setText(QString::number(count));
     m_statusLabel->setText(m_cancelRequested
         ? "Tarama kullanıcı tarafından durduruldu."
-        : QString("Tarama tamamlandı · %1 yanıt veren cihaz bulundu.").arg(count));
+        : count == 0
+            ? "Yanıt veren cihaz bulunamadı. Güvenlik duvarları ICMP yanıtlarını engelliyor olabilir."
+            : QString("Tarama tamamlandı · %1 yanıt veren cihaz bulundu.").arg(count));
     m_progress->hide();
     setScanning(false);
 }
