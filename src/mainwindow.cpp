@@ -316,7 +316,46 @@ MainWindow::MainWindow(QWidget *parent)
     connect(heroAction, &QPushButton::clicked, this, [this] { m_scanButton->click(); });
     welcomeLayout->addLayout(welcomeCopy, 1);
     welcomeLayout->addWidget(heroAction, 0, Qt::AlignVCenter);
-    overviewLayout->addWidget(welcome);
+    auto *overviewCards = new QHBoxLayout;
+    overviewCards->setSpacing(14);
+    overviewCards->addWidget(welcome, 2);
+
+    auto *contextCard = new QFrame;
+    contextCard->setObjectName("Panel");
+    contextCard->setMinimumWidth(220);
+    auto *contextLayout = new QVBoxLayout(contextCard);
+    contextLayout->setContentsMargins(18, 18, 18, 18);
+    contextLayout->setSpacing(8);
+    auto *contextHeading = new QLabel("SCAN CONTEXT");
+    contextHeading->setObjectName("Section");
+    auto *targetCaption = new QLabel("ACTIVE ADAPTER");
+    targetCaption->setObjectName("MetricHint");
+    m_targetSummary = new QLabel("Etkin IPv4 adaptörü bekleniyor");
+    m_targetSummary->setStyleSheet("color: #E6EDF5; font-size: 13px; font-weight: 650;");
+    m_targetSummary->setWordWrap(true);
+    auto *modeCaption = new QLabel("SCAN MODE");
+    modeCaption->setObjectName("MetricHint");
+    auto *modeValue = new QLabel("Quick Scan · ICMP discovery");
+    modeValue->setStyleSheet("color: #D6E3EF; font-size: 12px; font-weight: 600;");
+    auto *contextDivider = new QFrame;
+    contextDivider->setObjectName("SidebarDivider");
+    contextDivider->setFixedHeight(1);
+    auto *contextHint = new QLabel("Target range is detected automatically from the selected adapter.");
+    contextHint->setObjectName("MetricHint");
+    contextHint->setWordWrap(true);
+    contextLayout->addWidget(contextHeading);
+    contextLayout->addSpacing(4);
+    contextLayout->addWidget(targetCaption);
+    contextLayout->addWidget(m_targetSummary);
+    contextLayout->addSpacing(4);
+    contextLayout->addWidget(contextDivider);
+    contextLayout->addSpacing(4);
+    contextLayout->addWidget(modeCaption);
+    contextLayout->addWidget(modeValue);
+    contextLayout->addStretch();
+    contextLayout->addWidget(contextHint);
+    overviewCards->addWidget(contextCard, 1);
+    overviewLayout->addLayout(overviewCards);
     overviewLayout->addStretch();
     m_pages->addWidget(overview);
 
@@ -460,8 +499,11 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_watcher, &QFutureWatcher<QVector<ScanResult>>::finished,
             this, &MainWindow::handleScanFinished);
     connect(m_interfaceCombo, &QComboBox::currentIndexChanged, this, [this] {
-        if (m_interfaceCombo->currentIndex() >= 0)
+        if (m_interfaceCombo->currentIndex() >= 0) {
             m_statusLabel->setText("Seçili arayüz: " + m_interfaceCombo->currentText());
+            if (m_targetSummary)
+                m_targetSummary->setText(m_interfaceCombo->currentText());
+        }
     });
 
     detectNetwork();
@@ -528,6 +570,11 @@ void MainWindow::detectNetwork()
 
     const bool hasNetwork = m_interfaceCombo->count() > 0;
     m_scanButton->setEnabled(hasNetwork);
+    if (m_targetSummary) {
+        m_targetSummary->setText(hasNetwork
+            ? m_interfaceCombo->currentText()
+            : "Etkin IPv4 adaptörü bulunamadı");
+    }
     m_statusLabel->setText(hasNetwork
         ? QString("%1 IPv4 ağ arayüzü bulundu. Quick Scan için hazır.").arg(m_interfaceCombo->count())
         : "Aktif IPv4 arayüzü bulunamadı. Wi-Fi veya Ethernet bağlantınızı kontrol edin.");
