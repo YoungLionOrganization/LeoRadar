@@ -12,6 +12,7 @@ class QLabel;
 class QPushButton;
 class QProgressBar;
 class QTableView;
+class DeviceFilterProxyModel;
 class QSortFilterProxyModel;
 class QStackedWidget;
 class QListWidget;
@@ -36,6 +37,7 @@ private:
     void addResult(const ScanResult &result);
     void navigateTo(int page);
     void updateDeviceDetails();
+    void updateDeviceCount();
     QString selectedInterfaceCidr() const;
 
     QComboBox *m_interfaceCombo{};
@@ -60,7 +62,7 @@ private:
     QProgressBar *m_progress{};
     QTableView *m_table{};
     QStandardItemModel *m_model{};
-    QSortFilterProxyModel *m_proxy{};
+    DeviceFilterProxyModel *m_proxy{};
     QStackedWidget *m_pages{};
     QListWidget *m_navigation{};
     QFutureWatcher<QVector<ScanResult>> *m_watcher{};
