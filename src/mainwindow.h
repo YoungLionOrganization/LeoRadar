@@ -46,6 +46,7 @@ private:
     QPushButton *m_scanButton{};
     QPushButton *m_stopButton{};
     QPushButton *m_refreshButton{};
+    QPushButton *m_copyIpButton{};
     QLabel *m_statusLabel{};
     QLabel *m_countLabel{};
     QLabel *m_discoveredValue{};
