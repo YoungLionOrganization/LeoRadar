@@ -31,6 +31,7 @@ public:
 
     static bool parseCidr(const QString &cidr, ScanRequest &request, QString &error);
     static bool validateRequest(const ScanRequest &request, QString &error);
+    static bool validateEnvironment(QString &error);
 
     static QVector<ScanResult> scan(const ScanRequest &request,
                                     const CancelCheck &shouldCancel,
