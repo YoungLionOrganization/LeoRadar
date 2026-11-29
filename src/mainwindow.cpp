@@ -53,6 +53,8 @@ QString appStyle()
         QLabel#StatusFooter { color: #A7B8C9; background: #111C2B; border: 1px solid #263748; border-radius: 8px; padding: 9px 12px; }
         QLabel#EmptyStateEyebrow { color: #53B9FF; font-size: 10px; font-weight: 800; letter-spacing: 1.4px; }
         QLabel#EmptyStateTitle { color: #F3F7FC; font-size: 19px; font-weight: 750; }
+        QLabel#ComingSoonTitle { color: #F3F7FC; font-size: 20px; font-weight: 750; }
+        QLabel#ComingSoonDescription { color: #9FB1C3; font-size: 12px; }
         QFrame#SidebarDivider { background: #263748; max-height: 1px; border: none; }
         QFrame#Topbar { background: #141F2D; border: 1px solid #293849; border-radius: 12px; }
         QFrame#Card { background: #172535; border: 1px solid #293B4D; border-radius: 12px; }
@@ -153,22 +155,36 @@ QWidget *placeholderPage(const QString &title, const QString &description)
 {
     auto *page = new QWidget;
     auto *layout = new QVBoxLayout(page);
-    layout->setContentsMargins(8, 12, 8, 8);
+    layout->setContentsMargins(4, 8, 4, 8);
+    layout->setSpacing(16);
+
     auto *heading = new QLabel(title);
     heading->setObjectName("PageTitle");
+    layout->addWidget(heading);
+
     auto *panel = new QFrame;
     panel->setObjectName("Panel");
     auto *panelLayout = new QVBoxLayout(panel);
-    panelLayout->setContentsMargins(24, 24, 24, 24);
-    auto *state = new QLabel("Bu bölüm geliştirme aşamasında");
-    state->setStyleSheet("color: #53B9FF; font-size: 15px; font-weight: 700;");
-    auto *body = new QLabel(description);
-    body->setObjectName("Subtitle");
-    body->setWordWrap(true);
-    panelLayout->addWidget(state);
-    panelLayout->addWidget(body);
+    panelLayout->setContentsMargins(36, 42, 36, 42);
+    panelLayout->setSpacing(12);
     panelLayout->addStretch();
-    layout->addWidget(heading);
+
+    auto *eyebrow = new QLabel("ROADMAP");
+    eyebrow->setObjectName("EmptyStateEyebrow");
+    eyebrow->setAlignment(Qt::AlignCenter);
+    auto *state = new QLabel("This section is in development");
+    state->setObjectName("ComingSoonTitle");
+    state->setAlignment(Qt::AlignCenter);
+    auto *body = new QLabel(description);
+    body->setObjectName("ComingSoonDescription");
+    body->setWordWrap(true);
+    body->setAlignment(Qt::AlignCenter);
+    body->setMaximumWidth(520);
+    panelLayout->addWidget(eyebrow);
+    panelLayout->addWidget(state);
+    panelLayout->addWidget(body, 0, Qt::AlignHCenter);
+    panelLayout->addStretch();
+
     layout->addWidget(panel, 1);
     return page;
 }
