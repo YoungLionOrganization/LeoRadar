@@ -693,7 +693,7 @@ MainWindow::MainWindow(QWidget *parent)
             QStringList values;
             for (int column = 0; column < m_model->columnCount(); ++column)
                 values.append(m_model->item(row, column)->text());
-            QApplication::clipboard()->setText(values.join("\\t"));
+            QApplication::clipboard()->setText(values.join("\t"));
         }
     });
 
@@ -721,14 +721,15 @@ MainWindow::MainWindow(QWidget *parent)
             visibleColumns.append(column);
             headers.append(csvField(m_model->headerData(column, Qt::Horizontal).toString()));
         }
-        stream << headers.join(",") << '\\n';
+        stream << headers.join(",") << '\n';
         for (int row = 0; row < m_proxy->rowCount(); ++row) {
             const int sourceRow = m_proxy->mapToSource(m_proxy->index(row, 0)).row();
             QStringList fields;
             for (const int column : visibleColumns)
                 fields.append(csvField(m_model->item(sourceRow, column)->text()));
-            stream << fields.join(",") << '\\n';
+            stream << fields.join(",") << '\n';
         }
+        stream.flush();
         if (!file.commit()) {
             QMessageBox::warning(this, "Dışa aktarma başarısız", file.errorString());
             return;
