@@ -500,7 +500,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(refreshShortcut, &QShortcut::activated, this, &MainWindow::detectNetwork);
     auto *searchShortcut = new QShortcut(QKeySequence::Find, this);
     searchShortcut->setContext(Qt::WindowShortcut);
-    connect(searchShortcut, &QShortcut::activated, m_searchEdit, qOverload<>(&QLineEdit::setFocus));
+    connect(searchShortcut, &QShortcut::activated, this, [this] { m_searchEdit->setFocus(); });
     auto *scanShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return), this);
     scanShortcut->setContext(Qt::WindowShortcut);
     connect(scanShortcut, &QShortcut::activated, m_scanButton, &QPushButton::click);
