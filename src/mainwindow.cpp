@@ -15,6 +15,8 @@
 #include <QNetworkInterface>
 #include <QProgressBar>
 #include <QStyle>
+#include <QShortcut>
+#include <QKeySequence>
 #include <QSize>
 #include <QListWidgetItem>
 #include <QPushButton>
@@ -57,7 +59,7 @@ QString appStyle()
         QFrame#Card:hover { border-color: #36536D; }
         QFrame#Panel { background: #141F2D; border: 1px solid #293B4D; border-radius: 12px; }
         QFrame#EmptyState { background: #152638; border: 1px solid #29465E; border-radius: 14px; }
-        QFrame#MetricAccent { background: #2796DC; border: none; border-radius: 2px; max-width: 3px; }
+        QFrame#MetricAccent { background: #2796DC; border: none; border-radius: 2px; max-height: 3px; }
         QListWidget#Navigation { background: transparent; border: none; outline: none; padding: 5px 0; }
         QListWidget#Navigation::item {
             color: #9FB1C3; padding: 11px 12px; margin: 2px 0;
@@ -136,7 +138,7 @@ QFrame *metricCard(const QString &title, const QString &hint, QLabel **valueLabe
     layout->addWidget(accent);
     auto *titleLabel = new QLabel(title);
     titleLabel->setObjectName("MetricTitle");
-    auto *value = new QLabel("0");
+    auto *value = new QLabel("—");
     value->setObjectName("MetricValue");
     auto *hintLabel = new QLabel(hint);
     hintLabel->setObjectName("MetricHint");
@@ -218,6 +220,7 @@ MainWindow::MainWindow(QWidget *parent)
     }
     m_navigation->setCurrentRow(0);
     m_navigation->setToolTip("Bölümler arasında gezin");
+    m_navigation->setAccessibleDescription("Ok tuşlarıyla bölümler arasında gezinebilirsiniz.");
     sideLayout->addWidget(m_navigation, 1);
     auto *version = new QLabel("LEORADAR  ·  0.1.0");
     version->setObjectName("MetricHint");
@@ -249,9 +252,11 @@ MainWindow::MainWindow(QWidget *parent)
     m_refreshButton->setFixedSize(40, 40);
     m_refreshButton->setToolTip("Ağ arayüzlerini yeniden tara");
     m_refreshButton->setAccessibleName("Ağ arayüzlerini yenile");
+    m_refreshButton->setToolTip("Ağ arayüzlerini yenile (F5)");
     m_scanButton = new QPushButton("Yerel ağı tara");
     m_scanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
     m_scanButton->setIconSize(QSize(15, 15));
+    m_scanButton->setToolTip("Seçili ağ adaptörünün yerel IPv4 ağını tara (Ctrl+Enter)");
     m_scanButton->setObjectName("Primary");
     m_stopButton = new QPushButton("Durdur");
     m_stopButton->setIcon(style()->standardIcon(QStyle::SP_MediaStop));
@@ -336,6 +341,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_searchEdit->setClearButtonEnabled(true);
     m_searchEdit->setMinimumHeight(40);
     m_searchEdit->setAccessibleName("Cihazlarda ara");
+    m_searchEdit->setToolTip("IP adresi, hostname, MAC veya üreticiye göre filtrele (Ctrl+F)");
     filters->addWidget(m_searchEdit, 1);
     devicesLayout->addLayout(filters);
 
@@ -434,6 +440,15 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_navigation, &QListWidget::currentRowChanged, this, &MainWindow::navigateTo);
     connect(m_refreshButton, &QPushButton::clicked, this, &MainWindow::detectNetwork);
+    auto *refreshShortcut = new QShortcut(QKeySequence::Refresh, this);
+    refreshShortcut->setContext(Qt::WindowShortcut);
+    connect(refreshShortcut, &QShortcut::activated, this, &MainWindow::detectNetwork);
+    auto *searchShortcut = new QShortcut(QKeySequence::Find, this);
+    searchShortcut->setContext(Qt::WindowShortcut);
+    connect(searchShortcut, &QShortcut::activated, m_searchEdit, qOverload<>(&QLineEdit::setFocus));
+    auto *scanShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return), this);
+    scanShortcut->setContext(Qt::WindowShortcut);
+    connect(scanShortcut, &QShortcut::activated, m_scanButton, &QPushButton::click);
     connect(m_scanButton, &QPushButton::clicked, this, &MainWindow::startScan);
     connect(m_stopButton, &QPushButton::clicked, this, &MainWindow::stopScan);
     connect(m_searchEdit, &QLineEdit::textChanged, this, [this](const QString &text) {
