@@ -464,15 +464,15 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 - [x] C++20 + Qt6 + CMake teknoloji yönü seçildi.
 - [x] Koyu tema ve elektrik mavisi vurgu yönü onaylandı.
 - [x] Otomatik ağ algılama ve manuel CIDR hedefi belirlendi.
-- [ ] Mevcut prototipi derlemek ve hataları gidermek.
-- [ ] CI iş akışını doğrulamak.
-- [ ] Tarama/iptal/eşzamanlılık kodunu test etmek.
+- [x] Mevcut prototipi derlemek ve hataları gidermek (Linux, Windows ve macOS CI derlemeleri + uygulama başlangıç testi).
+- [x] CI iş akışını doğrulamak (Linux x64/ARM64, Windows x64/ARM64, macOS x64/ARM64 ve Debian apt tabanlı derleme/test).
+- [x] Tarama/iptal/eşzamanlılık kodunu test etmek (enjeksiyonlu koordinatör testleri ve Linux süreç yaşam döngüsü testleri).
 - [ ] Kod yapısını katmanlı mimariye kademeli taşımak.
 
 ### Phase 1 — Güvenilir temel keşif (P0)
 
 - [ ] Ağ arayüzü algılamasını sağlamlaştırmak (aktif adaptörlerin doğru listelenmesi, seçim ve otomatik subnet hesaplama).
-- [ ] CIDR ve hedef aralığı doğrulamasını testlerle güvenceye almak.
+- [x] CIDR ve hedef aralığı doğrulamasını testlerle güvenceye almak.
 - [ ] ICMP keşfini platform bağımlılıklarıyla güvenilir hale getirmek.
 - [ ] Yerel ağ ARP keşfi eklemek.
 - [ ] Ortak Device modelini oluşturmak.
