@@ -60,8 +60,10 @@ Navigation must be real. Unimplemented pages may show an explicit “In developm
 - Empty state explains how to select an adapter and begin the first scan.
 
 ### Devices
-- Search across IP, hostname, MAC and vendor.
-- Status filters: All, Online, Offline, Unknown.
+- Search across IP, hostname, MAC and vendor; combine it with the status filter without losing multi-column search.
+- Status filters reflect only states the scanner can currently prove (initially All and Online); do not expose Offline or Unknown until those states are actually collected.
+- Show separate empty states for a network with no discovered devices and a filter/search with no matching rows.
+- The device table and details panel are user-resizable; preserve a useful table width at the minimum supported window size.
 - Sortable table columns in this order: Status, IP Address, Hostname, MAC Address, Vendor, Latency, Open Ports, Services.
 - Live rows update in place as discovery modules report new evidence.
 - Missing/unqueried values display an em dash and are distinguishable from negative results.
@@ -97,6 +99,8 @@ Navigation must be real. Unimplemented pages may show an explicit “In developm
 
 - Primary action is visually strongest; secondary actions are quiet.
 - Buttons, fields and table rows have hover, pressed, disabled and keyboard-focus states.
+- Search and status filtering are composable and update the visible/total result count immediately.
+- During a scan, the primary action clearly changes state and the stop action remains available.
 - Tooltips explain technical terms briefly.
 - Long IP/hostname/MAC values must elide safely and remain copyable.
 - Empty, loading, scanning, stopped, partial, failed and no-results states are designed explicitly.
