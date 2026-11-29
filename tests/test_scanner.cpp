@@ -1,5 +1,6 @@
 #include "scanner.h"
 #include "icmp_probe.h"
+#include "neighbor_table.h"
 #include "device.h"
 
 #include <QtTest>
@@ -362,6 +363,18 @@ private slots:
 
         registry.clear();
         QVERIFY(registry.isEmpty());
+    }
+
+    void neighborTableRejectsInvalidRequestsWithoutReadingTheSystemTable()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.0.2.0");
+        request.prefixLength = 24;
+        request.interfaceIndex = -1;
+
+        const NeighborTableReport report = NeighborTableReader::read(request);
+        QVERIFY(report.observations.isEmpty());
+        QVERIFY(!report.error.isEmpty());
     }
 
     void scanUsesInjectedProbeAndReturnsStableResults()

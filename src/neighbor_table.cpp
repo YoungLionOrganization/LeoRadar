@@ -11,6 +11,7 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <linux/netlink.h>
+#include <linux/neighbour.h>
 #include <linux/rtnetlink.h>
 #include <net/if_arp.h>
 #include <sys/socket.h>
@@ -92,7 +93,13 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
 
     timeval receiveTimeout{};
     receiveTimeout.tv_sec = 2;
-    setsockopt(socketFd, SOL_SOCKET, SO_RCVTIMEO, &receiveTimeout, sizeof(receiveTimeout));
+    if (::setsockopt(socketFd, SOL_SOCKET, SO_RCVTIMEO,
+                     &receiveTimeout, sizeof(receiveTimeout)) < 0) {
+        report.error = QStringLiteral("Linux komşu tablosu zaman aşımı ayarlanamadı: %1")
+                           .arg(QString::fromLocal8Bit(std::strerror(errno)));
+        ::close(socketFd);
+        return report;
+    }
 
     sockaddr_nl localAddress{};
     localAddress.nl_family = AF_NETLINK;

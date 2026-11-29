@@ -57,6 +57,7 @@ The scanner runs synchronously and must only be called from a background thread.
 - Tests for simultaneous result callbacks and duplicate result aggregation.
 - UI lifecycle tests for start, stop, close-window-during-scan and repeated scans.
 - Manual validation on Linux, Windows and macOS, including systems where ICMP is filtered or ping is unavailable.
+- Runtime validation of the native neighbor-table readers on Linux (rtnetlink), Windows (IP Helper) and macOS (route sysctl); the current CI matrix verifies compilation, not live ARP-cache behavior.
 - Sanitizer runs (AddressSanitizer and UndefinedBehaviorSanitizer) on supported Linux toolchains.
 
 Do not interpret an empty ICMP result as proof that every target is offline. It means no target replied to this discovery method within the configured limits.
