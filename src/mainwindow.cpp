@@ -667,7 +667,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_proxy, &QAbstractItemModel::layoutChanged, this, [this] { updateDeviceCount(); });
     connect(m_table->selectionModel(), &QItemSelectionModel::currentRowChanged,
             this, [this] { updateDeviceDetails(); });
-    connect(m_watcher, &QFutureWatcher<QVector<ScanResult>>::finished,
+    connect(m_watcher, &QFutureWatcher<ScanReport>::finished,
             this, &MainWindow::handleScanFinished);
     connect(m_interfaceCombo, &QComboBox::currentIndexChanged, this, [this] {
         if (m_interfaceCombo->currentIndex() >= 0) {
