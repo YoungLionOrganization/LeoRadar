@@ -9,6 +9,7 @@
 #include <QRunnable>
 
 #include <atomic>
+#include <utility>
 
 namespace {
 constexpr int kMaximumConcurrentPings = 32;
