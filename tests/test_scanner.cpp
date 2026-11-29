@@ -284,7 +284,7 @@ private slots:
         reachable.address = QHostAddress("198.51.100.20");
         reachable.method = DiscoveryMethod::Icmp;
         reachable.hostname = "host.example";
-        reachable.macAddress = "01:23:45:67:89:ab";
+        reachable.macAddress = "02:23:45:67:89:ab";
         reachable.reachable = true;
         QVERIFY(registry.merge(reachable, error));
 
@@ -297,7 +297,7 @@ private slots:
         QVERIFY(device);
         QCOMPARE(device->hostname, QString("host.example"));
         QCOMPARE(device->macAddress, QString("01:23:45:67:89:ab"));
-        QCOMPARE(device->reachability, DeviceReachability::Reachable);
+        QVERIFY(device->reachability == DeviceReachability::Reachable);
         QCOMPARE(device->discoveryMethods.size(), 2);
     }
 
