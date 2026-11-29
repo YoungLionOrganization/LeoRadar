@@ -313,6 +313,17 @@ private slots:
         QVERIFY(!error.isEmpty());
         QVERIFY(registry.isEmpty());
 
+        for (const QString &mac : {
+                 QString("01:23:45:67:89:ab"),
+                 QString("ff:ff:ff:ff:ff:ff"),
+                 QString("00:00:00:00:00:00")
+             }) {
+            invalidMac.macAddress = mac;
+            QVERIFY2(!registry.merge(invalidMac, error), qPrintable(mac));
+            QVERIFY(!error.isEmpty());
+            QVERIFY(registry.isEmpty());
+        }
+
         DeviceObservation invalidAddress;
         invalidAddress.address = QHostAddress(QHostAddress::AnyIPv4);
         QVERIFY(!registry.merge(invalidAddress, error));
