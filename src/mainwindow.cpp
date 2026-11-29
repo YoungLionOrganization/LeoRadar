@@ -977,7 +977,7 @@ void MainWindow::detectNetwork()
             ? m_interfaceCombo->currentData().toString() : QString());
     }
     const bool hasTarget = m_targetEdit && !m_targetEdit->text().trimmed().isEmpty();
-    m_scanButton->setEnabled(hasNetwork || hasTarget);
+    m_scanButton->setEnabled(hasTarget);
     if (m_targetSummary) {
         m_targetSummary->setText(hasTarget
             ? m_targetEdit->text().trimmed()
@@ -1170,9 +1170,10 @@ void MainWindow::updateDeviceDetails()
 
 void MainWindow::setScanning(bool scanning)
 {
-    const bool hasTarget = m_targetEdit && !m_targetEdit->text().trimmed().isEmpty();
-    const bool hasAdapter = m_interfaceCombo && m_interfaceCombo->count() > 0;
-    m_scanButton->setEnabled(!scanning && (hasTarget || hasAdapter));
+    const bool canScan = m_targetEdit
+        ? !m_targetEdit->text().trimmed().isEmpty()
+        : (m_interfaceCombo && m_interfaceCombo->count() > 0);
+    m_scanButton->setEnabled(!scanning && canScan);
     m_scanButton->setText(scanning ? "Tarama sürüyor…" : "Taramayı başlat");
     m_stopButton->setEnabled(scanning);
     m_interfaceCombo->setEnabled(!scanning);
