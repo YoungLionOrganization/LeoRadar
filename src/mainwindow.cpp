@@ -432,7 +432,40 @@ MainWindow::MainWindow(QWidget *parent)
     m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     for (int column = 3; column < 8; ++column)
         m_table->horizontalHeader()->setSectionResizeMode(column, QHeaderView::ResizeToContents);
-    deviceBody->addWidget(m_table, 1);
+    auto *deviceTableStack = new QStackedWidget;
+    deviceTableStack->addWidget(m_table);
+
+    auto *deviceEmptyState = new QFrame;
+    deviceEmptyState->setObjectName("EmptyState");
+    auto *deviceEmptyLayout = new QVBoxLayout(deviceEmptyState);
+    deviceEmptyLayout->setContentsMargins(28, 28, 28, 28);
+    deviceEmptyLayout->setSpacing(10);
+    deviceEmptyLayout->addStretch();
+    auto *deviceEmptyEyebrow = new QLabel("CİHAZ KEŞFİ");
+    deviceEmptyEyebrow->setObjectName("EmptyStateEyebrow");
+    deviceEmptyEyebrow->setAlignment(Qt::AlignCenter);
+    auto *deviceEmptyTitle = new QLabel("Henüz cihaz bulunamadı");
+    deviceEmptyTitle->setObjectName("EmptyStateTitle");
+    deviceEmptyTitle->setAlignment(Qt::AlignCenter);
+    auto *deviceEmptyText = new QLabel("Seçili ağ adaptöründe taramayı başlatın. Bulunan cihazlar burada listelenecek.");
+    deviceEmptyText->setObjectName("Subtitle");
+    deviceEmptyText->setWordWrap(true);
+    deviceEmptyText->setAlignment(Qt::AlignCenter);
+    deviceEmptyText->setMaximumWidth(420);
+    deviceEmptyLayout->addWidget(deviceEmptyEyebrow);
+    deviceEmptyLayout->addWidget(deviceEmptyTitle);
+    deviceEmptyLayout->addWidget(deviceEmptyText, 0, Qt::AlignHCenter);
+    deviceEmptyLayout->addStretch();
+    deviceTableStack->addWidget(deviceEmptyState);
+    deviceTableStack->setCurrentWidget(deviceEmptyState);
+    connect(m_model, &QStandardItemModel::rowsInserted, this,
+            [this, deviceTableStack] { deviceTableStack->setCurrentWidget(m_table); });
+    connect(m_model, &QStandardItemModel::rowsRemoved, this,
+            [this, deviceTableStack] {
+                deviceTableStack->setCurrentWidget(
+                    m_model->rowCount() == 0 ? deviceTableStack->widget(1) : m_table);
+            });
+    deviceBody->addWidget(deviceTableStack, 1);
 
     auto *details = new QFrame;
     details->setObjectName("Panel");
