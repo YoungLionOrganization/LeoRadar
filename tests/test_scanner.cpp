@@ -1,6 +1,7 @@
 #include "scanner.h"
 
 #include <QtTest>
+#include <QTemporaryDir>
 
 class ScannerTests final : public QObject
 {
@@ -162,6 +163,16 @@ private slots:
                      qPrintable(address.toString()));
             QVERIFY(!error.isEmpty());
         }
+    }
+
+    void reportsMissingPingDependency()
+    {
+        QTemporaryDir emptySearchPath;
+        QVERIFY(emptySearchPath.isValid());
+
+        QString error;
+        QVERIFY(!NetworkScanner::validateEnvironment(error, {emptySearchPath.path()}));
+        QVERIFY(!error.isEmpty());
     }
 
     void scanRejectsInvalidRequestsWithoutProbing()
