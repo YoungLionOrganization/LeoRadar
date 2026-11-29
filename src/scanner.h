@@ -26,6 +26,8 @@ public:
     static constexpr int MinimumTimeoutMs = 100;
     static constexpr int MaximumTimeoutMs = 10000;
 
+    // Both callbacks may be invoked concurrently from worker threads and must be thread-safe.
+    // UI callbacks must queue their work onto the GUI thread.
     using CancelCheck = std::function<bool()>;
     using ResultCallback = std::function<void(const ScanResult &)>;
 
@@ -33,6 +35,7 @@ public:
     static bool validateRequest(const ScanRequest &request, QString &error);
     static bool validateEnvironment(QString &error);
 
+    // Synchronous operation: call from a background thread, never from the GUI thread.
     static QVector<ScanResult> scan(const ScanRequest &request,
                                     const CancelCheck &shouldCancel,
                                     const ResultCallback &onResult = {});
