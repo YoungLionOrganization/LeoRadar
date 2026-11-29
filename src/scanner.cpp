@@ -59,11 +59,11 @@ ProbeResult pingHost(const QString &executable, const QString &ip, int timeoutMs
             process.kill();
             process.waitForFinished();
         }
-        if (processError == QProcess::FailedToStart) {
-            return {ProbeOutcome::Failed,
-                    QString("ping işlemi başlatılamadı: %1").arg(process.errorString())};
-        }
-        return {};
+        return {ProbeOutcome::Failed,
+                QString("ping işlemi başlatılamadı veya zamanında başlatılamadı: %1")
+                    .arg(processError == QProcess::FailedToStart
+                             ? process.errorString()
+                             : QString("başlatma zaman aşımı"))};
     }
 
     QElapsedTimer elapsed;
@@ -80,7 +80,8 @@ ProbeResult pingHost(const QString &executable, const QString &ip, int timeoutMs
         if (elapsed.elapsed() >= processTimeoutMs) {
             process.kill();
             process.waitForFinished();
-            return {};
+            return {ProbeOutcome::Failed,
+                    "ping işlemi beklenen süre içinde tamamlanmadı."};
         }
 
         const int remainingMs = processTimeoutMs - static_cast<int>(elapsed.elapsed());
@@ -125,10 +126,10 @@ bool NetworkScanner::validateRequest(const ScanRequest &request, QString &error)
     return true;
 }
 
-bool NetworkScanner::validateEnvironment(QString &error)
+bool NetworkScanner::validateEnvironment(QString &error, const QStringList &searchPaths)
 {
     error.clear();
-    if (QStandardPaths::findExecutable("ping").isEmpty()) {
+    if (QStandardPaths::findExecutable("ping", searchPaths).isEmpty()) {
 #ifdef Q_OS_LINUX
         error = "ping komutu bulunamadı. iputils paketini kurun.";
 #elif defined(Q_OS_WIN)
