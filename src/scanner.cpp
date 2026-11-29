@@ -25,7 +25,7 @@ quint32 maskForPrefix(int prefix)
 
     return 0xFFFFFFFFu << (32 - prefix);
 }
-
+}
 
 bool NetworkScanner::validateRequest(const ScanRequest &request, QString &error)
 {
