@@ -370,7 +370,7 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const QString executable = createExecutable(
-            directory, "crash-ping", "#!/bin/sh\nkill -SEGV $\n");
+            directory, "crash-ping", "#!/bin/sh\nkill -SEGV $$\n");
         QVERIFY(!executable.isEmpty());
 
         const auto result = IcmpProbe::run(
