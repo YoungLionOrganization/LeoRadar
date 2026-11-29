@@ -98,7 +98,7 @@ bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QStrin
     if (!address.setAddress(parts.at(0).trimmed())
         || address.protocol() != QAbstractSocket::IPv4Protocol
         || address.isLoopback() || address.isMulticast()
-        || address == QHostAddress::Broadcast
+        || address == QHostAddress::AnyIPv4 || address == QHostAddress::Broadcast
         || !prefixOk || prefix < 20 || prefix > 30) {
         error = "Tek noktaya yayın yapan bir IPv4 CIDR kullanın; desteklenen maske /20 ile /30 arasındadır.";
         return false;
