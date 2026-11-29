@@ -82,9 +82,10 @@ Navigation must be real. Unimplemented pages may show an explicit “In developm
 
 ### Scanner
 - Select an active IPv4 adapter (Wi-Fi, Ethernet, VPN/virtual adapters where usable).
-- Default Quick Scan discovers the selected adapter's local IPv4 subnet automatically; no manual CIDR field in the quick flow.
-- Advanced target entry is a separate future workflow, not part of the primary screen.
-- Profiles: Quick, Full, Port and Custom. Each profile must disclose enabled methods, target and expected impact.
+- The target field follows the selected adapter by default and supports a manual IPv4 CIDR override (/20–/30).
+- The response timeout is adjustable from 100 to 10,000 ms (default 1,000 ms); the UI explains the speed/coverage trade-off.
+- The “Etkin adaptörün ağını kullan” action restores the selected adapter's detected network.
+- Quick, Full, Port and Custom profiles remain future work. Each profile must disclose enabled methods, target and expected impact before it is exposed.
 - Start/Stop, honest progress, elapsed time, discovered count, warnings and cancellation.
 - No root/admin requirement for basic scanning where the platform allows it.
 
