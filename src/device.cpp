@@ -1,0 +1,104 @@
+#include "device.h"
+
+#include <QMap>
+#include <QRegularExpression>
+
+#include <cmath>
+
+namespace {
+QString normalizedMacAddress(const QString &value)
+{
+    QString mac = value.trimmed().toLower();
+    mac.replace('-', ':');
+    return mac;
+}
+
+bool isValidMacAddress(const QString &value)
+{
+    static const QRegularExpression expression(
+        QStringLiteral("^[0-9a-f]{2}(:[0-9a-f]{2}){5}$"));
+    return expression.match(value).hasMatch();
+}
+}
+
+bool DeviceRegistry::merge(const DeviceObservation &observation, QString &error)
+{
+    error.clear();
+
+    const QHostAddress &address = observation.address;
+    if (address.protocol() != QAbstractSocket::IPv4Protocol
+        || address.isNull() || address.isLoopback() || address.isMulticast()
+        || address == QHostAddress::AnyIPv4 || address == QHostAddress::Broadcast) {
+        error = "Cihaz kaydı için geçerli bir tek noktaya yayın IPv4 adresi gerekir.";
+        return false;
+    }
+
+    const QString mac = normalizedMacAddress(observation.macAddress);
+    if (!mac.isEmpty() && !isValidMacAddress(mac)) {
+        error = "MAC adresi geçersiz. Altı oktetli hexadecimal biçim kullanın.";
+        return false;
+    }
+
+    if (observation.latencyMs
+        && (!std::isfinite(*observation.latencyMs) || *observation.latencyMs < 0.0)) {
+        error = "Gecikme değeri sonlu ve sıfırdan küçük olmayan bir sayı olmalıdır.";
+        return false;
+    }
+
+    const quint32 key = address.toIPv4Address();
+    auto it = m_devices.find(key);
+    if (it == m_devices.end()) {
+        Device device;
+        device.address = address;
+        it = m_devices.insert(key, device);
+    }
+
+    Device &device = it.value();
+    if (!observation.hostname.trimmed().isEmpty())
+        device.hostname = observation.hostname.trimmed();
+    if (!mac.isEmpty())
+        device.macAddress = mac;
+    if (!observation.vendor.trimmed().isEmpty())
+        device.vendor = observation.vendor.trimmed();
+    if (observation.latencyMs)
+        device.latencyMs = observation.latencyMs;
+    if (!device.discoveryMethods.contains(observation.method))
+        device.discoveryMethods.append(observation.method);
+    if (observation.reachable)
+        device.reachability = DeviceReachability::Reachable;
+
+    return true;
+}
+
+const Device *DeviceRegistry::find(const QHostAddress &address) const
+{
+    if (address.protocol() != QAbstractSocket::IPv4Protocol || address.isNull())
+        return nullptr;
+
+    const auto it = m_devices.constFind(address.toIPv4Address());
+    return it == m_devices.cend() ? nullptr : &it.value();
+}
+
+QVector<Device> DeviceRegistry::snapshot() const
+{
+    QVector<Device> devices;
+    devices.reserve(m_devices.size());
+    for (auto it = m_devices.cbegin(); it != m_devices.cend(); ++it)
+        devices.append(it.value());
+    return devices;
+}
+
+qsizetype DeviceRegistry::size() const
+{
+    return m_devices.size();
+}
+
+bool DeviceRegistry::isEmpty() const
+{
+    return m_devices.isEmpty();
+}
+
+void DeviceRegistry::clear()
+{
+    m_devices.clear();
+}
