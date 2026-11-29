@@ -42,6 +42,7 @@ private:
     void navigateTo(int page);
     void updateDeviceDetails();
     void updateDeviceCount();
+    void updateDeviceMetrics();
     QString selectedInterfaceCidr() const;
 
     QComboBox *m_interfaceCombo{};

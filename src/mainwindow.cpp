@@ -1024,10 +1024,7 @@ void MainWindow::startScan()
 
     m_deviceRegistry.clear();
     m_model->removeRows(0, m_model->rowCount());
-    m_countLabel->setText("0 cihaz");
-    m_discoveredValue->setText("0");
-    m_onlineValue->setText("0");
-    m_unknownValue->setText("—");
+    updateDeviceCount();
     m_portsValue->setText("—");
     m_cancelRequested = false;
     const quint64 scanGeneration = ++m_scanGeneration;
@@ -1045,10 +1042,7 @@ void MainWindow::startScan()
                     if (scanGeneration != m_scanGeneration)
                         return;
                     addResult(result);
-                    const int count = m_model->rowCount();
                     updateDeviceCount();
-                    m_discoveredValue->setText(QString::number(count));
-                    m_onlineValue->setText(QString::number(count));
 
                     const QString ip = result.ip;
                     QHostInfo::lookupHost(ip, this, [this, ip, scanGeneration](const QHostInfo &info) {
@@ -1090,8 +1084,6 @@ void MainWindow::handleScanFinished()
 
     const int count = m_model->rowCount();
     updateDeviceCount();
-    m_discoveredValue->setText(QString::number(count));
-    m_onlineValue->setText(QString::number(count));
 
     if (!report.error.isEmpty()) {
         m_statusLabel->setText(count > 0
@@ -1190,6 +1182,7 @@ void MainWindow::addObservation(const DeviceObservation &observation)
 
 void MainWindow::updateDeviceCount()
 {
+    updateDeviceMetrics();
     const int total = m_model->rowCount();
     const int visible = m_proxy->rowCount();
     m_countLabel->setText(total == visible
@@ -1201,6 +1194,23 @@ void MainWindow::updateDeviceCount()
         m_table->setCurrentIndex(first);
         m_table->selectRow(first.row());
     }
+}
+
+void MainWindow::updateDeviceMetrics()
+{
+    const QVector<Device> devices = m_deviceRegistry.snapshot();
+    int online = 0;
+    int unknown = 0;
+    for (const Device &device : devices) {
+        if (device.reachability == DeviceReachability::Reachable)
+            ++online;
+        else
+            ++unknown;
+    }
+
+    m_discoveredValue->setText(QString::number(devices.size()));
+    m_onlineValue->setText(QString::number(online));
+    m_unknownValue->setText(QString::number(unknown));
 }
 
 void MainWindow::updateDeviceDetails()
