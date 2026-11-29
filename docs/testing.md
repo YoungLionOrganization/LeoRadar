@@ -31,7 +31,9 @@ ctest --test-dir build-quality --output-on-failure
 - Scan request prefix and timeout boundaries.
 - Rejection of invalid requests before any network probe, with a structured error report.
 - Cancellation before work is scheduled, explicitly marked in the scan report.
-- Missing `ping` detection is tested with an isolated empty executable search path. Probe startup/timeout failure paths are reported as execution errors; dedicated process-lifecycle tests are still pending.
+- Injected probe tests exercise the parallel scan coordinator without network access or a system `ping` dependency.
+- Injected probe tests verify all host addresses in a subnet are scheduled, result callbacks are invoked, results are sorted deterministically, probe failures become report errors, and cancellation interrupts active probes.
+- Missing `ping` detection is tested with an isolated empty executable search path. Real `QProcess` startup/timeout/abnormal-exit lifecycle tests are still pending.
 
 `app-starts` verifies that the executable can initialize its Qt application and respond to `--version` without opening a visible window.
 
@@ -43,7 +45,7 @@ ctest --test-dir build-quality --output-on-failure
 
 The scanner returns a structured report containing discovered hosts, an error (when execution fails) and an explicit cancellation state. A no-response result is not conflated with an invalid request or missing runtime dependency.
 
-The scanner runs synchronously and must only be called from a background thread. Its cancellation predicate and result callback may be invoked concurrently. Callbacks must be thread-safe; UI updates must be queued to the GUI thread.
+The scanner runs synchronously and must only be called from a background thread. Its cancellation predicate, optional injected probe and result callback may be invoked concurrently. Callbacks must be thread-safe; UI updates must be queued to the GUI thread. Injected probes are intended for deterministic unit tests and future discovery backends; production calls without an injected probe use the platform ping executable. Discovered results are sorted by numeric IPv4 address before the final report is returned.
 
 ## Still required before calling the scanner production-ready
 
