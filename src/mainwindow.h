@@ -66,7 +66,7 @@ private:
     DeviceFilterProxyModel *m_proxy{};
     QStackedWidget *m_pages{};
     QListWidget *m_navigation{};
-    QFutureWatcher<QVector<ScanResult>> *m_watcher{};
+    QFutureWatcher<ScanReport> *m_watcher{};
     std::atomic_bool m_cancelRequested{false};
     quint64 m_scanGeneration{0};
 };
