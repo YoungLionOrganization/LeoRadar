@@ -24,6 +24,7 @@
 #include <QRegularExpression>
 #include <QSortFilterProxyModel>
 #include <QStackedWidget>
+#include <QSplitter>
 #include <QTableView>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -64,6 +65,8 @@ QString appStyle()
         QFrame#Card:hover { border-color: #36536D; }
         QFrame#Panel { background: #141F2D; border: 1px solid #293B4D; border-radius: 12px; }
         QFrame#EmptyState { background: #152638; border: 1px solid #29465E; border-radius: 14px; }
+        QSplitter::handle:horizontal { background: #263748; width: 5px; margin: 8px 0; }
+        QSplitter::handle:horizontal:hover { background: #3A6687; }
         QFrame#MetricAccent { background: #2796DC; border: none; border-radius: 2px; max-height: 3px; }
         QListWidget#Navigation { background: transparent; border: none; outline: none; padding: 5px 0; }
         QListWidget#Navigation::item {
@@ -129,6 +132,56 @@ QString appStyle()
         QToolTip { background: #1B2B3B; color: #F3F7FC; border: 1px solid #405970; padding: 6px 8px; }
     )";
 }
+
+
+class DeviceFilterProxyModel final : public QSortFilterProxyModel
+{
+public:
+    explicit DeviceFilterProxyModel(QObject *parent = nullptr)
+        : QSortFilterProxyModel(parent)
+    {
+        setDynamicSortFilter(true);
+    }
+
+    void setSearchText(const QString &text)
+    {
+        if (m_searchText == text)
+            return;
+        m_searchText = text.trimmed();
+        invalidateFilter();
+    }
+
+    void setStatusFilter(const QString &status)
+    {
+        if (m_statusFilter == status)
+            return;
+        m_statusFilter = status;
+        invalidateFilter();
+    }
+
+protected:
+    bool filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const override
+    {
+        if (!m_statusFilter.isEmpty()
+            && sourceModel()->index(sourceRow, 0, sourceParent).data().toString() != m_statusFilter)
+            return false;
+
+        if (m_searchText.isEmpty())
+            return true;
+
+        for (int column = 0; column < sourceModel()->columnCount(sourceParent); ++column) {
+            const QString value = sourceModel()->index(sourceRow, column, sourceParent)
+                                      .data().toString();
+            if (value.contains(m_searchText, Qt::CaseInsensitive))
+                return true;
+        }
+        return false;
+    }
+
+private:
+    QString m_searchText;
+    QString m_statusFilter;
+};
 
 QFrame *metricCard(const QString &title, const QString &hint, QLabel **valueLabel)
 {
@@ -401,16 +454,21 @@ MainWindow::MainWindow(QWidget *parent)
     m_searchEdit->setAccessibleName("Cihazlarda ara");
     m_searchEdit->setToolTip("IP adresi, ana makine adı, MAC veya üreticiye göre filtrele (Ctrl+F)");
     filters->addWidget(m_searchEdit, 1);
+    m_statusFilter = new QComboBox;
+    m_statusFilter->addItem("Tüm durumlar", "");
+    m_statusFilter->addItem("Çevrimiçi", "Çevrimiçi");
+    m_statusFilter->setMinimumHeight(40);
+    m_statusFilter->setMinimumWidth(150);
+    m_statusFilter->setAccessibleName("Cihaz durumuna göre filtrele");
+    filters->addWidget(m_statusFilter);
     devicesLayout->addLayout(filters);
 
     auto *deviceBody = new QHBoxLayout;
     deviceBody->setSpacing(14);
     m_model = new QStandardItemModel(0, 8, this);
     m_model->setHorizontalHeaderLabels({"DURUM", "IP ADRESİ", "ANA MAKİNE ADI", "MAC ADRESİ", "ÜRETİCİ", "GECİKME", "AÇIK PORTLAR", "SERVİSLER"});
-    m_proxy = new QSortFilterProxyModel(this);
+    m_proxy = new DeviceFilterProxyModel(this);
     m_proxy->setSourceModel(m_model);
-    m_proxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
-    m_proxy->setFilterKeyColumn(-1);
     m_table = new QTableView;
     m_table->setModel(m_proxy);
     m_table->setAlternatingRowColors(true);
@@ -457,15 +515,44 @@ MainWindow::MainWindow(QWidget *parent)
     deviceEmptyLayout->addWidget(deviceEmptyText, 0, Qt::AlignHCenter);
     deviceEmptyLayout->addStretch();
     deviceTableStack->addWidget(deviceEmptyState);
+
+    auto *deviceNoResultsState = new QFrame;
+    deviceNoResultsState->setObjectName("EmptyState");
+    auto *noResultsLayout = new QVBoxLayout(deviceNoResultsState);
+    noResultsLayout->setContentsMargins(28, 28, 28, 28);
+    noResultsLayout->addStretch();
+    auto *noResultsTitle = new QLabel("Eşleşen cihaz bulunamadı");
+    noResultsTitle->setObjectName("EmptyStateTitle");
+    noResultsTitle->setAlignment(Qt::AlignCenter);
+    auto *noResultsText = new QLabel("Arama ifadesini veya durum filtresini değiştirmeyi deneyin.");
+    noResultsText->setObjectName("Subtitle");
+    noResultsText->setAlignment(Qt::AlignCenter);
+    noResultsText->setWordWrap(true);
+    noResultsLayout->addWidget(noResultsTitle);
+    noResultsLayout->addWidget(noResultsText);
+    noResultsLayout->addStretch();
+    deviceTableStack->addWidget(deviceNoResultsState);
     deviceTableStack->setCurrentWidget(deviceEmptyState);
-    connect(m_model, &QStandardItemModel::rowsInserted, this,
-            [this, deviceTableStack] { deviceTableStack->setCurrentWidget(m_table); });
-    connect(m_model, &QStandardItemModel::rowsRemoved, this,
-            [this, deviceTableStack] {
-                deviceTableStack->setCurrentWidget(
-                    m_model->rowCount() == 0 ? deviceTableStack->widget(1) : m_table);
-            });
-    deviceBody->addWidget(deviceTableStack, 1);
+
+    const auto updateDeviceStack = [this, deviceTableStack, deviceEmptyState, deviceNoResultsState] {
+        if (m_model->rowCount() == 0)
+            deviceTableStack->setCurrentWidget(deviceEmptyState);
+        else if (m_proxy->rowCount() == 0)
+            deviceTableStack->setCurrentWidget(deviceNoResultsState);
+        else
+            deviceTableStack->setCurrentWidget(m_table);
+    };
+    connect(m_model, &QStandardItemModel::rowsInserted, this, updateDeviceStack);
+    connect(m_model, &QStandardItemModel::rowsRemoved, this, updateDeviceStack);
+    connect(m_proxy, &QAbstractItemModel::rowsInserted, this, updateDeviceStack);
+    connect(m_proxy, &QAbstractItemModel::rowsRemoved, this, updateDeviceStack);
+    connect(m_proxy, &QAbstractItemModel::modelReset, this, updateDeviceStack);
+    connect(m_proxy, &QAbstractItemModel::layoutChanged, this, updateDeviceStack);
+
+    auto *deviceSplitter = new QSplitter(Qt::Horizontal);
+    deviceSplitter->setChildrenCollapsible(false);
+    deviceSplitter->setHandleWidth(5);
+    deviceSplitter->addWidget(deviceTableStack);
 
     auto *details = new QFrame;
     details->setObjectName("Panel");
@@ -499,7 +586,11 @@ MainWindow::MainWindow(QWidget *parent)
     addDetail("ÜRETİCİ", &m_detailVendor);
     addDetail("GECİKME", &m_detailLatency);
     detailsLayout->addStretch();
-    deviceBody->addWidget(details);
+    deviceSplitter->addWidget(details);
+    deviceSplitter->setStretchFactor(0, 4);
+    deviceSplitter->setStretchFactor(1, 1);
+    deviceSplitter->setSizes({760, 250});
+    deviceBody->addWidget(deviceSplitter, 1);
     devicesLayout->addLayout(deviceBody, 1);
     m_pages->addWidget(devices);
 
@@ -543,9 +634,19 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_scanButton, &QPushButton::clicked, this, &MainWindow::startScan);
     connect(m_stopButton, &QPushButton::clicked, this, &MainWindow::stopScan);
     connect(m_searchEdit, &QLineEdit::textChanged, this, [this](const QString &text) {
-        m_proxy->setFilterRegularExpression(QRegularExpression(QRegularExpression::escape(text),
-                                                               QRegularExpression::CaseInsensitiveOption));
+        m_proxy->setSearchText(text);
+        updateDeviceCount();
     });
+    connect(m_statusFilter, &QComboBox::currentIndexChanged, this, [this] {
+        m_proxy->setStatusFilter(m_statusFilter->currentData().toString());
+        updateDeviceCount();
+    });
+    connect(m_model, &QStandardItemModel::rowsInserted, this, [this] { updateDeviceCount(); });
+    connect(m_model, &QStandardItemModel::rowsRemoved, this, [this] { updateDeviceCount(); });
+    connect(m_proxy, &QAbstractItemModel::rowsInserted, this, [this] { updateDeviceCount(); });
+    connect(m_proxy, &QAbstractItemModel::rowsRemoved, this, [this] { updateDeviceCount(); });
+    connect(m_proxy, &QAbstractItemModel::modelReset, this, [this] { updateDeviceCount(); });
+    connect(m_proxy, &QAbstractItemModel::layoutChanged, this, [this] { updateDeviceCount(); });
     connect(m_table->selectionModel(), &QItemSelectionModel::currentRowChanged,
             this, [this] { updateDeviceDetails(); });
     connect(m_watcher, &QFutureWatcher<QVector<ScanResult>>::finished,
@@ -738,6 +839,21 @@ void MainWindow::addResult(const ScanResult &result)
         new QStandardItem("—"),
         new QStandardItem("—")
     });
+
+    if (!m_table->currentIndex().isValid() && m_proxy->rowCount() > 0) {
+        const QModelIndex first = m_proxy->index(0, 0);
+        m_table->setCurrentIndex(first);
+        m_table->selectRow(first.row());
+    }
+}
+
+void MainWindow::updateDeviceCount()
+{
+    const int total = m_model->rowCount();
+    const int visible = m_proxy->rowCount();
+    m_countLabel->setText(total == visible
+        ? QString("%1 cihaz").arg(total)
+        : QString("%1 / %2 cihaz").arg(visible).arg(total));
 }
 
 void MainWindow::updateDeviceDetails()
@@ -765,6 +881,7 @@ void MainWindow::updateDeviceDetails()
 void MainWindow::setScanning(bool scanning)
 {
     m_scanButton->setEnabled(!scanning);
+    m_scanButton->setText(scanning ? "Tarama sürüyor…" : "Yerel ağı tara");
     m_stopButton->setEnabled(scanning);
     m_interfaceCombo->setEnabled(!scanning);
     m_refreshButton->setEnabled(!scanning);
