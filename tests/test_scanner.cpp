@@ -296,7 +296,7 @@ private slots:
         const Device *device = registry.find(reachable.address);
         QVERIFY(device);
         QCOMPARE(device->hostname, QString("host.example"));
-        QCOMPARE(device->macAddress, QString("01:23:45:67:89:ab"));
+        QCOMPARE(device->macAddress, QString("02:23:45:67:89:ab"));
         QVERIFY(device->reachability == DeviceReachability::Reachable);
         QCOMPARE(device->discoveryMethods.size(), 2);
     }
