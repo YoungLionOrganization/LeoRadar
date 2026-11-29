@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 
 #include <QAbstractItemView>
+#include <QAbstractSocket>
 #include <QComboBox>
 #include <QApplication>
 #include <QClipboard>
