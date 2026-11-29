@@ -14,6 +14,7 @@
 #include <QToolButton>
 #include <QFontDatabase>
 #include <QColor>
+#include <QBrush>
 #include <QGridLayout>
 #include <QHeaderView>
 #include <QHostInfo>
@@ -1002,7 +1003,7 @@ void MainWindow::addResult(const ScanResult &result)
 
     auto *statusItem = new QStandardItem(result.status);
     if (result.status == "Çevrimiçi")
-        statusItem->setData(QColor("#65D9A0"), Qt::ForegroundRole);
+        statusItem->setForeground(QBrush(QColor("#65D9A0")));
     auto *ipItem = new QStandardItem(result.ip);
     ipItem->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     m_model->appendRow({
