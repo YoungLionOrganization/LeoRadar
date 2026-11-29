@@ -95,7 +95,7 @@ private slots:
         ScanRequest request;
         QString error;
 
-        for (const QString &cidr : {
+        for (const QString cidr : {
                  "192.168.1.1/0", "192.168.1.1/19", "192.168.1.1/31",
                  "192.168.1.1/32", "192.168.1.1/33", "192.168.1.1/-1"
              }) {
