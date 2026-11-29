@@ -5,9 +5,10 @@
 #include <QMutexLocker>
 #include <QProcess>
 #include <QStandardPaths>
-#include <QThread>
 #include <QThreadPool>
 #include <QRunnable>
+
+#include <atomic>
 
 namespace {
 constexpr int kMaximumConcurrentPings = 32;
@@ -154,18 +155,21 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
     QVector<ScanResult> found;
     QMutex resultsMutex;
     QThreadPool pool;
-    pool.setMaxThreadCount(qBound(1, QThread::idealThreadCount(), kMaximumConcurrentPings));
+    pool.setMaxThreadCount(kMaximumConcurrentPings);
 
-    for (quint32 value = first; value <= last && !cancelled(); ++value) {
-        const QString ip = QHostAddress(value).toString();
-
-        pool.start(QRunnable::create([&, ip] {
-            try {
-                if (cancelled() || !pingHost(pingExecutable, ip, request.timeoutMs, cancelled))
+    // Keep only a fixed number of workers alive; do not enqueue thousands of per-host tasks.
+    std::atomic<quint32> nextAddress{first};
+    const int workerCount = qMin(kMaximumConcurrentPings, static_cast<int>(last - first + 1));
+    for (int worker = 0; worker < workerCount; ++worker) {
+        pool.start(QRunnable::create([&] {
+            while (!cancelled()) {
+                const quint32 value = nextAddress.fetch_add(1, std::memory_order_relaxed);
+                if (value > last)
                     return;
 
-                if (cancelled())
-                    return;
+                const QString ip = QHostAddress(value).toString();
+                if (!pingHost(pingExecutable, ip, request.timeoutMs, cancelled) || cancelled())
+                    continue;
 
                 const ScanResult result{ip, {}, "Çevrimiçi"};
                 {
@@ -173,22 +177,19 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
                     found.append(result);
                 }
 
-                // The callback executes on a worker thread. UI callers must queue UI updates.
-                // Never allow an external callback exception to escape a pool worker.
+                // This callback runs concurrently on worker threads; UI callers must queue updates.
                 if (onResult) {
                     try {
                         onResult(result);
                     } catch (...) {
-                        // A callback failure must not terminate the scan worker pool.
+                        // Callback failures must not escape a worker thread.
                     }
                 }
-            } catch (...) {
-                // A single target failure must not prevent remaining targets from completing.
             }
         }));
     }
 
-    // waitForDone() also drains queued tasks that observe cancellation and exit without probing.
+    // Each worker exits after exhausting the target range or observing cancellation.
     pool.waitForDone();
     return found;
 }
