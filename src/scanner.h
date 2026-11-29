@@ -34,7 +34,8 @@ public:
     static constexpr int MinimumTimeoutMs = 100;
     static constexpr int MaximumTimeoutMs = 10000;
 
-    // Both callbacks may be invoked concurrently from worker threads and must be thread-safe.
+    // The cancellation predicate, result callback and optional probe may be invoked
+    // concurrently from worker threads; all supplied callbacks must be thread-safe.
     // UI callbacks must queue their work onto the GUI thread.
     using CancelCheck = std::function<bool()>;
     using ResultCallback = std::function<void(const ScanResult &)>;
