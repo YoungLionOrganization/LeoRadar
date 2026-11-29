@@ -297,7 +297,7 @@ private slots:
             "/definitely/not/a/real/ping/executable",
             "192.0.2.1", 1000, [] { return false; });
 
-        QCOMPARE(result.outcome, NetworkScanner::ProbeOutcome::Failed);
+        QVERIFY(result.outcome == NetworkScanner::ProbeOutcome::Failed);
         QVERIFY(!result.error.isEmpty());
     }
 
@@ -314,12 +314,12 @@ private slots:
 
         const auto noReply = IcmpProbe::run(
             noReplyExecutable, "192.0.2.1", 1000, [] { return false; });
-        QCOMPARE(noReply.outcome, NetworkScanner::ProbeOutcome::NoResponse);
+        QVERIFY(noReply.outcome == NetworkScanner::ProbeOutcome::NoResponse);
         QVERIFY(noReply.error.isEmpty());
 
         const auto error = IcmpProbe::run(
             errorExecutable, "192.0.2.1", 1000, [] { return false; });
-        QCOMPARE(error.outcome, NetworkScanner::ProbeOutcome::Failed);
+        QVERIFY(error.outcome == NetworkScanner::ProbeOutcome::Failed);
         QVERIFY(error.error.contains("çıkış koduyla"));
     }
 
@@ -361,7 +361,7 @@ private slots:
         cancel.store(true, std::memory_order_relaxed);
         probeThread.join();
 
-        QCOMPARE(result.outcome, NetworkScanner::ProbeOutcome::Cancelled);
+        QVERIFY(result.outcome == NetworkScanner::ProbeOutcome::Cancelled);
         QVERIFY(result.error.isEmpty());
     }
 
