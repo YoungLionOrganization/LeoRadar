@@ -5,6 +5,14 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QFrame>
+#include <QFileDialog>
+#include <QSaveFile>
+#include <QTextStream>
+#include <QStringConverter>
+#include <QMenu>
+#include <QToolButton>
+#include <QFontDatabase>
+#include <QColor>
 #include <QGridLayout>
 #include <QHeaderView>
 #include <QHostInfo>
@@ -83,6 +91,12 @@ private:
 };
 
 namespace {
+QString csvField(QString value)
+{
+    value.replace('"', "\"\"");
+    return "\"" + value + "\"";
+}
+
 QString appStyle()
 {
     // Centralized visual tokens: keep widget styling consistent across pages.
@@ -95,7 +109,8 @@ QString appStyle()
         }
         QMainWindow, QWidget#qt_scrollarea_viewport { background: #0D1520; }
         QFrame#Sidebar { background: #111C2B; border: none; }
-        QLabel#Brand { color: #F3F7FC; font-size: 22px; font-weight: 800; padding: 7px 4px 13px 4px; }
+        QLabel#Brand { color: #F3F7FC; font-size: 21px; font-weight: 800; padding: 2px 0; }
+        QLabel#BrandMark { color: #FFFFFF; background: #1678B7; border: 1px solid #2796DC; border-radius: 9px; font-size: 12px; font-weight: 850; min-width: 34px; min-height: 34px; }
         QLabel#BrandAccent { color: #53B9FF; }
         QLabel#Section { color: #8298AD; font-size: 10px; font-weight: 750; letter-spacing: 1.25px; }
         QLabel#PageTitle { color: #F3F7FC; font-size: 25px; font-weight: 750; }
@@ -156,6 +171,14 @@ QString appStyle()
         QPushButton#Primary:hover { background: #218ACB; border-color: #53B9FF; }
         QPushButton#Primary:pressed { background: #105D91; }
         QPushButton:disabled { color: #65798D; background: #172331; border-color: #293849; }
+        QToolButton { background: #1C2C3C; border: 1px solid #34495D; border-radius: 8px; padding: 9px 13px; color: #DCE7F1; font-weight: 650; min-height: 20px; }
+        QToolButton:hover { background: #263B50; border-color: #49647D; }
+        QToolButton:pressed, QToolButton:checked { background: #173B5B; border-color: #2796DC; }
+        QToolButton:focus { border: 1px solid #53B9FF; }
+        QMenu { background: #172535; color: #E6EDF5; border: 1px solid #34495D; padding: 5px; }
+        QMenu::item { padding: 7px 28px 7px 10px; border-radius: 5px; }
+        QMenu::item:selected { background: #17466B; }
+        QMenu::separator { height: 1px; background: #34495D; margin: 5px 7px; }
         QTableView {
             background: #121E2B; alternate-background-color: #162433;
             border: 1px solid #293B4D; border-radius: 10px;
@@ -268,9 +291,19 @@ MainWindow::MainWindow(QWidget *parent)
     auto *sideLayout = new QVBoxLayout(sidebar);
     sideLayout->setContentsMargins(16, 18, 16, 16);
     sideLayout->setSpacing(10);
-    auto *brand = new QLabel("◉  LeoRadar");
+    auto *brandRow = new QWidget;
+    auto *brandLayout = new QHBoxLayout(brandRow);
+    brandLayout->setContentsMargins(0, 0, 0, 8);
+    brandLayout->setSpacing(10);
+    auto *brandMark = new QLabel("LR");
+    brandMark->setObjectName("BrandMark");
+    brandMark->setAlignment(Qt::AlignCenter);
+    auto *brand = new QLabel("LeoRadar");
     brand->setObjectName("Brand");
-    sideLayout->addWidget(brand);
+    brandLayout->addWidget(brandMark);
+    brandLayout->addWidget(brand);
+    brandLayout->addStretch();
+    sideLayout->addWidget(brandRow);
     auto *navCaption = new QLabel("ÇALIŞMA ALANI");
     navCaption->setObjectName("Section");
     sideLayout->addWidget(navCaption);
@@ -278,7 +311,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_navigation = new QListWidget;
     m_navigation->setObjectName("Navigation");
     m_navigation->setIconSize(QSize(18, 18));
-    m_navigation->setSpacing(3);
+    m_navigation->setSpacing(4);
     m_navigation->setUniformItemSizes(true);
     m_navigation->setAccessibleName("Ana gezinme");
     const QList<QStyle::StandardPixmap> navIcons = {
@@ -315,7 +348,7 @@ MainWindow::MainWindow(QWidget *parent)
     auto *networkLabel = new QLabel("AĞ");
     networkLabel->setObjectName("Section");
     m_interfaceCombo = new QComboBox;
-    m_interfaceCombo->setMinimumWidth(132);
+    m_interfaceCombo->setMinimumWidth(190);
     m_interfaceCombo->setMinimumHeight(40);
     m_interfaceCombo->setAccessibleName("Taranacak ağ adaptörü");
     m_interfaceCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
@@ -463,6 +496,20 @@ MainWindow::MainWindow(QWidget *parent)
     m_statusFilter->setMinimumWidth(150);
     m_statusFilter->setAccessibleName("Cihaz durumuna göre filtrele");
     filters->addWidget(m_statusFilter);
+
+    auto *columnsButton = new QToolButton;
+    columnsButton->setText("Sütunlar");
+    columnsButton->setToolTip("Tabloda gösterilecek cihaz bilgilerini seç");
+    columnsButton->setAccessibleName("Tablo sütunlarını yönet");
+    columnsButton->setPopupMode(QToolButton::InstantPopup);
+    auto *columnsMenu = new QMenu(columnsButton);
+    columnsButton->setMenu(columnsMenu);
+
+    auto *exportButton = new QPushButton("Dışa aktar");
+    exportButton->setToolTip("Görünen cihaz listesini UTF-8 CSV olarak kaydet");
+    exportButton->setEnabled(false);
+    filters->addWidget(columnsButton);
+    filters->addWidget(exportButton);
     devicesLayout->addLayout(filters);
 
     auto *deviceBody = new QHBoxLayout;
@@ -474,6 +521,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_table = new QTableView;
     m_table->setModel(m_proxy);
     m_table->setAlternatingRowColors(true);
+    m_table->setContextMenuPolicy(Qt::CustomContextMenu);
     m_table->setShowGrid(false);
     m_table->setWordWrap(false);
     m_table->setTextElideMode(Qt::ElideMiddle);
@@ -492,6 +540,24 @@ MainWindow::MainWindow(QWidget *parent)
     m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     for (int column = 3; column < 8; ++column)
         m_table->horizontalHeader()->setSectionResizeMode(column, QHeaderView::ResizeToContents);
+
+    for (int column = 0; column < m_model->columnCount(); ++column) {
+        QAction *action = columnsMenu->addAction(m_model->headerData(column, Qt::Horizontal).toString());
+        action->setCheckable(true);
+        action->setChecked(true);
+        connect(action, &QAction::toggled, m_table, [this, column](bool visible) {
+            m_table->setColumnHidden(column, !visible);
+        });
+    }
+    columnsMenu->addSeparator();
+    QAction *showAllColumns = columnsMenu->addAction("Tüm sütunları göster");
+    connect(showAllColumns, &QAction::triggered, m_table, [this, columnsMenu] {
+        for (int column = 0; column < m_model->columnCount(); ++column) {
+            m_table->setColumnHidden(column, false);
+            if (QAction *action = columnsMenu->actions().value(column, nullptr))
+                action->setChecked(true);
+        }
+    });
     auto *deviceTableStack = new QStackedWidget;
     deviceTableStack->addWidget(m_table);
 
@@ -608,6 +674,76 @@ MainWindow::MainWindow(QWidget *parent)
     deviceSplitter->setStretchFactor(0, 4);
     deviceSplitter->setStretchFactor(1, 1);
     deviceSplitter->setSizes({760, 250});
+    connect(m_table, &QWidget::customContextMenuRequested, this, [this](const QPoint &position) {
+        const QModelIndex proxyIndex = m_table->indexAt(position);
+        if (!proxyIndex.isValid())
+            return;
+        m_table->setCurrentIndex(proxyIndex);
+        const int row = m_proxy->mapToSource(proxyIndex).row();
+        QMenu menu(this);
+        QAction *copyIp = menu.addAction("IP adresini kopyala");
+        QAction *copyHostname = menu.addAction("Ana makine adını kopyala");
+        QAction *copyRow = menu.addAction("Satır bilgilerini kopyala");
+        QAction *chosen = menu.exec(m_table->viewport()->mapToGlobal(position));
+        if (chosen == copyIp)
+            QApplication::clipboard()->setText(m_model->item(row, 1)->text());
+        else if (chosen == copyHostname)
+            QApplication::clipboard()->setText(m_model->item(row, 2)->text());
+        else if (chosen == copyRow) {
+            QStringList values;
+            for (int column = 0; column < m_model->columnCount(); ++column)
+                values.append(m_model->item(row, column)->text());
+            QApplication::clipboard()->setText(values.join("\\t"));
+        }
+    });
+
+    connect(exportButton, &QPushButton::clicked, this, [this] {
+        const QString path = QFileDialog::getSaveFileName(
+            this, "Cihaz listesini dışa aktar", "leoradar-devices.csv",
+            "CSV dosyası (*.csv)");
+        if (path.isEmpty())
+            return;
+
+        QSaveFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            QMessageBox::warning(this, "Dışa aktarma başarısız", file.errorString());
+            return;
+        }
+
+        QTextStream stream(&file);
+        stream.setEncoding(QStringConverter::Utf8);
+        stream << QChar(0xFEFF);
+        QStringList headers;
+        QList<int> visibleColumns;
+        for (int column = 0; column < m_model->columnCount(); ++column) {
+            if (m_table->isColumnHidden(column))
+                continue;
+            visibleColumns.append(column);
+            headers.append(csvField(m_model->headerData(column, Qt::Horizontal).toString()));
+        }
+        stream << headers.join(",") << '\\n';
+        for (int row = 0; row < m_proxy->rowCount(); ++row) {
+            const int sourceRow = m_proxy->mapToSource(m_proxy->index(row, 0)).row();
+            QStringList fields;
+            for (const int column : visibleColumns)
+                fields.append(csvField(m_model->item(sourceRow, column)->text()));
+            stream << fields.join(",") << '\\n';
+        }
+        if (!file.commit()) {
+            QMessageBox::warning(this, "Dışa aktarma başarısız", file.errorString());
+            return;
+        }
+        m_statusLabel->setText(QString("%1 cihaz CSV dosyasına aktarıldı.").arg(m_proxy->rowCount()));
+    });
+
+    const auto updateExportAvailability = [this, exportButton] {
+        exportButton->setEnabled(m_proxy->rowCount() > 0);
+    };
+    connect(m_proxy, &QAbstractItemModel::rowsInserted, this, updateExportAvailability);
+    connect(m_proxy, &QAbstractItemModel::rowsRemoved, this, updateExportAvailability);
+    connect(m_proxy, &QAbstractItemModel::modelReset, this, updateExportAvailability);
+    connect(m_proxy, &QAbstractItemModel::layoutChanged, this, updateExportAvailability);
+
     deviceBody->addWidget(deviceSplitter, 1);
     devicesLayout->addLayout(deviceBody, 1);
     m_pages->addWidget(devices);
@@ -862,9 +998,14 @@ void MainWindow::addResult(const ScanResult &result)
         return;
     }
 
+    auto *statusItem = new QStandardItem(result.status);
+    if (result.status == "Çevrimiçi")
+        statusItem->setData(QColor("#65D9A0"), Qt::ForegroundRole);
+    auto *ipItem = new QStandardItem(result.ip);
+    ipItem->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     m_model->appendRow({
-        new QStandardItem(result.status),
-        new QStandardItem(result.ip),
+        statusItem,
+        ipItem,
         new QStandardItem(result.hostname.isEmpty() ? "—" : result.hostname),
         new QStandardItem("—"),
         new QStandardItem("—"),
