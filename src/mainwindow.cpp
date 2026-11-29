@@ -14,6 +14,9 @@
 #include <QNetworkAddressEntry>
 #include <QNetworkInterface>
 #include <QProgressBar>
+#include <QStyle>
+#include <QSize>
+#include <QListWidgetItem>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSortFilterProxyModel>
@@ -127,6 +130,10 @@ QFrame *metricCard(const QString &title, const QString &hint, QLabel **valueLabe
     auto *layout = new QVBoxLayout(card);
     layout->setContentsMargins(16, 14, 16, 14);
     layout->setSpacing(6);
+    auto *accent = new QFrame;
+    accent->setObjectName("MetricAccent");
+    accent->setFixedSize(34, 3);
+    layout->addWidget(accent);
     auto *titleLabel = new QLabel(title);
     titleLabel->setObjectName("MetricTitle");
     auto *value = new QLabel("0");
@@ -194,10 +201,23 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_navigation = new QListWidget;
     m_navigation->setObjectName("Navigation");
+    m_navigation->setIconSize(QSize(18, 18));
+    m_navigation->setSpacing(3);
+    m_navigation->setUniformItemSizes(true);
+    m_navigation->setAccessibleName("Main navigation");
+    const QList<QStyle::StandardPixmap> navIcons = {
+        QStyle::SP_ComputerIcon, QStyle::SP_FileDialogListView,
+        QStyle::SP_DirIcon, QStyle::SP_MediaPlay,
+        QStyle::SP_FileDialogContentsView, QStyle::SP_FileDialogInfoView
+    };
     const QStringList sections = {"Overview", "Devices", "Network Map", "Scanner", "History", "Settings"};
-    for (const QString &section : sections)
-        m_navigation->addItem(section);
+    for (qsizetype i = 0; i < sections.size(); ++i) {
+        auto *item = new QListWidgetItem(style()->standardIcon(navIcons.at(i)), sections.at(i));
+        item->setToolTip(sections.at(i));
+        m_navigation->addItem(item);
+    }
     m_navigation->setCurrentRow(0);
+    m_navigation->setToolTip("Bölümler arasında gezin");
     sideLayout->addWidget(m_navigation, 1);
     auto *version = new QLabel("LEORADAR  ·  0.1.0");
     version->setObjectName("MetricHint");
@@ -206,25 +226,35 @@ MainWindow::MainWindow(QWidget *parent)
 
     auto *workspace = new QWidget;
     auto *workspaceLayout = new QVBoxLayout(workspace);
-    workspaceLayout->setContentsMargins(22, 18, 22, 12);
-    workspaceLayout->setSpacing(14);
+    workspaceLayout->setContentsMargins(24, 20, 24, 14);
+    workspaceLayout->setSpacing(16);
 
     // Global network context and scan actions.
     auto *topbar = new QFrame;
     topbar->setObjectName("Topbar");
     auto *topLayout = new QHBoxLayout(topbar);
-    topLayout->setContentsMargins(14, 10, 14, 10);
+    topLayout->setContentsMargins(16, 12, 16, 12);
+    topLayout->setSpacing(10);
     auto *networkLabel = new QLabel("NETWORK");
     networkLabel->setObjectName("Section");
     m_interfaceCombo = new QComboBox;
-    m_interfaceCombo->setMinimumWidth(260);
+    m_interfaceCombo->setMinimumWidth(230);
+    m_interfaceCombo->setMinimumHeight(40);
+    m_interfaceCombo->setAccessibleName("Taranacak ağ adaptörü");
     m_interfaceCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_interfaceCombo->setMinimumContentsLength(25);
-    m_refreshButton = new QPushButton("↻");
+    m_refreshButton = new QPushButton;
+    m_refreshButton->setIcon(style()->standardIcon(QStyle::SP_BrowserReload));
+    m_refreshButton->setIconSize(QSize(16, 16));
+    m_refreshButton->setFixedSize(40, 40);
     m_refreshButton->setToolTip("Ağ arayüzlerini yeniden tara");
+    m_refreshButton->setAccessibleName("Ağ arayüzlerini yenile");
     m_scanButton = new QPushButton("Yerel ağı tara");
+    m_scanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
+    m_scanButton->setIconSize(QSize(15, 15));
     m_scanButton->setObjectName("Primary");
     m_stopButton = new QPushButton("Durdur");
+    m_stopButton->setIcon(style()->standardIcon(QStyle::SP_MediaStop));
     m_stopButton->setEnabled(false);
     topLayout->addWidget(networkLabel);
     topLayout->addWidget(m_interfaceCombo, 1);
@@ -240,8 +270,8 @@ MainWindow::MainWindow(QWidget *parent)
     // Overview page.
     auto *overview = new QWidget;
     auto *overviewLayout = new QVBoxLayout(overview);
-    overviewLayout->setContentsMargins(8, 8, 8, 8);
-    overviewLayout->setSpacing(16);
+    overviewLayout->setContentsMargins(4, 8, 4, 8);
+    overviewLayout->setSpacing(18);
     auto *overviewTitle = new QLabel("Overview");
     overviewTitle->setObjectName("PageTitle");
     auto *overviewSubtitle = new QLabel("Yerel ağınızın genel durumu ve son keşif özeti.");
@@ -250,7 +280,7 @@ MainWindow::MainWindow(QWidget *parent)
     overviewLayout->addWidget(overviewSubtitle);
 
     auto *metrics = new QGridLayout;
-    metrics->setSpacing(12);
+    metrics->setSpacing(14);
     metrics->addWidget(metricCard("DISCOVERED DEVICES", "Bu taramada bulunan cihazlar", &m_discoveredValue), 0, 0);
     metrics->addWidget(metricCard("ONLINE", "ICMP yanıtı alınan cihazlar", &m_onlineValue), 0, 1);
     metrics->addWidget(metricCard("UNKNOWN", "Diğer keşif yöntemleri eklenecek", &m_unknownValue), 0, 2);
@@ -258,16 +288,29 @@ MainWindow::MainWindow(QWidget *parent)
     overviewLayout->addLayout(metrics);
 
     auto *welcome = new QFrame;
-    welcome->setObjectName("Panel");
-    auto *welcomeLayout = new QVBoxLayout(welcome);
-    welcomeLayout->setContentsMargins(22, 20, 22, 20);
+    welcome->setObjectName("EmptyState");
+    auto *welcomeLayout = new QHBoxLayout(welcome);
+    welcomeLayout->setContentsMargins(24, 22, 24, 22);
+    welcomeLayout->setSpacing(22);
+    auto *welcomeCopy = new QVBoxLayout;
+    welcomeCopy->setSpacing(8);
+    auto *eyebrow = new QLabel("QUICK DISCOVERY");
+    eyebrow->setObjectName("EmptyStateEyebrow");
     auto *welcomeTitle = new QLabel("Ağınızı keşfetmeye hazır mısınız?");
-    welcomeTitle->setStyleSheet("font-size: 18px; font-weight: 700; color: #F3F7FC;");
-    auto *welcomeText = new QLabel("Üst bölümden Wi-Fi veya Ethernet adaptörünüzü seçin. LeoRadar seçilen adaptörün yerel IPv4 ağını otomatik algılar; tek tıklamayla hızlı taramayı başlatabilirsiniz.");
+    welcomeTitle->setObjectName("EmptyStateTitle");
+    auto *welcomeText = new QLabel("Wi-Fi veya Ethernet adaptörünüzü seçin. LeoRadar yerel IPv4 ağınızı otomatik algılar ve tek tıklamayla taramayı başlatır.");
     welcomeText->setObjectName("Subtitle");
     welcomeText->setWordWrap(true);
-    welcomeLayout->addWidget(welcomeTitle);
-    welcomeLayout->addWidget(welcomeText);
+    welcomeCopy->addWidget(eyebrow);
+    welcomeCopy->addWidget(welcomeTitle);
+    welcomeCopy->addWidget(welcomeText);
+    auto *heroAction = new QPushButton("Taramayı başlat");
+    heroAction->setObjectName("Primary");
+    heroAction->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
+    heroAction->setMinimumWidth(150);
+    connect(heroAction, &QPushButton::clicked, this, [this] { m_scanButton->click(); });
+    welcomeLayout->addLayout(welcomeCopy, 1);
+    welcomeLayout->addWidget(heroAction, 0, Qt::AlignVCenter);
     overviewLayout->addWidget(welcome);
     overviewLayout->addStretch();
     m_pages->addWidget(overview);
@@ -275,8 +318,8 @@ MainWindow::MainWindow(QWidget *parent)
     // Devices page: searchable live table plus contextual details.
     auto *devices = new QWidget;
     auto *devicesLayout = new QVBoxLayout(devices);
-    devicesLayout->setContentsMargins(8, 8, 8, 8);
-    devicesLayout->setSpacing(12);
+    devicesLayout->setContentsMargins(4, 8, 4, 8);
+    devicesLayout->setSpacing(14);
     auto *devicesHeading = new QHBoxLayout;
     auto *devicesTitle = new QLabel("Devices");
     devicesTitle->setObjectName("PageTitle");
@@ -290,11 +333,14 @@ MainWindow::MainWindow(QWidget *parent)
     auto *filters = new QHBoxLayout;
     m_searchEdit = new QLineEdit;
     m_searchEdit->setPlaceholderText("IP, hostname, MAC veya vendor ara…");
+    m_searchEdit->setClearButtonEnabled(true);
+    m_searchEdit->setMinimumHeight(40);
+    m_searchEdit->setAccessibleName("Cihazlarda ara");
     filters->addWidget(m_searchEdit, 1);
     devicesLayout->addLayout(filters);
 
     auto *deviceBody = new QHBoxLayout;
-    deviceBody->setSpacing(12);
+    deviceBody->setSpacing(14);
     m_model = new QStandardItemModel(0, 8, this);
     m_model->setHorizontalHeaderLabels({"STATUS", "IP ADDRESS", "HOSTNAME", "MAC ADDRESS", "VENDOR", "LATENCY", "OPEN PORTS", "SERVICES"});
     m_proxy = new QSortFilterProxyModel(this);
@@ -304,6 +350,13 @@ MainWindow::MainWindow(QWidget *parent)
     m_table = new QTableView;
     m_table->setModel(m_proxy);
     m_table->setAlternatingRowColors(true);
+    m_table->setShowGrid(false);
+    m_table->setWordWrap(false);
+    m_table->setTextElideMode(Qt::ElideMiddle);
+    m_table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_table->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_table->verticalHeader()->setDefaultSectionSize(42);
+    m_table->setAccessibleName("Discovered network devices");
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -322,7 +375,8 @@ MainWindow::MainWindow(QWidget *parent)
     details->setMinimumWidth(220);
     details->setMaximumWidth(270);
     auto *detailsLayout = new QVBoxLayout(details);
-    detailsLayout->setContentsMargins(16, 16, 16, 16);
+    detailsLayout->setContentsMargins(18, 18, 18, 18);
+    detailsLayout->setSpacing(8);
     auto *detailsTitle = new QLabel("DEVICE DETAILS");
     detailsTitle->setObjectName("Section");
     detailsLayout->addWidget(detailsTitle);
@@ -334,6 +388,12 @@ MainWindow::MainWindow(QWidget *parent)
         (*value)->setTextInteractionFlags(Qt::TextSelectableByMouse);
         detailsLayout->addWidget(label);
         detailsLayout->addWidget(*value);
+        auto *separator = new QFrame;
+        separator->setObjectName("SidebarDivider");
+        separator->setFixedHeight(1);
+        detailsLayout->addSpacing(3);
+        detailsLayout->addWidget(separator);
+        detailsLayout->addSpacing(3);
     };
     addDetail("IP ADDRESS", &m_detailIp);
     addDetail("HOSTNAME", &m_detailHostname);
@@ -365,6 +425,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_progress->hide();
     m_statusLabel = new QLabel("Hazır · Yalnızca seçtiğiniz IPv4 ağı taranır.");
     m_statusLabel->setObjectName("StatusFooter");
+    m_statusLabel->setAccessibleName("Tarama durumu");
     footerLayout->addWidget(m_progress);
     footerLayout->addWidget(m_statusLabel);
     workspaceLayout->addWidget(footer);
