@@ -12,6 +12,7 @@
 #include <QMenu>
 #include <QAction>
 #include <QToolButton>
+#include <QSpinBox>
 #include <QFontDatabase>
 #include <QColor>
 #include <QBrush>
@@ -753,8 +754,97 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_pages->addWidget(placeholderPage("Ağ Haritası",
         "Cihaz topolojisi, gerçek keşif verisi ve doğrulanmış gateway bilgisi hazır olduğunda eklenecek."));
-    m_pages->addWidget(placeholderPage("Tarayıcı",
-        "Şu anda üst çubuktaki Yerel ağı tara eylemi seçili adaptör için hızlı tarama çalıştırır. Tarama profilleri ve gelişmiş hedef seçenekleri sonraki aşamada eklenecek."));
+    auto *scannerPage = new QWidget;
+    auto *scannerLayout = new QVBoxLayout(scannerPage);
+    scannerLayout->setContentsMargins(4, 8, 4, 8);
+    scannerLayout->setSpacing(12);
+
+    auto *scannerTitle = new QLabel("Tarayıcı");
+    scannerTitle->setObjectName("PageTitle");
+    auto *scannerSubtitle = new QLabel("Hedef ağı ve tarama hassasiyetini ihtiyacınıza göre ayarlayın.");
+    scannerSubtitle->setObjectName("Subtitle");
+    scannerLayout->addWidget(scannerTitle);
+    scannerLayout->addWidget(scannerSubtitle);
+
+    auto *scannerCard = new QFrame;
+    scannerCard->setObjectName("Panel");
+    scannerCard->setMaximumWidth(760);
+    auto *scannerCardLayout = new QVBoxLayout(scannerCard);
+    scannerCardLayout->setContentsMargins(22, 22, 22, 22);
+    scannerCardLayout->setSpacing(16);
+
+    auto *scannerSection = new QLabel("TARAMA HEDEFİ VE DAVRANIŞI");
+    scannerSection->setObjectName("Section");
+    scannerCardLayout->addWidget(scannerSection);
+
+    auto *scannerForm = new QGridLayout;
+    scannerForm->setHorizontalSpacing(14);
+    scannerForm->setVerticalSpacing(8);
+
+    auto *targetLabel = new QLabel("IPv4 ağ aralığı");
+    targetLabel->setObjectName("ContextValue");
+    m_targetEdit = new QLineEdit;
+    m_targetEdit->setPlaceholderText("192.168.1.0/24");
+    m_targetEdit->setClearButtonEnabled(true);
+    m_targetEdit->setMinimumHeight(42);
+    m_targetEdit->setAccessibleName("Taranacak IPv4 CIDR aralığı");
+    targetLabel->setBuddy(m_targetEdit);
+    auto *targetHint = new QLabel("CIDR biçimi kullanın. Desteklenen ağ maskeleri /20 ile /30 arasındadır.");
+    targetHint->setObjectName("MetricHint");
+    targetHint->setWordWrap(true);
+    scannerForm->addWidget(targetLabel, 0, 0);
+    scannerForm->addWidget(m_targetEdit, 0, 1);
+    scannerForm->addWidget(targetHint, 1, 1);
+
+    auto *timeoutLabel = new QLabel("Yanıt zaman aşımı");
+    timeoutLabel->setObjectName("ContextValue");
+    m_timeoutSpinBox = new QSpinBox;
+    m_timeoutSpinBox->setRange(NetworkScanner::MinimumTimeoutMs, NetworkScanner::MaximumTimeoutMs);
+    m_timeoutSpinBox->setSingleStep(100);
+    m_timeoutSpinBox->setValue(1000);
+    m_timeoutSpinBox->setSuffix(" ms");
+    m_timeoutSpinBox->setMinimumHeight(42);
+    m_timeoutSpinBox->setAccessibleName("Ping yanıt zaman aşımı");
+    timeoutLabel->setBuddy(m_timeoutSpinBox);
+    auto *timeoutHint = new QLabel("Daha yüksek değerler yavaş yanıt veren cihazları yakalayabilir; tarama süresini uzatır.");
+    timeoutHint->setObjectName("MetricHint");
+    timeoutHint->setWordWrap(true);
+    scannerForm->addWidget(timeoutLabel, 2, 0);
+    scannerForm->addWidget(m_timeoutSpinBox, 2, 1);
+    scannerForm->addWidget(timeoutHint, 3, 1);
+
+    scannerForm->setColumnStretch(1, 1);
+    scannerCardLayout->addLayout(scannerForm);
+
+    auto *scannerActions = new QHBoxLayout;
+    auto *useAdapterButton = new QPushButton("Etkin adaptörün ağını kullan");
+    useAdapterButton->setToolTip("Hedef alanını seçili ağ adaptörünün IPv4 ağına geri döndür");
+    scannerActions->addWidget(useAdapterButton);
+    scannerActions->addStretch();
+    auto *advancedScanButton = new QPushButton("Bu ayarlarla tara");
+    advancedScanButton->setObjectName("Primary");
+    advancedScanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
+    connect(advancedScanButton, &QPushButton::clicked, m_scanButton, &QPushButton::click);
+    scannerActions->addWidget(advancedScanButton);
+    scannerCardLayout->addLayout(scannerActions);
+
+    connect(useAdapterButton, &QPushButton::clicked, this, [this] {
+        m_targetEdit->setProperty("customTarget", false);
+        m_targetEdit->setText(selectedInterfaceCidr());
+    });
+    connect(m_targetEdit, &QLineEdit::textEdited, this, [this] {
+        m_targetEdit->setProperty("customTarget", true);
+    });
+    connect(m_targetEdit, &QLineEdit::textChanged, this, [this](const QString &target) {
+        if (m_targetSummary)
+            m_targetSummary->setText(target.trimmed().isEmpty()
+                ? "Hedef ağ belirtilmedi" : target.trimmed());
+        m_scanButton->setEnabled(!target.trimmed().isEmpty());
+    });
+
+    scannerLayout->addWidget(scannerCard, 0, Qt::AlignLeft);
+    scannerLayout->addStretch();
+    m_pages->addWidget(scannerPage);
     m_pages->addWidget(placeholderPage("Geçmiş",
         "Tarama geçmişi, yerel kayıt altyapısı ve sonuçları yeniden açma desteği tamamlandığında etkinleştirilecek."));
     m_pages->addWidget(placeholderPage("Ayarlar",
