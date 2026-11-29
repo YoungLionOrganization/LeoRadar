@@ -2,6 +2,7 @@
 
 #include <QAbstractItemView>
 #include <QComboBox>
+#include <QApplication>
 #include <QClipboard>
 #include <QFrame>
 #include <QGridLayout>
@@ -873,6 +874,12 @@ void MainWindow::updateDeviceCount()
     m_countLabel->setText(total == visible
         ? QString("%1 cihaz").arg(total)
         : QString("%1 / %2 cihaz").arg(visible).arg(total));
+
+    if (!m_table->currentIndex().isValid() && visible > 0) {
+        const QModelIndex first = m_proxy->index(0, 0);
+        m_table->setCurrentIndex(first);
+        m_table->selectRow(first.row());
+    }
 }
 
 void MainWindow::updateDeviceDetails()
