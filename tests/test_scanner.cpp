@@ -1,11 +1,33 @@
 #include "scanner.h"
+#include "icmp_probe.h"
 
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QFile>
+#include <QElapsedTimer>
 
 #include <atomic>
 #include <thread>
+
+#ifdef Q_OS_LINUX
+namespace {
+QString createExecutable(QTemporaryDir &directory, const QString &name, const QByteArray &script)
+{
+    const QString path = directory.filePath(name);
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly))
+        return {};
+    if (file.write(script) != script.size())
+        return {};
+    file.close();
+
+    const auto permissions = QFileDevice::ReadOwner | QFileDevice::WriteOwner
+        | QFileDevice::ExeOwner;
+    return file.setPermissions(permissions) ? path : QString();
+}
+}
+#endif
 
 class ScannerTests final : public QObject
 {
@@ -267,6 +289,96 @@ private slots:
         QCOMPARE(report.error, QString("controlled probe failure"));
         QVERIFY(!report.cancelled);
     }
+
+#ifdef Q_OS_LINUX
+    void icmpProbeReportsStartupFailure()
+    {
+        const auto result = IcmpProbe::run(
+            "/definitely/not/a/real/ping/executable",
+            "192.0.2.1", 1000, [] { return false; });
+
+        QCOMPARE(result.outcome, NetworkScanner::ProbeOutcome::Failed);
+        QVERIFY(!result.error.isEmpty());
+    }
+
+    void icmpProbeDistinguishesNoReplyFromExecutionError()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString noReplyExecutable = createExecutable(
+            directory, "no-reply", "#!/bin/sh\\nexit 1\\n");
+        const QString errorExecutable = createExecutable(
+            directory, "error", "#!/bin/sh\\nexit 2\\n");
+        QVERIFY(!noReplyExecutable.isEmpty());
+        QVERIFY(!errorExecutable.isEmpty());
+
+        const auto noReply = IcmpProbe::run(
+            noReplyExecutable, "192.0.2.1", 1000, [] { return false; });
+        QCOMPARE(noReply.outcome, NetworkScanner::ProbeOutcome::NoResponse);
+        QVERIFY(noReply.error.isEmpty());
+
+        const auto error = IcmpProbe::run(
+            errorExecutable, "192.0.2.1", 1000, [] { return false; });
+        QCOMPARE(error.outcome, NetworkScanner::ProbeOutcome::Failed);
+        QVERIFY(error.error.contains("çıkış koduyla"));
+    }
+
+    void icmpProbeTerminatesTimedOutProcess()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString executable = createExecutable(
+            directory, "slow-ping", "#!/bin/sh\\nexec sleep 5\\n");
+        QVERIFY(!executable.isEmpty());
+
+        QElapsedTimer elapsed;
+        elapsed.start();
+        const auto result = IcmpProbe::run(
+            executable, "192.0.2.1", 100, [] { return false; });
+
+        QCOMPARE(result.outcome, NetworkScanner::ProbeOutcome::Failed);
+        QVERIFY(result.error.contains("tamamlanmadı"));
+        QVERIFY(elapsed.elapsed() < 4000);
+    }
+
+    void icmpProbeCancelsRunningProcess()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString executable = createExecutable(
+            directory, "slow-ping", "#!/bin/sh\\nexec sleep 5\\n");
+        QVERIFY(!executable.isEmpty());
+
+        std::atomic_bool cancel{false};
+        NetworkScanner::ProbeResult result;
+        std::thread probeThread([&] {
+            result = IcmpProbe::run(
+                executable, "192.0.2.1", 1000,
+                [&cancel] { return cancel.load(std::memory_order_relaxed); });
+        });
+
+        QThread::msleep(200);
+        cancel.store(true, std::memory_order_relaxed);
+        probeThread.join();
+
+        QCOMPARE(result.outcome, NetworkScanner::ProbeOutcome::Cancelled);
+        QVERIFY(result.error.isEmpty());
+    }
+
+    void icmpProbeReportsAbnormalProcessExit()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString executable = createExecutable(
+            directory, "crash-ping", "#!/bin/sh\\nkill -SEGV $\\n");
+        QVERIFY(!executable.isEmpty());
+
+        const auto result = IcmpProbe::run(
+            executable, "192.0.2.1", 1000, [] { return false; });
+        QCOMPARE(result.outcome, NetworkScanner::ProbeOutcome::Failed);
+        QVERIFY(result.error.contains("beklenmedik biçimde"));
+    }
+#endif
 
     void scanCancelsDuringActiveInjectedProbe()
     {
