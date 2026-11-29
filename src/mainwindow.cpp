@@ -249,7 +249,7 @@ QWidget *placeholderPage(const QString &title, const QString &description)
 }
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent), m_watcher(new QFutureWatcher<QVector<ScanResult>>(this))
+    : QMainWindow(parent), m_watcher(new QFutureWatcher<ScanReport>(this))
 {
     setWindowTitle("LeoRadar");
     resize(1280, 820);
@@ -824,8 +824,8 @@ void MainWindow::stopScan()
 
 void MainWindow::handleScanFinished()
 {
-    const QVector<ScanResult> results = m_watcher->result();
-    for (const ScanResult &result : results) {
+    const ScanReport report = m_watcher->result();
+    for (const ScanResult &result : report.results) {
         if (m_model->findItems(result.ip, Qt::MatchExactly, 1).isEmpty())
             addResult(result);
     }
@@ -834,11 +834,18 @@ void MainWindow::handleScanFinished()
     updateDeviceCount();
     m_discoveredValue->setText(QString::number(count));
     m_onlineValue->setText(QString::number(count));
-    m_statusLabel->setText(m_cancelRequested
-        ? "Tarama kullanıcı tarafından durduruldu."
-        : count == 0
+
+    if (!report.error.isEmpty()) {
+        m_statusLabel->setText(count > 0
+            ? QString("Tarama kısmen tamamlandı · %1 cihaz bulundu. %2").arg(count).arg(report.error)
+            : QString("Tarama başarısız: %1").arg(report.error));
+    } else if (m_cancelRequested || report.cancelled) {
+        m_statusLabel->setText("Tarama kullanıcı tarafından durduruldu.");
+    } else {
+        m_statusLabel->setText(count == 0
             ? "Yanıt veren cihaz bulunamadı. Güvenlik duvarları ICMP yanıtlarını engelliyor olabilir."
             : QString("Tarama tamamlandı · %1 yanıt veren cihaz bulundu.").arg(count));
+    }
     m_progress->hide();
     setScanning(false);
 }
