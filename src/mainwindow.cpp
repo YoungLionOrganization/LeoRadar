@@ -789,7 +789,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_targetEdit->setMinimumHeight(42);
     m_targetEdit->setAccessibleName("Taranacak IPv4 CIDR aralığı");
     targetLabel->setBuddy(m_targetEdit);
-    auto *targetHint = new QLabel("CIDR biçimi kullanın. Desteklenen ağ maskeleri /20 ile /30 arasındadır.");
+    auto *targetHint = new QLabel("CIDR biçimi kullanın (/20–/30). Özel hedeflerde ağ rotasını işletim sistemi seçer.");
     targetHint->setObjectName("MetricHint");
     targetHint->setWordWrap(true);
     scannerForm->addWidget(targetLabel, 0, 0);
@@ -984,7 +984,7 @@ void MainWindow::detectNetwork()
             : "Etkin IPv4 adaptörü bulunamadı");
     }
     m_statusLabel->setText(hasNetwork
-        ? QString("%1 IPv4 ağ arayüzü bulundu. Hızlı tarama için hazır.").arg(m_interfaceCombo->count())
+        ? QString("%1 IPv4 ağ arayüzü bulundu. Tarama için hazır.").arg(m_interfaceCombo->count())
         : "Etkin IPv4 arayüzü bulunamadı. Wi-Fi veya Ethernet bağlantınızı kontrol edin.");
 }
 
