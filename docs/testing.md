@@ -31,7 +31,7 @@ ctest --test-dir build-quality --output-on-failure
 - Scan request prefix and timeout boundaries.
 - Rejection of invalid requests before any network probe, with a structured error report.
 - Cancellation before work is scheduled, explicitly marked in the scan report.
-- Runtime ping dependency failures and probe-process failures are separated from ordinary no-response results.
+- Missing `ping` detection is tested with an isolated empty executable search path. Probe startup/timeout failure paths are reported as execution errors; dedicated process-lifecycle tests are still pending.
 
 `app-starts` verifies that the executable can initialize its Qt application and respond to `--version` without opening a visible window.
 
@@ -47,7 +47,7 @@ The scanner runs synchronously and must only be called from a background thread.
 
 ## Still required before calling the scanner production-ready
 
-- Deterministic tests for process startup failure, timeout, cancellation during an active probe and abnormal process exit.
+- Deterministic process-lifecycle tests for startup failure, timeout, cancellation during an active probe and abnormal process exit.
 - Integration tests with a controlled local target rather than depending on public networks.
 - Tests for simultaneous result callbacks and duplicate result aggregation.
 - UI lifecycle tests for start, stop, close-window-during-scan and repeated scans.
