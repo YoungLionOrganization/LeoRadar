@@ -20,6 +20,13 @@ struct ScanRequest
     int timeoutMs{1000};
 };
 
+struct ScanReport
+{
+    QVector<ScanResult> results;
+    QString error;
+    bool cancelled{false};
+};
+
 class NetworkScanner
 {
 public:
@@ -36,7 +43,7 @@ public:
     static bool validateEnvironment(QString &error);
 
     // Synchronous operation: call from a background thread, never from the GUI thread.
-    static QVector<ScanResult> scan(const ScanRequest &request,
-                                    const CancelCheck &shouldCancel,
-                                    const ResultCallback &onResult = {});
+    static ScanReport scan(const ScanRequest &request,
+                           const CancelCheck &shouldCancel,
+                           const ResultCallback &onResult = {});
 };
