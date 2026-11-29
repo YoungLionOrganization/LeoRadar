@@ -1,5 +1,6 @@
 #include "scanner.h"
 #include "icmp_probe.h"
+#include "device.h"
 
 #include <QtTest>
 #include <QTemporaryDir>
@@ -8,6 +9,7 @@
 #include <QElapsedTimer>
 
 #include <atomic>
+#include <limits>
 #include <thread>
 
 #ifdef Q_OS_LINUX
@@ -229,6 +231,122 @@ private slots:
         QVERIFY(report.error.isEmpty());
         QVERIFY(report.cancelled);
         QVERIFY(!callbackInvoked);
+    }
+
+    void deviceRegistryMergesPartialObservations()
+    {
+        DeviceRegistry registry;
+        QString error;
+
+        DeviceObservation icmp;
+        icmp.address = QHostAddress("192.0.2.10");
+        icmp.method = DiscoveryMethod::Icmp;
+        icmp.hostname = "router.local";
+        icmp.vendor = "Example Networks";
+        icmp.latencyMs = 7.5;
+        icmp.reachable = true;
+        QVERIFY2(registry.merge(icmp, error), qPrintable(error));
+
+        DeviceObservation arp;
+        arp.address = icmp.address;
+        arp.method = DiscoveryMethod::Arp;
+        arp.macAddress = "AA-BB-CC-DD-EE-FF";
+        QVERIFY2(registry.merge(arp, error), qPrintable(error));
+
+        DeviceObservation dns;
+        dns.address = icmp.address;
+        dns.method = DiscoveryMethod::ReverseDns;
+        dns.hostname = "gateway.example";
+        QVERIFY2(registry.merge(dns, error), qPrintable(error));
+
+        const Device *device = registry.find(icmp.address);
+        QVERIFY(device);
+        QCOMPARE(registry.size(), qsizetype(1));
+        QCOMPARE(device->address.toString(), QString("192.0.2.10"));
+        QCOMPARE(device->hostname, QString("gateway.example"));
+        QCOMPARE(device->macAddress, QString("aa:bb:cc:dd:ee:ff"));
+        QCOMPARE(device->vendor, QString("Example Networks"));
+        QVERIFY(device->latencyMs.has_value());
+        QCOMPARE(*device->latencyMs, 7.5);
+        QCOMPARE(device->reachability, DeviceReachability::Reachable);
+        QCOMPARE(device->discoveryMethods.size(), 3);
+
+        QVERIFY2(registry.merge(arp, error), qPrintable(error));
+        QCOMPARE(registry.find(icmp.address)->discoveryMethods.size(), 3);
+    }
+
+    void deviceRegistryNeverDowngradesReachabilityOrErasesFields()
+    {
+        DeviceRegistry registry;
+        QString error;
+
+        DeviceObservation reachable;
+        reachable.address = QHostAddress("198.51.100.20");
+        reachable.method = DiscoveryMethod::Icmp;
+        reachable.hostname = "host.example";
+        reachable.macAddress = "01:23:45:67:89:ab";
+        reachable.reachable = true;
+        QVERIFY(registry.merge(reachable, error));
+
+        DeviceObservation partial;
+        partial.address = reachable.address;
+        partial.method = DiscoveryMethod::Arp;
+        QVERIFY(registry.merge(partial, error));
+
+        const Device *device = registry.find(reachable.address);
+        QVERIFY(device);
+        QCOMPARE(device->hostname, QString("host.example"));
+        QCOMPARE(device->macAddress, QString("01:23:45:67:89:ab"));
+        QCOMPARE(device->reachability, DeviceReachability::Reachable);
+        QCOMPARE(device->discoveryMethods.size(), 2);
+    }
+
+    void deviceRegistryRejectsInvalidObservationsAtomically()
+    {
+        DeviceRegistry registry;
+        QString error;
+
+        DeviceObservation invalidMac;
+        invalidMac.address = QHostAddress("192.0.2.1");
+        invalidMac.macAddress = "not-a-mac";
+        QVERIFY(!registry.merge(invalidMac, error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(registry.isEmpty());
+
+        DeviceObservation invalidAddress;
+        invalidAddress.address = QHostAddress(QHostAddress::AnyIPv4);
+        QVERIFY(!registry.merge(invalidAddress, error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(registry.isEmpty());
+
+        DeviceObservation invalidLatency;
+        invalidLatency.address = QHostAddress("192.0.2.2");
+        invalidLatency.latencyMs = std::numeric_limits<double>::quiet_NaN();
+        QVERIFY(!registry.merge(invalidLatency, error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(registry.isEmpty());
+    }
+
+    void deviceRegistrySnapshotUsesNumericIpv4Order()
+    {
+        DeviceRegistry registry;
+        QString error;
+
+        for (const QString &ip : {QString("192.0.2.10"), QString("192.0.2.2"),
+                                  QString("192.0.2.1")}) {
+            DeviceObservation observation;
+            observation.address = QHostAddress(ip);
+            QVERIFY2(registry.merge(observation, error), qPrintable(error));
+        }
+
+        const QVector<Device> devices = registry.snapshot();
+        QCOMPARE(devices.size(), 3);
+        QCOMPARE(devices.at(0).address.toString(), QString("192.0.2.1"));
+        QCOMPARE(devices.at(1).address.toString(), QString("192.0.2.2"));
+        QCOMPARE(devices.at(2).address.toString(), QString("192.0.2.10"));
+
+        registry.clear();
+        QVERIFY(registry.isEmpty());
     }
 
     void scanUsesInjectedProbeAndReturnsStableResults()
