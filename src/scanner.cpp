@@ -144,16 +144,23 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
     if (!validateRequest(request, validationError))
         return {};
 
+    const auto cancelled = [&shouldCancel] {
+        if (!shouldCancel)
+            return false;
+        try {
+            return shouldCancel();
+        } catch (...) {
+            return true;
+        }
+    };
+    if (cancelled())
+        return {};
+
     QString environmentError;
     if (!validateEnvironment(environmentError))
         return {};
 
     const QString pingExecutable = QStandardPaths::findExecutable("ping");
-    const auto cancelled = [&shouldCancel] {
-        return shouldCancel && shouldCancel();
-    };
-    if (cancelled())
-        return {};
 
     const quint32 network = request.network.toIPv4Address();
     const quint32 mask = maskForPrefix(request.prefixLength);
