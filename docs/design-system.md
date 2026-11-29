@@ -64,6 +64,7 @@ Navigation must be real. Unimplemented pages may show an explicit “In developm
 - Status filters reflect only states the scanner can currently prove (initially All and Online); do not expose Offline or Unknown until those states are actually collected.
 - Show separate empty states for a network with no discovered devices and a filter/search with no matching rows.
 - The device table and details panel are user-resizable; preserve a useful table width at the minimum supported window size.
+- Hide the details panel when there are no visible results, select the first visible device when appropriate, and provide a direct copy-IP action.
 - Sortable table columns in this order: Status, IP Address, Hostname, MAC Address, Vendor, Latency, Open Ports, Services.
 - Live rows update in place as discovery modules report new evidence.
 - Missing/unqueried values display an em dash and are distinguishable from negative results.
