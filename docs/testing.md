@@ -33,7 +33,8 @@ ctest --test-dir build-quality --output-on-failure
 - Cancellation before work is scheduled, explicitly marked in the scan report.
 - Injected probe tests exercise the parallel scan coordinator without network access or a system `ping` dependency.
 - Injected probe tests verify all host addresses in a subnet are scheduled, result callbacks are invoked, results are sorted deterministically, probe failures become report errors, and cancellation interrupts active probes.
-- Missing `ping` detection is tested with an isolated empty executable search path. Real `QProcess` startup/timeout/abnormal-exit lifecycle tests are still pending.
+- Linux fake-executable tests cover `QProcess` startup failure, no-response versus execution-error exit codes, process timeout/termination, active cancellation and abnormal process exit.
+- Missing `ping` detection is tested with an isolated empty executable search path. Native ping behavior on Windows and macOS still requires manual platform validation.
 
 `app-starts` verifies that the executable can initialize its Qt application and respond to `--version` without opening a visible window.
 
@@ -49,7 +50,7 @@ The scanner runs synchronously and must only be called from a background thread.
 
 ## Still required before calling the scanner production-ready
 
-- Deterministic process-lifecycle tests for startup failure, timeout, cancellation during an active probe and abnormal process exit.
+- Native ping behavior and process lifecycle must be manually validated on Windows and macOS in addition to the Linux fake-process tests.
 - Integration tests with a controlled local target rather than depending on public networks.
 - Tests for simultaneous result callbacks and duplicate result aggregation.
 - UI lifecycle tests for start, stop, close-window-during-scan and repeated scans.
