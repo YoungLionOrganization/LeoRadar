@@ -306,9 +306,9 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const QString noReplyExecutable = createExecutable(
-            directory, "no-reply", "#!/bin/sh\\nexit 1\\n");
+            directory, "no-reply", "#!/bin/sh\nexit 1\n");
         const QString errorExecutable = createExecutable(
-            directory, "error", "#!/bin/sh\\nexit 2\\n");
+            directory, "error", "#!/bin/sh\nexit 2\n");
         QVERIFY(!noReplyExecutable.isEmpty());
         QVERIFY(!errorExecutable.isEmpty());
 
@@ -328,7 +328,7 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const QString executable = createExecutable(
-            directory, "slow-ping", "#!/bin/sh\\nexec sleep 5\\n");
+            directory, "slow-ping", "#!/bin/sh\nexec sleep 5\n");
         QVERIFY(!executable.isEmpty());
 
         QElapsedTimer elapsed;
@@ -346,7 +346,7 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const QString executable = createExecutable(
-            directory, "slow-ping", "#!/bin/sh\\nexec sleep 5\\n");
+            directory, "slow-ping", "#!/bin/sh\nexec sleep 5\n");
         QVERIFY(!executable.isEmpty());
 
         std::atomic_bool cancel{false};
@@ -370,7 +370,7 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const QString executable = createExecutable(
-            directory, "crash-ping", "#!/bin/sh\\nkill -SEGV $\\n");
+            directory, "crash-ping", "#!/bin/sh\nkill -SEGV $\n");
         QVERIFY(!executable.isEmpty());
 
         const auto result = IcmpProbe::run(
