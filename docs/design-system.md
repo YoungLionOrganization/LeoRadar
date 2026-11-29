@@ -9,7 +9,9 @@ LeoRadar is a focused desktop network-discovery tool: technical enough for admin
 ## Visual language
 
 - Dark navy foundation with electric-blue/cyan action accents.
-- Quiet surfaces, restrained borders, clear hierarchy; no excessive glow, gradients, neon or decorative clutter.
+- Quiet layered surfaces, restrained borders, clear hierarchy; no excessive glow, gradients, neon or decorative clutter.
+- Use consistent navigation icons, compact scan controls, restrained metric accents, and a clear scan-context card on Overview.
+- Give inputs, tables, scrollbars, tooltips and disabled/focus/hover states the same visual treatment.
 - Native Qt 6 Widgets behavior, keyboard focus, accessible labels and platform-aware sizing.
 - Status is never communicated by color alone: pair colors with text/icons.
 - Use consistent 8 px spacing rhythm, 8–12 px corner radii and thin low-contrast separators.
@@ -104,7 +106,9 @@ Navigation must be real. Unimplemented pages may show an explicit “In developm
 - No placeholder/demo network values in production.
 - Distinguish “not queried”, “not found”, “filtered” and “unreachable”.
 - Use text labels with status colors and maintain WCAG AA contrast targets where practical.
-- Respect OS font scaling and keyboard navigation.
+- Respect OS font scaling and keyboard navigation (F5 refreshes adapters, Ctrl+F focuses device search, Ctrl+Enter starts Quick Scan).
+- Use native Qt standard icons where possible instead of glyphs that may render inconsistently across fonts.
+- Before the first scan, metric values are unavailable (—), not misleading zeroes; after a scan, show measured values only.
 - UI updates happen only on the GUI thread; discovery work never blocks it.
 
 ## Implementation gates
