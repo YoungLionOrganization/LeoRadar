@@ -170,8 +170,10 @@ private slots:
         request.network = QHostAddress("192.0.2.0");
         request.prefixLength = 31;
 
-        const auto results = NetworkScanner::scan(request, [] { return false; });
-        QVERIFY(results.isEmpty());
+        const ScanReport report = NetworkScanner::scan(request, [] { return false; });
+        QVERIFY(report.results.isEmpty());
+        QVERIFY(!report.error.isEmpty());
+        QVERIFY(!report.cancelled);
     }
 
     void scanHonorsCancellationBeforeScheduling()
@@ -181,12 +183,14 @@ private slots:
         request.prefixLength = 30;
 
         bool callbackInvoked = false;
-        const auto results = NetworkScanner::scan(
+        const ScanReport report = NetworkScanner::scan(
             request,
             [] { return true; },
             [&callbackInvoked](const ScanResult &) { callbackInvoked = true; });
 
-        QVERIFY(results.isEmpty());
+        QVERIFY(report.results.isEmpty());
+        QVERIFY(report.error.isEmpty());
+        QVERIFY(report.cancelled);
         QVERIFY(!callbackInvoked);
     }
 };
