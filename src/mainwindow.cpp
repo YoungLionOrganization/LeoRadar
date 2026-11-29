@@ -31,6 +31,55 @@
 #include <QWidget>
 #include <QtConcurrent/QtConcurrentRun>
 
+class DeviceFilterProxyModel final : public QSortFilterProxyModel
+{
+public:
+    explicit DeviceFilterProxyModel(QObject *parent = nullptr)
+        : QSortFilterProxyModel(parent)
+    {
+        setDynamicSortFilter(true);
+    }
+
+    void setSearchText(const QString &text)
+    {
+        if (m_searchText == text)
+            return;
+        m_searchText = text.trimmed();
+        invalidateFilter();
+    }
+
+    void setStatusFilter(const QString &status)
+    {
+        if (m_statusFilter == status)
+            return;
+        m_statusFilter = status;
+        invalidateFilter();
+    }
+
+protected:
+    bool filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const override
+    {
+        if (!m_statusFilter.isEmpty()
+            && sourceModel()->index(sourceRow, 0, sourceParent).data().toString() != m_statusFilter)
+            return false;
+
+        if (m_searchText.isEmpty())
+            return true;
+
+        for (int column = 0; column < sourceModel()->columnCount(sourceParent); ++column) {
+            const QString value = sourceModel()->index(sourceRow, column, sourceParent)
+                                      .data().toString();
+            if (value.contains(m_searchText, Qt::CaseInsensitive))
+                return true;
+        }
+        return false;
+    }
+
+private:
+    QString m_searchText;
+    QString m_statusFilter;
+};
+
 namespace {
 QString appStyle()
 {
@@ -133,55 +182,6 @@ QString appStyle()
     )";
 }
 
-
-class DeviceFilterProxyModel final : public QSortFilterProxyModel
-{
-public:
-    explicit DeviceFilterProxyModel(QObject *parent = nullptr)
-        : QSortFilterProxyModel(parent)
-    {
-        setDynamicSortFilter(true);
-    }
-
-    void setSearchText(const QString &text)
-    {
-        if (m_searchText == text)
-            return;
-        m_searchText = text.trimmed();
-        invalidateFilter();
-    }
-
-    void setStatusFilter(const QString &status)
-    {
-        if (m_statusFilter == status)
-            return;
-        m_statusFilter = status;
-        invalidateFilter();
-    }
-
-protected:
-    bool filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const override
-    {
-        if (!m_statusFilter.isEmpty()
-            && sourceModel()->index(sourceRow, 0, sourceParent).data().toString() != m_statusFilter)
-            return false;
-
-        if (m_searchText.isEmpty())
-            return true;
-
-        for (int column = 0; column < sourceModel()->columnCount(sourceParent); ++column) {
-            const QString value = sourceModel()->index(sourceRow, column, sourceParent)
-                                      .data().toString();
-            if (value.contains(m_searchText, Qt::CaseInsensitive))
-                return true;
-        }
-        return false;
-    }
-
-private:
-    QString m_searchText;
-    QString m_statusFilter;
-};
 
 QFrame *metricCard(const QString &title, const QString &hint, QLabel **valueLabel)
 {
