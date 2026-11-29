@@ -1,20 +1,28 @@
 #include "scanner.h"
 
-#include <QProcess>
-#include <QThreadPool>
+#include <QElapsedTimer>
 #include <QMutex>
 #include <QMutexLocker>
-#include <QWaitCondition>
+#include <QProcess>
+#include <QThread>
+#include <QThreadPool>
 #include <QRunnable>
 
 namespace {
+constexpr int kMaximumConcurrentPings = 32;
+constexpr int kProcessStartupTimeoutMs = 1000;
+constexpr int kProcessShutdownGraceMs = 1500;
+constexpr int kCancellationPollIntervalMs = 50;
+
 quint32 maskForPrefix(int prefix)
 {
-    if (prefix == 0) return 0;
+    if (prefix <= 0 || prefix > 32)
+        return 0;
+
     return 0xFFFFFFFFu << (32 - prefix);
 }
 
-bool pingHost(const QString &ip, int timeoutMs)
+bool pingHost(const QString &ip, int timeoutMs, const NetworkScanner::CancelCheck &shouldCancel)
 {
     QProcess process;
 #ifdef Q_OS_WIN
@@ -22,44 +30,84 @@ bool pingHost(const QString &ip, int timeoutMs)
 #elif defined(Q_OS_MACOS)
     process.start("ping", {"-c", "1", "-W", QString::number(timeoutMs), ip});
 #else
+    // iputils expresses -W in seconds; round up to avoid cutting the requested wait short.
     process.start("ping", {"-c", "1", "-W",
                            QString::number(qMax(1, (timeoutMs + 999) / 1000)), ip});
 #endif
-    if (!process.waitForStarted(1000)) return false;
-    if (!process.waitForFinished(timeoutMs + 1500)) {
-        process.kill();
-        process.waitForFinished();
+
+    if (!process.waitForStarted(kProcessStartupTimeoutMs))
         return false;
+
+    QElapsedTimer elapsed;
+    elapsed.start();
+    const int processTimeoutMs = timeoutMs + kProcessShutdownGraceMs;
+
+    while (process.state() != QProcess::NotRunning) {
+        if ((shouldCancel && shouldCancel()) || elapsed.elapsed() >= processTimeoutMs) {
+            process.kill();
+            process.waitForFinished();
+            return false;
+        }
+
+        const int remainingMs = processTimeoutMs - static_cast<int>(elapsed.elapsed());
+        process.waitForFinished(qMin(remainingMs, kCancellationPollIntervalMs));
     }
+
     return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
 }
 }
 
+bool NetworkScanner::validateRequest(const ScanRequest &request, QString &error)
+{
+    error.clear();
+
+    if (request.network.protocol() != QAbstractSocket::IPv4Protocol
+        || request.network.isNull()) {
+        error = "Geçerli bir IPv4 hedef ağı belirtilmelidir.";
+        return false;
+    }
+
+    if (request.prefixLength < 20 || request.prefixLength > 30) {
+        error = "Desteklenen ağ maskesi /20 ile /30 arasındadır.";
+        return false;
+    }
+
+    if (request.timeoutMs < MinimumTimeoutMs || request.timeoutMs > MaximumTimeoutMs) {
+        error = QString("Zaman aşımı %1–%2 ms arasında olmalıdır.")
+                    .arg(MinimumTimeoutMs)
+                    .arg(MaximumTimeoutMs);
+        return false;
+    }
+
+    return true;
+}
+
 bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QString &error)
 {
+    error.clear();
     const QStringList parts = cidr.trimmed().split('/');
-    if (parts.size() != 2 || parts.at(0).isEmpty() || parts.at(1).isEmpty()) {
+    if (parts.size() != 2 || parts.at(0).trimmed().isEmpty()
+        || parts.at(1).trimmed().isEmpty()) {
         error = "CIDR biçimi geçersiz. Örnek: 192.168.1.0/24";
         return false;
     }
 
     QHostAddress address;
     bool prefixOk = false;
-    const int prefix = parts.at(1).toInt(&prefixOk);
-    if (!address.setAddress(parts.at(0)) || address.protocol() != QAbstractSocket::IPv4Protocol
+    const int prefix = parts.at(1).trimmed().toInt(&prefixOk);
+    if (!address.setAddress(parts.at(0).trimmed())
+        || address.protocol() != QAbstractSocket::IPv4Protocol
+        || address.isLoopback() || address.isMulticast()
+        || address == QHostAddress::Broadcast
         || !prefixOk || prefix < 20 || prefix > 30) {
-        error = "IPv4 CIDR kullanın; desteklenen ağ maskesi /20 ile /30 arasındadır.";
+        error = "Tek noktaya yayın yapan bir IPv4 CIDR kullanın; desteklenen maske /20 ile /30 arasındadır.";
         return false;
     }
 
     const quint32 mask = maskForPrefix(prefix);
     const quint32 network = address.toIPv4Address() & mask;
-    const quint64 hostCount = (quint64(1) << (32 - prefix)) - 2;
-    if (hostCount > 4094) {
-        error = "Tek taramada en fazla 4094 adres desteklenir.";
-        return false;
-    }
 
+    // Commit parsed values only after every validation succeeds.
     request.network = QHostAddress(network);
     request.prefixLength = prefix;
     return true;
@@ -69,9 +117,15 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
                                          const CancelCheck &shouldCancel,
                                          const ResultCallback &onResult)
 {
+    QString validationError;
+    if (!validateRequest(request, validationError))
+        return {};
+
     const auto cancelled = [&shouldCancel] {
         return shouldCancel && shouldCancel();
     };
+    if (cancelled())
+        return {};
 
     const quint32 network = request.network.toIPv4Address();
     const quint32 mask = maskForPrefix(request.prefixLength);
@@ -79,43 +133,43 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
     const quint32 last = (network | ~mask) - 1;
 
     QVector<ScanResult> found;
-    QMutex mutex;
-    QWaitCondition done;
+    QMutex resultsMutex;
     QThreadPool pool;
-    pool.setMaxThreadCount(32);
-    int remaining = 0;
+    pool.setMaxThreadCount(qBound(1, QThread::idealThreadCount(), kMaximumConcurrentPings));
 
     for (quint32 value = first; value <= last && !cancelled(); ++value) {
         const QString ip = QHostAddress(value).toString();
-        {
-            QMutexLocker lock(&mutex);
-            ++remaining;
-        }
 
         pool.start(QRunnable::create([&, ip] {
-            if (!cancelled() && pingHost(ip, request.timeoutMs)) {
+            try {
+                if (cancelled() || !pingHost(ip, request.timeoutMs, cancelled))
+                    return;
+
+                if (cancelled())
+                    return;
+
                 const ScanResult result{ip, {}, "Çevrimiçi"};
                 {
-                    QMutexLocker lock(&mutex);
+                    QMutexLocker lock(&resultsMutex);
                     found.append(result);
                 }
 
-                // Publish immediately; reverse DNS is handled asynchronously by the UI.
-                // The callback runs on a worker thread and must not touch widgets directly.
-                if (onResult) onResult(result);
+                // The callback executes on a worker thread. UI callers must queue UI updates.
+                // Never allow an external callback exception to escape a pool worker.
+                if (onResult) {
+                    try {
+                        onResult(result);
+                    } catch (...) {
+                        // A callback failure must not terminate the scan worker pool.
+                    }
+                }
+            } catch (...) {
+                // A single target failure must not prevent remaining targets from completing.
             }
-
-            QMutexLocker lock(&mutex);
-            --remaining;
-            done.wakeAll();
         }));
     }
 
-    {
-        QMutexLocker lock(&mutex);
-        while (remaining > 0)
-            done.wait(&mutex, 100);
-    }
+    // waitForDone() also drains queued tasks that observe cancellation and exit without probing.
     pool.waitForDone();
     return found;
 }
