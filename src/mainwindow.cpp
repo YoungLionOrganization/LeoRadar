@@ -9,6 +9,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QList>
 #include <QMessageBox>
 #include <QMetaObject>
 #include <QNetworkAddressEntry>
