@@ -1,6 +1,7 @@
 #pragma once
 
 #include "scanner.h"
+#include "device.h"
 
 #include <QMainWindow>
 #include <QFutureWatcher>
@@ -35,7 +36,8 @@ private slots:
 
 private:
     void setScanning(bool scanning);
-    void addResult(const ScanResult &result);
+    void addResult(const ScanResult &result,
+                   DiscoveryMethod method = DiscoveryMethod::Icmp);
     void navigateTo(int page);
     void updateDeviceDetails();
     void updateDeviceCount();
@@ -70,6 +72,7 @@ private:
     QStackedWidget *m_pages{};
     QListWidget *m_navigation{};
     QFutureWatcher<ScanReport> *m_watcher{};
+    DeviceRegistry m_deviceRegistry;
     std::atomic_bool m_cancelRequested{false};
     quint64 m_scanGeneration{0};
 };
