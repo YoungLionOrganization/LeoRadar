@@ -147,13 +147,13 @@ QString appStyle()
             background: #173B5B; color: #FFFFFF; border: 1px solid #24577D;
         }
         QListWidget#Navigation:focus { outline: none; }
-        QComboBox, QLineEdit {
+        QComboBox, QLineEdit, QSpinBox {
             background: #0F1925; border: 1px solid #34495D; border-radius: 8px;
             padding: 9px 11px; color: #E6EDF5; min-height: 20px;
             selection-background-color: #176FA8;
         }
-        QComboBox:hover, QLineEdit:hover { border-color: #45627B; }
-        QComboBox:focus, QLineEdit:focus { border: 1px solid #2796DC; }
+        QComboBox:hover, QLineEdit:hover, QSpinBox:hover { border-color: #45627B; }
+        QComboBox:focus, QLineEdit:focus, QSpinBox:focus { border: 1px solid #2796DC; }
         QLineEdit::placeholder { color: #71869A; }
         QComboBox::drop-down { border: none; width: 28px; }
         QComboBox QAbstractItemView {
@@ -363,7 +363,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_refreshButton->setToolTip("Ağ arayüzlerini yeniden tara");
     m_refreshButton->setAccessibleName("Ağ arayüzlerini yenile");
     m_refreshButton->setToolTip("Ağ arayüzlerini yenile (F5)");
-    m_scanButton = new QPushButton("Yerel ağı tara");
+    m_scanButton = new QPushButton("Taramayı başlat");
     m_scanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
     m_scanButton->setIconSize(QSize(15, 15));
     m_scanButton->setToolTip("Tarayıcı bölümünde belirlediğiniz IPv4 hedefini tara (Ctrl+Enter)");
@@ -438,7 +438,7 @@ MainWindow::MainWindow(QWidget *parent)
     contextLayout->setSpacing(8);
     auto *contextHeading = new QLabel("TARAMA BAĞLAMI");
     contextHeading->setObjectName("Section");
-    auto *targetCaption = new QLabel("ETKİN ADAPTÖR");
+    auto *targetCaption = new QLabel("TARAMA HEDEFİ");
     targetCaption->setObjectName("MetricHint");
     m_targetSummary = new QLabel("Etkin IPv4 adaptörü bekleniyor");
     m_targetSummary->setObjectName("ContextValue");
@@ -450,7 +450,7 @@ MainWindow::MainWindow(QWidget *parent)
     auto *contextDivider = new QFrame;
     contextDivider->setObjectName("SidebarDivider");
     contextDivider->setFixedHeight(1);
-    auto *contextHint = new QLabel("Hedef ağ, seçilen adaptöre göre otomatik belirlenir.");
+    auto *contextHint = new QLabel("Hedefi Tarayıcı bölümünden düzenleyebilir veya adaptör ağına döndürebilirsiniz.");
     contextHint->setObjectName("MetricHint");
     contextHint->setWordWrap(true);
     contextLayout->addWidget(contextHeading);
@@ -1170,8 +1170,10 @@ void MainWindow::updateDeviceDetails()
 
 void MainWindow::setScanning(bool scanning)
 {
-    m_scanButton->setEnabled(!scanning);
-    m_scanButton->setText(scanning ? "Tarama sürüyor…" : "Yerel ağı tara");
+    const bool hasTarget = m_targetEdit && !m_targetEdit->text().trimmed().isEmpty();
+    const bool hasAdapter = m_interfaceCombo && m_interfaceCombo->count() > 0;
+    m_scanButton->setEnabled(!scanning && (hasTarget || hasAdapter));
+    m_scanButton->setText(scanning ? "Tarama sürüyor…" : "Taramayı başlat");
     m_stopButton->setEnabled(scanning);
     m_interfaceCombo->setEnabled(!scanning);
     m_refreshButton->setEnabled(!scanning);
