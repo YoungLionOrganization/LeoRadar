@@ -4,6 +4,7 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <QProcess>
+#include <QStandardPaths>
 #include <QThread>
 #include <QThreadPool>
 #include <QRunnable>
@@ -22,16 +23,17 @@ quint32 maskForPrefix(int prefix)
     return 0xFFFFFFFFu << (32 - prefix);
 }
 
-bool pingHost(const QString &ip, int timeoutMs, const NetworkScanner::CancelCheck &shouldCancel)
+bool pingHost(const QString &executable, const QString &ip, int timeoutMs,
+              const NetworkScanner::CancelCheck &shouldCancel)
 {
     QProcess process;
 #ifdef Q_OS_WIN
-    process.start("ping", {"-n", "1", "-w", QString::number(timeoutMs), ip});
+    process.start(executable, {"-n", "1", "-w", QString::number(timeoutMs), ip});
 #elif defined(Q_OS_MACOS)
-    process.start("ping", {"-c", "1", "-W", QString::number(timeoutMs), ip});
+    process.start(executable, {"-c", "1", "-W", QString::number(timeoutMs), ip});
 #else
     // iputils expresses -W in seconds; round up to avoid cutting the requested wait short.
-    process.start("ping", {"-c", "1", "-W",
+    process.start(executable, {"-c", "1", "-W",
                            QString::number(qMax(1, (timeoutMs + 999) / 1000)), ip});
 #endif
 
@@ -50,7 +52,7 @@ bool pingHost(const QString &ip, int timeoutMs, const NetworkScanner::CancelChec
         }
 
         const int remainingMs = processTimeoutMs - static_cast<int>(elapsed.elapsed());
-        process.waitForFinished(qMin(remainingMs, kCancellationPollIntervalMs));
+        process.waitForFinished(qMax(1, qMin(remainingMs, kCancellationPollIntervalMs)));
     }
 
     return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
@@ -62,7 +64,9 @@ bool NetworkScanner::validateRequest(const ScanRequest &request, QString &error)
     error.clear();
 
     if (request.network.protocol() != QAbstractSocket::IPv4Protocol
-        || request.network.isNull()) {
+        || request.network.isNull() || request.network.isLoopback()
+        || request.network.isMulticast() || request.network == QHostAddress::AnyIPv4
+        || request.network == QHostAddress::Broadcast) {
         error = "Geçerli bir IPv4 hedef ağı belirtilmelidir.";
         return false;
     }
@@ -79,6 +83,16 @@ bool NetworkScanner::validateRequest(const ScanRequest &request, QString &error)
         return false;
     }
 
+    return true;
+}
+
+bool NetworkScanner::validateEnvironment(QString &error)
+{
+    error.clear();
+    if (QStandardPaths::findExecutable("ping").isEmpty()) {
+        error = "ping komutu bulunamadı. Linux üzerinde iputils-ping paketini kurun.";
+        return false;
+    }
     return true;
 }
 
@@ -121,6 +135,11 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
     if (!validateRequest(request, validationError))
         return {};
 
+    QString environmentError;
+    if (!validateEnvironment(environmentError))
+        return {};
+
+    const QString pingExecutable = QStandardPaths::findExecutable("ping");
     const auto cancelled = [&shouldCancel] {
         return shouldCancel && shouldCancel();
     };
@@ -142,7 +161,7 @@ QVector<ScanResult> NetworkScanner::scan(const ScanRequest &request,
 
         pool.start(QRunnable::create([&, ip] {
             try {
-                if (cancelled() || !pingHost(ip, request.timeoutMs, cancelled))
+                if (cancelled() || !pingHost(pingExecutable, ip, request.timeoutMs, cancelled))
                     return;
 
                 if (cancelled())
