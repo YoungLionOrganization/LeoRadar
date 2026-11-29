@@ -50,6 +50,7 @@ private:
     QLabel *m_onlineValue{};
     QLabel *m_unknownValue{};
     QLabel *m_portsValue{};
+    QLabel *m_targetSummary{};
     QLabel *m_detailIp{};
     QLabel *m_detailHostname{};
     QLabel *m_detailStatus{};
