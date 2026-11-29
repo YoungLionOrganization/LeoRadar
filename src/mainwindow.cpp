@@ -593,7 +593,7 @@ void MainWindow::detectNetwork()
             : "Etkin IPv4 adaptörü bulunamadı");
     }
     m_statusLabel->setText(hasNetwork
-        ? QString("%1 IPv4 ağ arayüzü bulundu. Quick Scan için hazır.").arg(m_interfaceCombo->count())
+        ? QString("%1 IPv4 ağ arayüzü bulundu. Hızlı tarama için hazır.").arg(m_interfaceCombo->count())
         : "Aktif IPv4 arayüzü bulunamadı. Wi-Fi veya Ethernet bağlantınızı kontrol edin.");
 }
 
