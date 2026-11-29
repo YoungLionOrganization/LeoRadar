@@ -29,8 +29,9 @@ ctest --test-dir build-quality --output-on-failure
 - Unspecified, loopback, multicast and broadcast target rejection.
 - Preservation of the previous request when parsing fails.
 - Scan request prefix and timeout boundaries.
-- Rejection of invalid requests before any network probe.
-- Cancellation before work is scheduled.
+- Rejection of invalid requests before any network probe, with a structured error report.
+- Cancellation before work is scheduled, explicitly marked in the scan report.
+- Runtime ping dependency failures and probe-process failures are separated from ordinary no-response results.
 
 `app-starts` verifies that the executable can initialize its Qt application and respond to `--version` without opening a visible window.
 
@@ -39,6 +40,8 @@ ctest --test-dir build-quality --output-on-failure
 - Qt 6.4 or newer (Widgets, Network, Concurrent; Test for tests).
 - C++20 compiler and CMake 3.21 or newer.
 - The system `ping` utility; Linux uses iputils.
+
+The scanner returns a structured report containing discovered hosts, an error (when execution fails) and an explicit cancellation state. A no-response result is not conflated with an invalid request or missing runtime dependency.
 
 The scanner runs synchronously and must only be called from a background thread. Its cancellation predicate and result callback may be invoked concurrently. Callbacks must be thread-safe; UI updates must be queued to the GUI thread.
 
