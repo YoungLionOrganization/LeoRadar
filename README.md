@@ -14,6 +14,7 @@
 - Stop active ping subprocesses promptly when a scan is cancelled.
 - Validate CIDR targets, address classes, prefix lengths and timeout bounds before probing.
 - Detect a missing `ping` runtime dependency before starting a scan.
+- Return structured scan reports that distinguish cancellation and execution errors from hosts that simply do not respond.
 - Cancel an active scan.
 - Modern dark Qt Widgets dashboard with a persistent sidebar, adapter selector, overview metrics, searchable device table and contextual device details.
 - Overview, Devices and Scanner navigation; Network Map, History and Settings are clearly marked as in development until their data/features are implemented.
