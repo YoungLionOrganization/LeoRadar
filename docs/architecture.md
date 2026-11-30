@@ -5,7 +5,7 @@
 The source tree is organized by responsibility:
 
 - `src/app/`: application entry point and process setup.
-- `src/ui/`: Qt Widgets presentation, navigation, centralized theme tokens, numeric device filtering/sorting and user interaction.
+- `src/ui/`: Qt Widgets presentation, navigation, centralized theme tokens, numeric device filtering/sorting, and the tabbed device details widget.
 - `src/core/`: scan request/report types, bounded scan coordination, and the shared device model/registry.
 - `src/discovery/`: discovery-method adapters. The ICMP adapter currently runs the platform ping executable through QProcess.
 - `src/platform/`: operating-system-specific integrations. Interface discovery enumerates supported active IPv4 adapters; the neighbor-table reader obtains existing IPv4 link-layer mappings without sending raw ARP frames.

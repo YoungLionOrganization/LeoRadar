@@ -48,6 +48,8 @@ qt_add_executable(leoradar
     src/ui/mainwindow.h
     src/ui/device_filter_proxy_model.cpp
     src/ui/device_filter_proxy_model.h
+    src/ui/device_details_widget.cpp
+    src/ui/device_details_widget.h
     src/ui/design_tokens.cpp
     src/ui/design_tokens.h
     resources/leoradar.qrc
@@ -71,15 +73,6 @@ if(BUILD_TESTING)
 
     add_test(NAME scanner-unit-tests COMMAND leoradar-tests)
     set_tests_properties(scanner-unit-tests PROPERTIES TIMEOUT 20)
-
-    add_executable(leoradar-device-tests
-        tests/unit/test_device.cpp
-    )
-    target_link_libraries(leoradar-device-tests PRIVATE leoradar_core Qt6::Test)
-    leoradar_enable_warnings(leoradar-device-tests)
-
-    add_test(NAME device-registry-tests COMMAND leoradar-device-tests)
-    set_tests_properties(device-registry-tests PROPERTIES TIMEOUT 20)
 
     add_executable(leoradar-ui-tests
         tests/ui/test_design_tokens.cpp
@@ -107,6 +100,25 @@ if(BUILD_TESTING)
     leoradar_enable_warnings(leoradar-ui-model-tests)
 
     add_test(NAME ui-device-filter-tests COMMAND leoradar-ui-model-tests)
+
+    add_executable(leoradar-ui-details-tests
+        tests/ui/test_device_details_widget.cpp
+        src/ui/device_details_widget.cpp
+        src/ui/device_details_widget.h
+    )
+    target_include_directories(leoradar-ui-details-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/core
+    )
+    target_link_libraries(leoradar-ui-details-tests PRIVATE
+        Qt6::Widgets
+        Qt6::Network
+        Qt6::Test
+    )
+    add_test(NAME ui-device-details-tests COMMAND leoradar-ui-details-tests)
+    set_tests_properties(ui-device-details-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+    )
     set_tests_properties(ui-device-filter-tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 20

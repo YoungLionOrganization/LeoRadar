@@ -486,7 +486,7 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 - [x] Ana pencere ve koyu tasarım sistemi (gömülü QSS, merkezi renk/piksel/font token'ları ve UI token testi).
 - [x] Sol gezinme ve Overview dashboard (gerçek sayfa navigasyonu, veri tabanlı KPI alanları ve açık geliştirme durumları).
 - [x] Devices tablosu: sıralama, filtreleme, arama (sayısal IPv4 sıralaması, tüm sütunlarda büyük/küçük harf duyarsız arama, Online/Unknown filtreleri ve UI testleri).
-- [ ] Device details paneli (temel özet paneli var; Connectivity/Ports/Services/History bölümleri ve tüm boş durumları tamamlanmalı).
+- [x] Device details paneli (Özet/Bağlantı/Portlar/Servisler/Geçmiş sekmeleri, yalnızca gözlemlenen veriler ve açık 'henüz taranmadı' durumları; UI regresyon testleri).
 - [x] Scanner sayfası ve ilk kullanım akışı (adaptör seçimi, otomatik CIDR, timeout, tek tıkla Quick Scan ve Stop).
 - [ ] Quick Scan / Full Scan / Port Scan / Custom profil modeli ve arayüzü (Quick Scan eylemi mevcut; formal profil sistemi henüz yok).
 - [x] Loading, empty, error, partial-result ve completion durumları (gerçek ilerleme, iptal, hata, kısmi sonuç, tamamlandı ve sonuç bulunamadı akışları).

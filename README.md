@@ -74,6 +74,8 @@ src/
   app/main.cpp
   ui/mainwindow.h
   ui/mainwindow.cpp
+  ui/device_details_widget.h
+  ui/device_details_widget.cpp
   core/
     scanner.h
     scanner.cpp

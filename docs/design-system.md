@@ -139,3 +139,4 @@ A page is complete only when:
 - `DesignTokens::styleSheet()` loads the embedded resource and resolves the centralized `@COLOR_XX@`, `@PX_XX@` and `@FONT_FAMILY@` placeholders from `src/ui/design_tokens.cpp`.
 - Global theme values belong in the token map and stylesheet together. Avoid introducing raw palette, font-family or scale values in page-specific widgets.
 - `ui-design-token-tests` verifies that the resource loads and all known token families are resolved. The UI model test target separately covers numeric IPv4 sorting, status filtering and case-insensitive search.
+- The device details panel uses five explicit tabs: Overview, Connectivity, Ports, Services and History. Unimplemented discovery areas display a truthful not-yet-scanned state instead of fabricated values.

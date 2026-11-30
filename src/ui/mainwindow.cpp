@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "device_filter_proxy_model.h"
+#include "device_details_widget.h"
 #include "design_tokens.h"
 #include "neighbor_table.h"
 #include "network_interface_discovery.h"
@@ -474,43 +475,23 @@ MainWindow::MainWindow(QWidget *parent)
 
     auto *details = new QFrame;
     details->setObjectName("Panel");
-    details->setMinimumWidth(220);
-    details->setMaximumWidth(270);
+    details->setMinimumWidth(280);
+    details->setMaximumWidth(360);
     auto *detailsLayout = new QVBoxLayout(details);
     detailsLayout->setContentsMargins(18, 18, 18, 18);
     detailsLayout->setSpacing(8);
     auto *detailsTitle = new QLabel("CİHAZ AYRINTILARI");
     detailsTitle->setObjectName("Section");
     detailsLayout->addWidget(detailsTitle);
-    auto addDetail = [detailsLayout](const QString &name, QLabel **value) {
-        auto *label = new QLabel(name);
-        label->setObjectName("MetricHint");
-        *value = new QLabel("—");
-        (*value)->setWordWrap(true);
-        (*value)->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        detailsLayout->addWidget(label);
-        detailsLayout->addWidget(*value);
-        auto *separator = new QFrame;
-        separator->setObjectName("SidebarDivider");
-        separator->setFixedHeight(1);
-        detailsLayout->addSpacing(3);
-        detailsLayout->addWidget(separator);
-        detailsLayout->addSpacing(3);
-    };
-    addDetail("IP ADRESİ", &m_detailIp);
-    m_copyIpButton = new QPushButton("IP adresini kopyala");
-    m_copyIpButton->setEnabled(false);
-    m_copyIpButton->setToolTip("Seçili cihazın IP adresini panoya kopyala");
-    detailsLayout->addWidget(m_copyIpButton);
-    connect(m_copyIpButton, &QPushButton::clicked, this, [this] {
-        QApplication::clipboard()->setText(m_detailIp->text());
+    m_deviceDetailsWidget = new DeviceDetailsWidget;
+    detailsLayout->addWidget(m_deviceDetailsWidget, 1);
+    connect(m_deviceDetailsWidget->copyIpButton(), &QPushButton::clicked, this, [this] {
+        const QString ip = m_deviceDetailsWidget->ipAddress();
+        if (ip.isEmpty())
+            return;
+        QApplication::clipboard()->setText(ip);
         m_statusLabel->setText("IP adresi panoya kopyalandı.");
     });
-    addDetail("ANA MAKİNE ADI", &m_detailHostname);
-    addDetail("DURUM", &m_detailStatus);
-    addDetail("MAC ADRESİ", &m_detailMac);
-    addDetail("ÜRETİCİ", &m_detailVendor);
-    addDetail("GECİKME", &m_detailLatency);
     detailsLayout->addStretch();
     details->hide();
     const auto updateDetailsVisibility = [this, details] {
@@ -523,7 +504,7 @@ MainWindow::MainWindow(QWidget *parent)
     deviceSplitter->addWidget(details);
     deviceSplitter->setStretchFactor(0, 4);
     deviceSplitter->setStretchFactor(1, 1);
-    deviceSplitter->setSizes({760, 250});
+    deviceSplitter->setSizes({700, 320});
     connect(m_table, &QWidget::customContextMenuRequested, this, [this](const QPoint &position) {
         const QModelIndex proxyIndex = m_table->indexAt(position);
         if (!proxyIndex.isValid())
@@ -1062,24 +1043,18 @@ void MainWindow::updateDeviceDetails()
 {
     const QModelIndex proxyIndex = m_table->currentIndex();
     if (!proxyIndex.isValid()) {
-        m_detailIp->setText("—");
-        m_detailHostname->setText("—");
-        m_detailStatus->setText("—");
-        m_detailMac->setText("—");
-        m_detailVendor->setText("—");
-        m_detailLatency->setText("—");
-        m_copyIpButton->setEnabled(false);
+        m_deviceDetailsWidget->clear();
         return;
     }
 
     const int row = m_proxy->mapToSource(proxyIndex).row();
-    m_detailStatus->setText(m_model->item(row, 0)->text());
-    m_detailIp->setText(m_model->item(row, 1)->text());
-    m_copyIpButton->setEnabled(!m_detailIp->text().isEmpty() && m_detailIp->text() != "—");
-    m_detailHostname->setText(m_model->item(row, 2)->text());
-    m_detailMac->setText(m_model->item(row, 3)->text());
-    m_detailVendor->setText(m_model->item(row, 4)->text());
-    m_detailLatency->setText(m_model->item(row, 5)->text());
+    QHostAddress address;
+    if (!address.setAddress(m_model->item(row, 1)->text())) {
+        m_deviceDetailsWidget->clear();
+        return;
+    }
+
+    m_deviceDetailsWidget->setDevice(m_deviceRegistry.find(address));
 }
 
 void MainWindow::setScanning(bool scanning)
