@@ -126,7 +126,6 @@ MainWindow::MainWindow(QWidget *parent)
     setWindowTitle("LeoRadar");
     resize(1280, 820);
     setMinimumSize(900, 600);
-    setStyleSheet(DesignTokens::styleSheet());
 
     auto *central = new QWidget(this);
     auto *root = new QHBoxLayout(central);
