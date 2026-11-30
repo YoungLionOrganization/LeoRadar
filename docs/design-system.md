@@ -136,7 +136,7 @@ A page is complete only when:
 ## Current implementation
 
 - The Dark Gold Qt Widgets theme is split into focused QSS modules under `resources/styles/dark/` (`base.qss`, `navigation.qss`, `controls.qss`, `data-views.qss`) and embedded by `resources/leoradar.qrc`. `DesignTokens::styleSheet()` loads them in a deterministic order and resolves shared palette/typography/spacing tokens once.
-- `ThemeManager` applies the stylesheet at `QApplication` scope, persists the theme ID with `QSettings`, and falls back to the only implemented theme (Dark Gold) for unknown IDs. The main window no longer owns a separate stylesheet. A theme picker is deliberately postponed until another complete theme is available.
+- `src/ui/theme/ThemeManager` applies the stylesheet at `QApplication` scope, persists the theme ID with `QSettings`, and falls back to the only implemented theme (Dark Gold) for unknown IDs. The main window no longer owns a separate stylesheet. A theme picker is deliberately postponed until another complete theme is available.
 - `DesignTokens::styleSheet()` loads the embedded resource and resolves the centralized `@COLOR_XX@`, `@PX_XX@` and `@FONT_FAMILY@` placeholders from `src/ui/design_tokens.cpp`.
 - Global theme values belong in the token map and the relevant QSS module together. Keep selectors grouped by responsibility; do not add page-specific styles to the global base module. Avoid introducing raw palette, font-family or scale values in page-specific widgets.
 - `ui-design-token-tests` verifies that the resource loads and all known token families are resolved. The UI model test target separately covers numeric IPv4 sorting, status filtering and case-insensitive search.
