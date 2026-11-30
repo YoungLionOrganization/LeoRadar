@@ -41,6 +41,42 @@ class ScannerTests final : public QObject
     Q_OBJECT
 
 private slots:
+    void icmpProbeValidatesInputsAndHonorsPreStartCancellation()
+    {
+        const QString missingExecutable = "/definitely/not/a/real/ping/executable";
+
+        const auto invalidAddress = IcmpProbe::run(
+            missingExecutable, "2001:db8::1", 1000, [] { return false; });
+        QCOMPARE(invalidAddress.outcome, NetworkScanner::ProbeOutcome::Failed);
+        QVERIFY(invalidAddress.error.contains("IPv4"));
+
+        const auto multicastAddress = IcmpProbe::run(
+            missingExecutable, "224.0.0.1", 1000, [] { return false; });
+        QCOMPARE(multicastAddress.outcome, NetworkScanner::ProbeOutcome::Failed);
+        QVERIFY(!multicastAddress.error.isEmpty());
+
+        const auto invalidTimeout = IcmpProbe::run(
+            missingExecutable, "192.0.2.1",
+            NetworkScanner::MinimumTimeoutMs - 1, [] { return false; });
+        QCOMPARE(invalidTimeout.outcome, NetworkScanner::ProbeOutcome::Failed);
+        QVERIFY(invalidTimeout.error.contains("zaman aşımı"));
+
+        const auto emptyExecutable = IcmpProbe::run(
+            {}, "192.0.2.1", 1000, [] { return false; });
+        QCOMPARE(emptyExecutable.outcome, NetworkScanner::ProbeOutcome::Failed);
+        QVERIFY(!emptyExecutable.error.isEmpty());
+
+        const auto cancelled = IcmpProbe::run(
+            missingExecutable, "192.0.2.1", 1000, [] { return true; });
+        QCOMPARE(cancelled.outcome, NetworkScanner::ProbeOutcome::Cancelled);
+        QVERIFY(cancelled.error.isEmpty());
+
+        const auto failedCancellationCheck = IcmpProbe::run(
+            missingExecutable, "192.0.2.1", 1000,
+            []() -> bool { throw std::runtime_error("cancel check failed"); });
+        QCOMPARE(failedCancellationCheck.outcome, NetworkScanner::ProbeOutcome::Cancelled);
+    }
+
     void parsesAndNormalizesIpv4Cidr()
     {
         ScanRequest request;
