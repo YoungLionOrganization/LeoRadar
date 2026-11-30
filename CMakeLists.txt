@@ -74,6 +74,15 @@ if(BUILD_TESTING)
     add_test(NAME scanner-unit-tests COMMAND leoradar-tests)
     set_tests_properties(scanner-unit-tests PROPERTIES TIMEOUT 20)
 
+    add_executable(leoradar-device-tests
+        tests/unit/test_device.cpp
+    )
+    target_link_libraries(leoradar-device-tests PRIVATE leoradar_core Qt6::Test)
+    leoradar_enable_warnings(leoradar-device-tests)
+
+    add_test(NAME device-registry-tests COMMAND leoradar-device-tests)
+    set_tests_properties(device-registry-tests PROPERTIES TIMEOUT 20)
+
     add_executable(leoradar-ui-tests
         tests/ui/test_design_tokens.cpp
         src/ui/design_tokens.cpp
