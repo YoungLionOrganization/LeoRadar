@@ -118,6 +118,9 @@ if(BUILD_TESTING)
         src/ui/shell/navigation_rail.cpp
         src/ui/shell/navigation_rail.h
     )
+    target_include_directories(leoradar-navigation-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/shell
+    )
     target_link_libraries(leoradar-navigation-tests PRIVATE Qt6::Widgets Qt6::Test)
     leoradar_enable_warnings(leoradar-navigation-tests)
 
