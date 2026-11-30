@@ -139,6 +139,50 @@ private slots:
         }
     }
 
+    void rejectsUnknownDiscoveryMethods()
+    {
+        DeviceRegistry registry;
+        QString error;
+        DeviceObservation observation;
+        observation.address = QHostAddress("192.0.2.15");
+        observation.method = static_cast<DiscoveryMethod>(999);
+
+        QVERIFY(!registry.merge(observation, error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(registry.isEmpty());
+    }
+
+    void rejectedObservationsDoNotMutateExistingDevices()
+    {
+        DeviceRegistry registry;
+        QString error;
+
+        DeviceObservation initial;
+        initial.address = QHostAddress("192.0.2.16");
+        initial.method = DiscoveryMethod::Icmp;
+        initial.hostname = "known-host";
+        initial.macAddress = "02:11:22:33:44:55";
+        initial.latencyMs = 2.5;
+        initial.reachable = true;
+        QVERIFY(registry.merge(initial, error));
+
+        DeviceObservation invalid;
+        invalid.address = initial.address;
+        invalid.method = DiscoveryMethod::Arp;
+        invalid.hostname = "corrupted-host";
+        invalid.macAddress = "invalid";
+        QVERIFY(!registry.merge(invalid, error));
+
+        const Device *device = registry.find(initial.address);
+        QVERIFY(device);
+        QCOMPARE(device->hostname, QString("known-host"));
+        QCOMPARE(device->macAddress, QString("02:11:22:33:44:55"));
+        QVERIFY(device->latencyMs.has_value());
+        QCOMPARE(*device->latencyMs, 2.5);
+        QCOMPARE(device->reachability, DeviceReachability::Reachable);
+        QCOMPARE(device->discoveryMethods.size(), 1);
+    }
+
     void rejectsInvalidLatencyValues()
     {
         const QVector<double> invalidValues = {
