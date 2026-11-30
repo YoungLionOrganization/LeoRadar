@@ -48,6 +48,8 @@ qt_add_executable(leoradar
     src/app/main.cpp
     src/ui/mainwindow.cpp
     src/ui/mainwindow.h
+    src/ui/shell/navigation_rail.cpp
+    src/ui/shell/navigation_rail.h
     src/ui/device_filter_proxy_model.cpp
     src/ui/device_filter_proxy_model.h
     src/ui/device_details_widget.cpp
@@ -107,6 +109,20 @@ if(BUILD_TESTING)
 
     add_test(NAME ui-design-token-tests COMMAND leoradar-ui-tests)
     set_tests_properties(ui-design-token-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+    )
+
+    add_executable(leoradar-navigation-tests
+        tests/ui/test_navigation_rail.cpp
+        src/ui/shell/navigation_rail.cpp
+        src/ui/shell/navigation_rail.h
+    )
+    target_link_libraries(leoradar-navigation-tests PRIVATE Qt6::Widgets Qt6::Test)
+    leoradar_enable_warnings(leoradar-navigation-tests)
+
+    add_test(NAME ui-navigation-tests COMMAND leoradar-navigation-tests)
+    set_tests_properties(ui-navigation-tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 20
     )
