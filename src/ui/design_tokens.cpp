@@ -91,3 +91,13 @@ QString DesignTokens::styleSheet()
         style.replace(it.key(), it.value());
     return style;
 }
+
+QString DesignTokens::successColor()
+{
+    return QStringLiteral("#79B98B");
+}
+
+QString DesignTokens::secondaryTextColor()
+{
+    return QStringLiteral("#D0C4A6");
+}
