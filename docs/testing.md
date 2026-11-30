@@ -68,3 +68,8 @@ The scanner runs synchronously and must only be called from a background thread.
 - Sanitizer runs (AddressSanitizer and UndefinedBehaviorSanitizer) on supported Linux toolchains.
 
 Do not interpret an empty ICMP result as proof that every target is offline. It means no target replied to this discovery method within the configured limits.
+
+
+### Navigation rail UI tests
+
+`leoradar-navigation-tests` verifies that the sidebar exposes the six expected sections, starts on Overview, emits page-selection changes, and ignores invalid page indexes. It runs with `QT_QPA_PLATFORM=offscreen`.
