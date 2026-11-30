@@ -7,7 +7,7 @@ The source tree is organized by responsibility:
 - `src/app/`: application entry point and process setup.
 - `src/ui/`: Qt Widgets presentation, navigation, centralized theme tokens, numeric device filtering/sorting, and the tabbed device details widget.
 - `src/core/`: scan request/report types, bounded scan coordination, and the shared device model/registry.
-- `src/discovery/`: discovery-method adapters. The ICMP adapter currently runs the platform ping executable through QProcess.
+- `src/discovery/`: discovery-method adapters. The ICMP adapter validates its executable, IPv4 unicast target and bounded timeout before running the platform ping executable through QProcess.
 - `src/platform/`: operating-system-specific integrations. Interface discovery enumerates supported active IPv4 adapters; the neighbor-table reader obtains existing IPv4 link-layer mappings without sending raw ARP frames.
 - `tests/unit/`: deterministic scanner, process and device-model tests.
 
@@ -15,7 +15,7 @@ The source tree is organized by responsibility:
 
 1. `NetworkInterfaceDiscovery` enumerates active, non-loopback IPv4 interfaces and filters to the scanner's supported `/20`–`/30` prefixes. The UI retains the selected interface by stable index/address identity and creates a validated `ScanRequest`.
 2. The scan runs on a background worker. `NetworkScanner` schedules bounded concurrent ICMP probes and supports cancellation.
-3. The ICMP adapter owns process startup, timeout, exit-code classification and termination.
+3. The ICMP adapter checks cancellation before process startup, then owns process startup, timeout, exit-code classification and termination.
 4. Results are delivered to the UI through queued invocations; the UI merges observations into `DeviceRegistry`.
 5. After a successful, non-cancelled ICMP pass, the platform neighbor-table reader collects matching MAC mappings and the UI merges those observations into the same device records.
 6. Reverse-DNS lookups are asynchronous and do not block the scan worker.
