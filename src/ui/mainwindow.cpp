@@ -781,7 +781,6 @@ void MainWindow::startScan()
         }
         return report;
     }));
-    navigateTo(1);
     m_navigation->setCurrentPage(1);
 }
 
