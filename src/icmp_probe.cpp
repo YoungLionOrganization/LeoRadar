@@ -46,6 +46,7 @@ NetworkScanner::ProbeResult classifyExitCode(int exitCode)
             QString("ping işlemi beklenmeyen çıkış koduyla sonlandı: %1").arg(exitCode)};
 #endif
 }
+}
 
 NetworkScanner::ProbeResult IcmpProbe::run(
     const QString &executable,
