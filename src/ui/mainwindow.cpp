@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "shell/navigation_rail.h"
 #include "device_filter_proxy_model.h"
 #include "device_details_widget.h"
 #include "design_tokens.h"
@@ -132,55 +133,9 @@ MainWindow::MainWindow(QWidget *parent)
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
-    // Persistent navigation rail.
-    auto *sidebar = new QFrame;
-    sidebar->setObjectName("Sidebar");
-    sidebar->setFixedWidth(196);
-    auto *sideLayout = new QVBoxLayout(sidebar);
-    sideLayout->setContentsMargins(16, 18, 16, 16);
-    sideLayout->setSpacing(10);
-    auto *brandRow = new QWidget;
-    auto *brandLayout = new QHBoxLayout(brandRow);
-    brandLayout->setContentsMargins(0, 0, 0, 8);
-    brandLayout->setSpacing(10);
-    auto *brandMark = new QLabel("LR");
-    brandMark->setObjectName("BrandMark");
-    brandMark->setAlignment(Qt::AlignCenter);
-    auto *brand = new QLabel("LeoRadar");
-    brand->setObjectName("Brand");
-    brandLayout->addWidget(brandMark);
-    brandLayout->addWidget(brand);
-    brandLayout->addStretch();
-    sideLayout->addWidget(brandRow);
-    auto *navCaption = new QLabel("ÇALIŞMA ALANI");
-    navCaption->setObjectName("Section");
-    sideLayout->addWidget(navCaption);
-
-    m_navigation = new QListWidget;
-    m_navigation->setObjectName("Navigation");
-    m_navigation->setIconSize(QSize(18, 18));
-    m_navigation->setSpacing(4);
-    m_navigation->setUniformItemSizes(true);
-    m_navigation->setAccessibleName("Ana gezinme");
-    const QList<QStyle::StandardPixmap> navIcons = {
-        QStyle::SP_ComputerIcon, QStyle::SP_FileDialogListView,
-        QStyle::SP_DirIcon, QStyle::SP_MediaPlay,
-        QStyle::SP_FileDialogContentsView, QStyle::SP_FileDialogInfoView
-    };
-    const QStringList sections = {"Genel Bakış", "Cihazlar", "Ağ Haritası", "Tarayıcı", "Geçmiş", "Ayarlar"};
-    for (qsizetype i = 0; i < sections.size(); ++i) {
-        auto *item = new QListWidgetItem(style()->standardIcon(navIcons.at(i)), sections.at(i));
-        item->setToolTip(sections.at(i));
-        m_navigation->addItem(item);
-    }
-    m_navigation->setCurrentRow(0);
-    m_navigation->setToolTip("Bölümler arasında gezin");
-    m_navigation->setAccessibleDescription("Ok tuşlarıyla bölümler arasında gezinebilirsiniz.");
-    sideLayout->addWidget(m_navigation, 1);
-    auto *version = new QLabel("LEORADAR  ·  0.1.0");
-    version->setObjectName("MetricHint");
-    sideLayout->addWidget(version);
-    root->addWidget(sidebar);
+    // Persistent navigation rail is an independent shell component.
+    m_navigation = new NavigationRail(central);
+    root->addWidget(m_navigation);
 
     auto *workspace = new QWidget;
     auto *workspaceLayout = new QVBoxLayout(workspace);
@@ -694,7 +649,7 @@ MainWindow::MainWindow(QWidget *parent)
     root->addWidget(workspace, 1);
     setCentralWidget(central);
 
-    connect(m_navigation, &QListWidget::currentRowChanged, this, &MainWindow::navigateTo);
+    connect(m_navigation, &NavigationRail::pageSelected, this, &MainWindow::navigateTo);
     connect(m_refreshButton, &QPushButton::clicked, this, &MainWindow::detectNetwork);
     auto *refreshShortcut = new QShortcut(QKeySequence::Refresh, this);
     refreshShortcut->setContext(Qt::WindowShortcut);
@@ -880,7 +835,7 @@ void MainWindow::startScan()
         return report;
     }));
     navigateTo(1);
-    m_navigation->setCurrentRow(1);
+    m_navigation->setCurrentPage(1);
 }
 
 void MainWindow::stopScan()
