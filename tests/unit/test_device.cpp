@@ -2,6 +2,8 @@
 
 #include <QtTest>
 
+#include <limits>
+
 class DeviceRegistryTests final : public QObject
 {
     Q_OBJECT
