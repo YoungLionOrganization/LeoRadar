@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <iterator>
 
 #ifdef Q_OS_LINUX
 #include <arpa/inet.h>
@@ -142,8 +143,9 @@ ArpProbeResult ActiveArpProbe::run(
         return {Outcome::Failed, {}, "Seçilen ağ arayüzü etkin ve kullanılabilir değil."};
     }
 
+    const auto addressEntries = interface.addressEntries();
     bool localAddressFound = false;
-    for (const QNetworkAddressEntry &entry : interface.addressEntries()) {
+    for (const QNetworkAddressEntry &entry : addressEntries) {
         if (entry.ip().protocol() != QAbstractSocket::IPv4Protocol)
             continue;
         if ((entry.ip().toIPv4Address() & mask) == network) {
@@ -154,7 +156,7 @@ ArpProbeResult ActiveArpProbe::run(
     if (!localAddressFound)
         return {Outcome::Failed, {}, "Seçilen arayüzün IPv4 adresi hedef tarama ağıyla eşleşmiyor."};
 
-    if (std::any_of(interface.addressEntries().cbegin(), interface.addressEntries().cend(),
+    if (std::any_of(addressEntries.cbegin(), addressEntries.cend(),
                     [&target](const QNetworkAddressEntry &entry) {
                         return entry.ip().protocol() == QAbstractSocket::IPv4Protocol
                             && entry.ip().toIPv4Address() == target;
@@ -203,7 +205,7 @@ ArpProbeResult ActiveArpProbe::run(
     std::copy(localMac.cbegin(), localMac.cend(), requestFrame.senderMac);
 
     quint32 localIp = 0;
-    for (const QNetworkAddressEntry &entry : interface.addressEntries()) {
+    for (const QNetworkAddressEntry &entry : addressEntries) {
         if (entry.ip().protocol() == QAbstractSocket::IPv4Protocol
             && (entry.ip().toIPv4Address() & mask) == network) {
             localIp = htonl(entry.ip().toIPv4Address());
