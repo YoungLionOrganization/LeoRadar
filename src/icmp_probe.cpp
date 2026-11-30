@@ -35,14 +35,15 @@ NetworkScanner::ProbeResult classifyExitCode(int exitCode)
     if (exitCode == 2)
         return {Outcome::NoResponse, {}};
 #elif defined(Q_OS_WIN)
+    Q_UNUSED(exitCode);
     // Windows ping.exe does not document a stable exit-code contract.
     // Preserve its established non-zero-as-no-reply behavior until the
     // native ICMP API replaces this process backend.
     return {Outcome::NoResponse, {}};
-#endif
-
+#else
     return {Outcome::Failed,
             QString("ping işlemi beklenmeyen çıkış koduyla sonlandı: %1").arg(exitCode)};
+#endif
 }
 }
 

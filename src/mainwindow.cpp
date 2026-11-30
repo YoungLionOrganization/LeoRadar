@@ -1055,9 +1055,11 @@ void MainWindow::startScan()
                     });
                 }, Qt::QueuedConnection);
             });
-        const NeighborTableReport neighbors = NeighborTableReader::read(request);
-        report.neighborObservations = neighbors.observations;
-        report.neighborError = neighbors.error;
+        if (!report.cancelled && report.error.isEmpty()) {
+            const NeighborTableReport neighbors = NeighborTableReader::read(request);
+            report.neighborObservations = neighbors.observations;
+            report.neighborError = neighbors.error;
+        }
         return report;
     }));
     navigateTo(1);

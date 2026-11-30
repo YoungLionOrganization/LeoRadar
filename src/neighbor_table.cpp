@@ -1,3 +1,18 @@
+#if defined(_WIN32)
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0600
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <winsock2.h>
+#include <windows.h>
+#include <iphlpapi.h>
+#endif
+
 #include "neighbor_table.h"
 
 #include <QAbstractSocket>
@@ -308,6 +323,9 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
                 break;
 
             const auto *socketAddress = reinterpret_cast<const sockaddr *>(cursor);
+            if (socketAddress->sa_len != 0
+                && socketAddress->sa_len < offsetof(sockaddr, sa_data))
+                break;
             const size_t addressLength = socketAddress->sa_len == 0
                 ? sizeof(long)
                 : 1 + ((socketAddress->sa_len - 1) | (sizeof(long) - 1));
@@ -320,8 +338,13 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
                 destination = reinterpret_cast<const sockaddr_inarp *>(socketAddress);
             if (addressIndex == RTAX_GATEWAY
                 && socketAddress->sa_family == AF_LINK
-                && socketAddress->sa_len >= offsetof(sockaddr_dl, sdl_data))
-                linkLayer = reinterpret_cast<const sockaddr_dl *>(socketAddress);
+                && socketAddress->sa_len >= offsetof(sockaddr_dl, sdl_data)) {
+                const auto *candidate = reinterpret_cast<const sockaddr_dl *>(socketAddress);
+                const size_t available = socketAddress->sa_len - offsetof(sockaddr_dl, sdl_data);
+                if (candidate->sdl_nlen <= available
+                    && candidate->sdl_alen <= available - candidate->sdl_nlen)
+                    linkLayer = candidate;
+            }
             cursor += addressLength;
         }
 
