@@ -2,16 +2,28 @@
 
 #include <QFile>
 #include <QHash>
+#include <QStringList>
 
 QString DesignTokens::styleSheet()
 {
-    QFile file(QStringLiteral(":/styles/dark.qss"));
-    if (!file.open(QIODevice::ReadOnly))
-        return {};
+    // Keep module order deterministic: base -> navigation -> controls -> data views.
+    const QStringList modules{
+        QStringLiteral(":/styles/dark/base.qss"),
+        QStringLiteral(":/styles/dark/navigation.qss"),
+        QStringLiteral(":/styles/dark/controls.qss"),
+        QStringLiteral(":/styles/dark/data-views.qss")
+    };
 
-    QString style = QString::fromUtf8(file.readAll());
+    QString style;
+    for (const QString &resourcePath : modules) {
+        QFile file(resourcePath);
+        if (!file.open(QIODevice::ReadOnly))
+            return {};
+        style += QString::fromUtf8(file.readAll());
+        style += QLatin1Char('\n');
+    }
+
     const QHash<QString, QString> tokens{
-        {QStringLiteral("@FONT_FAMILY@"), QStringLiteral("\"Inter\", \"Noto Sans\", sans-serif")},
         {QStringLiteral("@COLOR_00@"), QStringLiteral("#0B0C0A")},
         {QStringLiteral("@COLOR_01@"), QStringLiteral("#15140F")},
         {QStringLiteral("@COLOR_02@"), QStringLiteral("#8A641F")},
