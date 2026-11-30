@@ -78,3 +78,8 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 ### Reusable UI component tests
 
 `leoradar-ui-component-tests` verifies metric-card value-label access and the semantic labels/content of placeholder pages. It runs with `QT_QPA_PLATFORM=offscreen`.
+
+
+### Shell component UI tests
+
+`leoradar-network-toolbar-tests` checks the network selector and scan-control defaults. `leoradar-status-footer-tests` checks the ready state, accessible status label, hidden initial progress and mutable progress state. Both run with `QT_QPA_PLATFORM=offscreen`.
