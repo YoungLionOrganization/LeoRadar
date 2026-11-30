@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "device_filter_proxy_model.h"
 #include "design_tokens.h"
 #include "neighbor_table.h"
 #include "network_interface_discovery.h"
@@ -37,7 +38,6 @@
 #include <QListWidgetItem>
 #include <QPushButton>
 #include <QRegularExpression>
-#include <QSortFilterProxyModel>
 #include <QStackedWidget>
 #include <QSplitter>
 #include <QTableView>
@@ -45,55 +45,6 @@
 #include <QHBoxLayout>
 #include <QWidget>
 #include <QtConcurrent/QtConcurrentRun>
-
-class DeviceFilterProxyModel final : public QSortFilterProxyModel
-{
-public:
-    explicit DeviceFilterProxyModel(QObject *parent = nullptr)
-        : QSortFilterProxyModel(parent)
-    {
-        setDynamicSortFilter(true);
-    }
-
-    void setSearchText(const QString &text)
-    {
-        if (m_searchText == text)
-            return;
-        m_searchText = text.trimmed();
-        invalidateFilter();
-    }
-
-    void setStatusFilter(const QString &status)
-    {
-        if (m_statusFilter == status)
-            return;
-        m_statusFilter = status;
-        invalidateFilter();
-    }
-
-protected:
-    bool filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const override
-    {
-        if (!m_statusFilter.isEmpty()
-            && sourceModel()->index(sourceRow, 0, sourceParent).data().toString() != m_statusFilter)
-            return false;
-
-        if (m_searchText.isEmpty())
-            return true;
-
-        for (int column = 0; column < sourceModel()->columnCount(sourceParent); ++column) {
-            const QString value = sourceModel()->index(sourceRow, column, sourceParent)
-                                      .data().toString();
-            if (value.contains(m_searchText, Qt::CaseInsensitive))
-                return true;
-        }
-        return false;
-    }
-
-private:
-    QString m_searchText;
-    QString m_statusFilter;
-};
 
 namespace {
 QString csvField(QString value)
@@ -389,6 +340,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_statusFilter = new QComboBox;
     m_statusFilter->addItem("Tüm durumlar", "");
     m_statusFilter->addItem("Çevrimiçi", "Çevrimiçi");
+    m_statusFilter->addItem("Bilinmiyor", "Bilinmiyor");
     m_statusFilter->setMinimumHeight(40);
     m_statusFilter->setMinimumWidth(150);
     m_statusFilter->setAccessibleName("Cihaz durumuna göre filtrele");
@@ -430,6 +382,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSortingEnabled(true);
+    m_table->sortByColumn(1, Qt::AscendingOrder);
     m_table->verticalHeader()->hide();
     m_table->horizontalHeader()->setStretchLastSection(false);
     m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);

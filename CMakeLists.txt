@@ -46,6 +46,8 @@ qt_add_executable(leoradar
     src/app/main.cpp
     src/ui/mainwindow.cpp
     src/ui/mainwindow.h
+    src/ui/device_filter_proxy_model.cpp
+    src/ui/device_filter_proxy_model.h
     src/ui/design_tokens.cpp
     src/ui/design_tokens.h
     resources/leoradar.qrc
@@ -82,6 +84,21 @@ if(BUILD_TESTING)
 
     add_test(NAME ui-design-token-tests COMMAND leoradar-ui-tests)
     set_tests_properties(ui-design-token-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+    )
+
+    add_executable(leoradar-ui-model-tests
+        tests/ui/test_device_filter_proxy_model.cpp
+        src/ui/device_filter_proxy_model.cpp
+        src/ui/device_filter_proxy_model.h
+    )
+    target_include_directories(leoradar-ui-model-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/ui)
+    target_link_libraries(leoradar-ui-model-tests PRIVATE Qt6::Widgets Qt6::Test)
+    leoradar_enable_warnings(leoradar-ui-model-tests)
+
+    add_test(NAME ui-device-filter-tests COMMAND leoradar-ui-model-tests)
+    set_tests_properties(ui-device-filter-tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 20
     )
