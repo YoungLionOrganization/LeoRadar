@@ -146,7 +146,6 @@ if(BUILD_TESTING)
         tests/ui/test_scanner_page.cpp
         src/ui/pages/scanner_page.cpp
         src/ui/pages/scanner_page.h
-        src/core/scanner.cpp
         src/core/scanner.h
     )
     target_include_directories(leoradar-scanner-page-tests PRIVATE
