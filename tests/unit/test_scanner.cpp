@@ -1,5 +1,6 @@
 #include "scanner.h"
 #include "icmp_probe.h"
+#include "active_arp_probe.h"
 #include "neighbor_table.h"
 #include "device.h"
 
@@ -42,6 +43,51 @@ class ScannerTests final : public QObject
     Q_OBJECT
 
 private slots:
+    void activeArpProbeValidatesScopeAndCancellation()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.0.2.0");
+        request.prefixLength = 24;
+        request.interfaceIndex = 999999;
+
+        const auto invalidIpv6 = ActiveArpProbe::run(
+            request, "2001:db8::1", 1000, [] { return false; });
+        QCOMPARE(invalidIpv6.outcome, ArpProbeResult::Outcome::Failed);
+        QVERIFY(invalidIpv6.error.contains("IPv4"));
+
+        const auto outsideSubnet = ActiveArpProbe::run(
+            request, "198.51.100.10", 1000, [] { return false; });
+        QCOMPARE(outsideSubnet.outcome, ArpProbeResult::Outcome::Failed);
+        QVERIFY(outsideSubnet.error.contains("tarama ağının"));
+
+        const auto networkAddress = ActiveArpProbe::run(
+            request, "192.0.2.0", 1000, [] { return false; });
+        QCOMPARE(networkAddress.outcome, ArpProbeResult::Outcome::Failed);
+        QVERIFY(!networkAddress.error.isEmpty());
+
+        const auto broadcastAddress = ActiveArpProbe::run(
+            request, "192.0.2.255", 1000, [] { return false; });
+        QCOMPARE(broadcastAddress.outcome, ArpProbeResult::Outcome::Failed);
+        QVERIFY(!broadcastAddress.error.isEmpty());
+
+        const auto invalidTimeout = ActiveArpProbe::run(
+            request, "192.0.2.10", NetworkScanner::MinimumTimeoutMs - 1,
+            [] { return false; });
+        QCOMPARE(invalidTimeout.outcome, ArpProbeResult::Outcome::Failed);
+        QVERIFY(invalidTimeout.error.contains("zaman aşımı"));
+
+        request.interfaceIndex = 0;
+        const auto missingInterface = ActiveArpProbe::run(
+            request, "192.0.2.10", 1000, [] { return false; });
+        QCOMPARE(missingInterface.outcome, ArpProbeResult::Outcome::Failed);
+        QVERIFY(missingInterface.error.contains("arayüzü"));
+
+        const auto cancelled = ActiveArpProbe::run(
+            {}, "not-an-ip", 1, [] { return true; });
+        QCOMPARE(cancelled.outcome, ArpProbeResult::Outcome::Cancelled);
+        QVERIFY(cancelled.error.isEmpty());
+    }
+
     void icmpProbeValidatesInputsAndHonorsPreStartCancellation()
     {
         const QString missingExecutable = "/definitely/not/a/real/ping/executable";
