@@ -57,9 +57,7 @@ QString csvField(QString value)
     return "\"" + value + "\"";
 }
 
-
-
-
+}
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_watcher(new QFutureWatcher<ScanReport>(this))
@@ -579,9 +577,9 @@ MainWindow::MainWindow(QWidget *parent)
     scannerLayout->addWidget(scannerCard, 0, Qt::AlignLeft);
     scannerLayout->addStretch();
     m_pages->addWidget(scannerPage);
-    m_pages->addWidget(placeholderPage("Geçmiş",
+    m_pages->addWidget(createPlaceholderPage("Geçmiş",
         "Tarama geçmişi, yerel kayıt altyapısı ve sonuçları yeniden açma desteği tamamlandığında etkinleştirilecek."));
-    m_pages->addWidget(placeholderPage("Ayarlar",
+    m_pages->addWidget(createPlaceholderPage("Ayarlar",
         "Varsayılan tarama ayarları, zaman aşımı, eşzamanlılık ve dışa aktarma tercihleri ilgili özellikler bağlandığında burada sunulacak."));
 
     auto *footer = new QWidget;
