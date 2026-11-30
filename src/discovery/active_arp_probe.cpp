@@ -259,6 +259,8 @@ ArpProbeResult ActiveArpProbe::run(
             ::close(socketFd);
             return {Outcome::Failed, {}, "ARP soketi beklenmedik biçimde kapandı."};
         }
+        if ((descriptor.revents & POLLIN) == 0)
+            continue;
 
         alignas(ArpEthernetFrame) unsigned char buffer[2048]{};
         sockaddr_ll sender{};
