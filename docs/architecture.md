@@ -5,7 +5,7 @@
 The source tree is organized by responsibility:
 
 - `src/app/`: application entry point and process setup.
-- `src/ui/`: Qt Widgets presentation, navigation, centralized theme tokens, numeric device filtering/sorting, and the tabbed device details widget.
+- `src/ui/`: Qt Widgets presentation, navigation, centralized theme tokens and `ThemeManager` (application-wide QSS application, saved theme ID and fallback), numeric device filtering/sorting, and the tabbed device details widget.
 - `src/core/`: scan request/report types, bounded scan coordination, and the shared device model/registry.
 - `src/discovery/`: discovery-method adapters. The ICMP adapter validates its executable, IPv4 unicast target and bounded timeout before running the platform ping executable through QProcess. The active ARP adapter currently sends one interface-scoped Linux Ethernet/ARP request per target; other platforms return an explicit unsupported result.
 - `src/platform/`: operating-system-specific integrations. Interface discovery enumerates supported active IPv4 adapters; the neighbor-table reader obtains existing IPv4 link-layer mappings without sending raw ARP frames.
@@ -40,8 +40,11 @@ The source tree is organized by responsibility:
 
 ## Deliberate limitations and next boundaries
 
+- The application entry point applies the saved theme through `ThemeManager` before constructing the main window. Dark Gold is currently the only supported theme; unknown saved IDs fall back to it. Theme selection UI is intentionally deferred until a second complete theme exists. Theme loading and preference behavior have UI tests, but those tests must still pass in a real build/CI run.
+
 - The neighbor-table integration is cache enrichment and remains separate from active ARP. Linux active ARP sends only to a validated host inside the selected interface's scan subnet, requires CAP_NET_RAW (or equivalent privileges), validates the reply against the selected interface and local MAC, and never treats a timeout as proof that a host is offline. Windows and macOS active ARP backends are not implemented yet.
 - The current scan coordinator still owns the ICMP pass; a dedicated application controller and explicit scan-profile model are future refactors.
+- `MainWindow` still owns page construction and scan orchestration. The target direction is `UI → Application → Core`; split the shell/pages first, then extract scan use-cases behind tested interfaces. Do not perform a wholesale directory move before those boundaries exist.
 - Reverse DNS is currently initiated by the UI after an ICMP result; it should move behind a discovery service boundary with bounded concurrency and tests.
 - Vendor lookup, TCP/UDP scanning, persistence, exports and network-map presentation are not part of the current implementation.
 - Further decomposition should follow real feature boundaries; empty placeholder directories and speculative abstractions are intentionally avoided.
