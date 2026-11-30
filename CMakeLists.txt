@@ -124,9 +124,12 @@ if(BUILD_TESTING)
         Qt6::Network
         Qt6::Test
     )
+    leoradar_enable_warnings(leoradar-ui-details-tests)
+
     add_test(NAME ui-device-details-tests COMMAND leoradar-ui-details-tests)
     set_tests_properties(ui-device-details-tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
     )
     set_tests_properties(ui-device-filter-tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
