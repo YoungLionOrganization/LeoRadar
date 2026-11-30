@@ -83,3 +83,8 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 ### Shell component UI tests
 
 `leoradar-network-toolbar-tests` checks the network selector and scan-control defaults. `leoradar-status-footer-tests` checks the ready state, accessible status label, hidden initial progress and mutable progress state. Both run with `QT_QPA_PLATFORM=offscreen`.
+
+
+### Overview page UI tests
+
+`leoradar-overview-page-tests` verifies the initial metric/target state, dashboard data updates, open-port reset behavior and the quick-scan request signal. It runs with `QT_QPA_PLATFORM=offscreen`.
