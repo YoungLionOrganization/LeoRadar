@@ -54,6 +54,8 @@ qt_add_executable(leoradar
     src/ui/shell/status_footer.h
     src/ui/shell/network_toolbar.cpp
     src/ui/shell/network_toolbar.h
+    src/ui/pages/overview_page.cpp
+    src/ui/pages/overview_page.h
     src/ui/widgets/metric_card.cpp
     src/ui/widgets/metric_card.h
     src/ui/widgets/placeholder_page.cpp
@@ -134,6 +136,26 @@ if(BUILD_TESTING)
 
     add_test(NAME ui-navigation-tests COMMAND leoradar-navigation-tests)
     set_tests_properties(ui-navigation-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+    )
+
+    add_executable(leoradar-overview-page-tests
+        tests/ui/test_overview_page.cpp
+        src/ui/pages/overview_page.cpp
+        src/ui/pages/overview_page.h
+        src/ui/widgets/metric_card.cpp
+        src/ui/widgets/metric_card.h
+    )
+    target_include_directories(leoradar-overview-page-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/pages
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/widgets
+    )
+    target_link_libraries(leoradar-overview-page-tests PRIVATE Qt6::Widgets Qt6::Test)
+    leoradar_enable_warnings(leoradar-overview-page-tests)
+
+    add_test(NAME ui-overview-page-tests COMMAND leoradar-overview-page-tests)
+    set_tests_properties(ui-overview-page-tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 20
     )
