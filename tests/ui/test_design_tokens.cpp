@@ -47,6 +47,10 @@ private slots:
 
         settings.setValue(QStringLiteral("appearance/theme"), QStringLiteral("removed-theme"));
         QCOMPARE(ThemeManager::savedTheme(), ThemeId::DarkGold);
+        QVERIFY(ThemeManager::apply(*application, ThemeManager::savedTheme()));
+        QCOMPARE(application->styleSheet(), DesignTokens::styleSheet());
+        QCOMPARE(settings.value(QStringLiteral("appearance/theme")).toString(),
+                 QStringLiteral("dark-gold"));
         settings.remove(QStringLiteral("appearance/theme"));
     }
 };
