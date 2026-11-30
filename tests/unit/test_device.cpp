@@ -34,7 +34,8 @@ private slots:
         QVERIFY(device);
         QCOMPARE(device->hostname, QString("workstation"));
         QCOMPARE(device->macAddress, QString("aa:bb:cc:dd:ee:01"));
-        QCOMPARE(device->latencyMs, std::optional<double>(4.25));
+        QVERIFY(device->latencyMs.has_value());
+        QCOMPARE(*device->latencyMs, 4.25);
         QCOMPARE(device->reachability, DeviceReachability::Reachable);
         QCOMPARE(device->discoveryMethods.size(), 2);
         QVERIFY(device->discoveryMethods.contains(DiscoveryMethod::Icmp));
@@ -64,7 +65,8 @@ private slots:
         QVERIFY(device);
         QCOMPARE(device->hostname, QString("nas"));
         QCOMPARE(device->macAddress, QString("02:11:22:33:44:55"));
-        QCOMPARE(device->latencyMs, std::optional<double>(1.5));
+        QVERIFY(device->latencyMs.has_value());
+        QCOMPARE(*device->latencyMs, 1.5);
         QCOMPARE(device->reachability, DeviceReachability::Reachable);
     }
 
@@ -169,8 +171,8 @@ private slots:
         const QVector<Device> snapshot = registry.snapshot();
         QCOMPARE(snapshot.size(), 1);
         QCOMPARE(snapshot.constFirst().hostname, QString("router"));
-        QCOMPARE(registry.find(QHostAddress("192.0.2.99")), nullptr);
-        QCOMPARE(registry.find(QHostAddress("2001:db8::1")), nullptr);
+        QVERIFY(registry.find(QHostAddress("192.0.2.99")) == nullptr);
+        QVERIFY(registry.find(QHostAddress("2001:db8::1")) == nullptr);
 
         registry.clear();
         QVERIFY(registry.isEmpty());
