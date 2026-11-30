@@ -632,6 +632,7 @@ The visual direction above is binding. The following stages are ordered to avoid
   - [x] Extract progress and accessible scan status as `src/ui/shell/StatusFooter`.
 - [ ] Extract Overview, Devices, Scanner and placeholder pages into separate page widgets.
   - [x] Extract Overview into `src/ui/pages/OverviewPage`, with an explicit scan-request signal and data-update API.
+  - [x] Extract Scanner configuration into `src/ui/pages/ScannerPage`, exposing validated controls and explicit action signals.
 - [ ] Implement reusable buttons, metric cards, status indicators, empty/error states and table conventions.
   - [x] Extract and test reusable metric cards and explicit placeholder pages.
 - [ ] Validate minimum window size, keyboard navigation, accessibility and scaling.
