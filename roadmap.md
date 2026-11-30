@@ -628,6 +628,8 @@ The visual direction above is binding. The following stages are ordered to avoid
 - [x] Centralize color, typography, spacing and component tokens (Dark Gold palette, spacing/font tokens and modular QSS are centralized).
 - [ ] Split MainWindow into shell/navigation/topbar/status components without changing behavior.
   - [x] Extract the accessible sidebar as `src/ui/shell/NavigationRail`, with a page-selection signal and dedicated UI tests.
+  - [x] Extract the network selector and scan actions as `src/ui/shell/NetworkToolbar`.
+  - [x] Extract progress and accessible scan status as `src/ui/shell/StatusFooter`.
 - [ ] Extract Overview, Devices, Scanner and placeholder pages into separate page widgets.
 - [ ] Implement reusable buttons, metric cards, status indicators, empty/error states and table conventions.
   - [x] Extract and test reusable metric cards and explicit placeholder pages.
