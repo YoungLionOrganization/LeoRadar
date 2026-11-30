@@ -33,6 +33,45 @@
 #include <sys/time.h>
 #include <unistd.h>
 #elif defined(Q_OS_WIN)
+    ULONG tableSize = 0;
+    ULONG result = GetIpNetTable(nullptr, &tableSize, FALSE);
+    if (result == ERROR_NO_DATA)
+        return report;
+    if (result != ERROR_INSUFFICIENT_BUFFER && result != NO_ERROR) {
+        report.error = QStringLiteral("Windows ARP tablosu boyutu alınamadı (hata %1).")
+                           .arg(result);
+        return report;
+    }
+    if (tableSize == 0)
+        return report;
+
+    QByteArray tableBuffer(static_cast<qsizetype>(tableSize), Qt::Uninitialized);
+    auto *table = reinterpret_cast<PMIB_IPNETTABLE>(tableBuffer.data());
+    result = GetIpNetTable(table, &tableSize, FALSE);
+    if (result == ERROR_NO_DATA)
+        return report;
+    if (result != NO_ERROR) {
+        report.error = QStringLiteral("Windows ARP tablosu okunamadı (hata %1).")
+                           .arg(result);
+        return report;
+    }
+
+    for (DWORD index = 0; index < table->dwNumEntries; ++index) {
+        const MIB_IPNETROW &row = table->table[index];
+        if ((request.interfaceIndex > 0
+             && row.dwIndex != static_cast<DWORD>(request.interfaceIndex))
+            || row.dwPhysAddrLen != 6)
+            continue;
+
+        const quint32 address = ntohl(row.dwAddr);
+        if (address == 0 || !belongsToRequest(address, request))
+            continue;
+
+        const QString mac = macAddress(row.bPhysAddr, row.dwPhysAddrLen);
+        if (!mac.isEmpty())
+            report.observations.append(observationFor(address, mac, false));
+    }
+
 #elif defined(Q_OS_MACOS)
 #include <arpa/inet.h>
 #include <errno.h>
