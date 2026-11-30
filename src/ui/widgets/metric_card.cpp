@@ -31,7 +31,12 @@ MetricCard::MetricCard(const QString &title, const QString &hint, QWidget *paren
     layout->addWidget(hintLabel);
 }
 
-QLabel *MetricCard::valueLabel() const
+QLabel *MetricCard::valueLabel() noexcept
+{
+    return m_valueLabel;
+}
+
+const QLabel *MetricCard::valueLabel() const noexcept
 {
     return m_valueLabel;
 }
