@@ -1,10 +1,12 @@
 #include "navigation_rail.h"
 
 #include <QHBoxLayout>
+#include <QList>
 #include <QLabel>
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QSize>
+#include <QStringList>
 #include <QStyle>
 #include <QVBoxLayout>
 
