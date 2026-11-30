@@ -1,0 +1,89 @@
+#include "navigation_rail.h"
+
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QListWidget>
+#include <QListWidgetItem>
+#include <QSize>
+#include <QStyle>
+#include <QVBoxLayout>
+
+NavigationRail::NavigationRail(QWidget *parent)
+    : QWidget(parent)
+{
+    setObjectName("Sidebar");
+    setFixedWidth(196);
+
+    auto *sideLayout = new QVBoxLayout(this);
+    sideLayout->setContentsMargins(16, 18, 16, 16);
+    sideLayout->setSpacing(10);
+
+    auto *brandRow = new QWidget(this);
+    auto *brandLayout = new QHBoxLayout(brandRow);
+    brandLayout->setContentsMargins(0, 0, 0, 8);
+    brandLayout->setSpacing(10);
+
+    auto *brandMark = new QLabel("LR", brandRow);
+    brandMark->setObjectName("BrandMark");
+    brandMark->setAlignment(Qt::AlignCenter);
+
+    auto *brand = new QLabel("LeoRadar", brandRow);
+    brand->setObjectName("Brand");
+
+    brandLayout->addWidget(brandMark);
+    brandLayout->addWidget(brand);
+    brandLayout->addStretch();
+    sideLayout->addWidget(brandRow);
+
+    auto *navCaption = new QLabel("ÇALIŞMA ALANI", this);
+    navCaption->setObjectName("Section");
+    sideLayout->addWidget(navCaption);
+
+    m_navigation = new QListWidget(this);
+    m_navigation->setObjectName("Navigation");
+    m_navigation->setIconSize(QSize(18, 18));
+    m_navigation->setSpacing(4);
+    m_navigation->setUniformItemSizes(true);
+    m_navigation->setAccessibleName("Ana gezinme");
+
+    const QList<QStyle::StandardPixmap> navIcons = {
+        QStyle::SP_ComputerIcon, QStyle::SP_FileDialogListView,
+        QStyle::SP_DirIcon, QStyle::SP_MediaPlay,
+        QStyle::SP_FileDialogContentsView, QStyle::SP_FileDialogInfoView
+    };
+    const QStringList sections = {
+        "Genel Bakış", "Cihazlar", "Ağ Haritası",
+        "Tarayıcı", "Geçmiş", "Ayarlar"
+    };
+
+    for (qsizetype i = 0; i < sections.size(); ++i) {
+        auto *item = new QListWidgetItem(
+            style()->standardIcon(navIcons.at(i)), sections.at(i));
+        item->setToolTip(sections.at(i));
+        m_navigation->addItem(item);
+    }
+
+    m_navigation->setToolTip("Bölümler arasında gezin");
+    m_navigation->setAccessibleDescription(
+        "Ok tuşlarıyla bölümler arasında gezinebilirsiniz.");
+    sideLayout->addWidget(m_navigation, 1);
+
+    auto *version = new QLabel("LEORADAR  ·  0.1.0", this);
+    version->setObjectName("MetricHint");
+    sideLayout->addWidget(version);
+
+    connect(m_navigation, &QListWidget::currentRowChanged,
+            this, &NavigationRail::pageSelected);
+    m_navigation->setCurrentRow(0);
+}
+
+int NavigationRail::currentPage() const
+{
+    return m_navigation->currentRow();
+}
+
+void NavigationRail::setCurrentPage(int page)
+{
+    if (page >= 0 && page < m_navigation->count())
+        m_navigation->setCurrentRow(page);
+}
