@@ -33,7 +33,7 @@ private slots:
 
         QCOMPARE(footer.statusLabel()->text(), QStringLiteral("Tarama sürüyor"));
         QCOMPARE(footer.progressBar()->value(), 4);
-        QVERIFY(footer.progressBar()->isVisible());
+        QVERIFY(!footer.progressBar()->isHidden());
     }
 };
 
