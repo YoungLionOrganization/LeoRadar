@@ -46,6 +46,9 @@ qt_add_executable(leoradar
     src/app/main.cpp
     src/ui/mainwindow.cpp
     src/ui/mainwindow.h
+    src/ui/design_tokens.cpp
+    src/ui/design_tokens.h
+    resources/leoradar.qrc
 )
 target_include_directories(leoradar PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/ui)
 target_link_libraries(leoradar PRIVATE leoradar_core Qt6::Widgets Qt6::Concurrent)
