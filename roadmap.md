@@ -304,71 +304,73 @@ Keşif motoru bağımsız modüllerden oluşmalı ve modüller ortak bir sonuç 
 
 ### 7.3 Hedef kaynak düzeni
 
+Aşağıdaki düzen nihai hedef değil, büyüyen özellikleri birbirinden ayıran **kademeli mimari hedefidir**. Mevcut dosyalar yalnızca gerçek bir sorumluluk sınırı oluştuğunda taşınır; toplu yeniden adlandırma veya boş klasör/dosya üretimi yapılmaz.
+
     LeoRadar/
-    ├── .github/
-    │   └── workflows/
+    ├── .github/workflows/
     ├── docs/
     │   ├── architecture.md
     │   ├── design-system.md
-    │   └── testing.md
+    │   ├── testing.md
+    │   └── decisions/                 # Mimari karar kayıtları (gerektikçe)
     ├── resources/
     │   ├── icons/
     │   └── styles/
+    │       ├── dark-gold/
+    │       └── ...                     # Yalnızca gerçekten desteklenen temalar
     ├── src/
-    │   ├── app/
+    │   ├── app/                        # QApplication kurulumu ve composition root
     │   ├── ui/
-    │   │   ├── pages/
-    │   │   ├── widgets/
-    │   │   └── dialogs/
+    │   │   ├── shell/                  # MainWindow, navigation, top/status bars
+    │   │   ├── pages/                  # Overview, Devices, Scanner, History, Settings
+    │   │   ├── widgets/                # Tekrar kullanılabilir sunum bileşenleri
+    │   │   ├── dialogs/
+    │   │   └── theme/                  # ThemeManager, loader, UI tokenları
+    │   ├── application/
+    │   │   ├── services/               # Use-case servisleri
+    │   │   ├── scanning/               # ScanController, lifecycle, cancellation
+    │   │   └── profiles/               # Quick/Full/Port/Custom profilleri
     │   ├── core/
-    │   │   ├── models/
-    │   │   ├── controller/
-    │   │   └── profiles/
-    │   ├── discovery/
-    │   │   ├── arp/
-    │   │   ├── icmp/
-    │   │   ├── dns/
-    │   │   ├── tcp/
-    │   │   └── udp/
-    │   ├── platform/
-    │   ├── storage/
-    │   └── export/
+    │   │   ├── models/                 # Device, ScanRequest, ScanResult
+    │   │   ├── interfaces/             # Discovery/persistence portları
+    │   │   └── policies/               # Doğruluk ve kapsam kuralları
+    │   ├── discovery/                  # Protokol keşif adaptörleri
+    │   ├── platform/                   # OS-specific ağ/process/izin adaptörleri
+    │   ├── storage/                    # Yerel depo, şema ve migration
+    │   └── export/                     # CSV/JSON/TXT adaptörleri
     ├── tests/
     │   ├── unit/
     │   ├── integration/
+    │   ├── ui/
     │   └── fixtures/
-    ├── packaging/
-    │   ├── arch/
-    │   ├── deb/
-    │   ├── rpm/
-    │   └── windows/
+    ├── packaging/ (arch, deb, rpm, windows, macos)
     ├── CMakeLists.txt
     ├── README.md
     ├── LICENSE
     └── roadmap.md
 
-Bu hedef düzendir; dosyalar özellikler geliştikçe kademeli taşınmalıdır. Sırf klasör yapısını doldurmak için boş dosyalar eklenmemelidir.
+#### Mimari sınırlar
 
-### 7.4 Eşzamanlılık ve UI güvenliği
+- **UI → Application → Core** yönünde bağımlılık kurulur. UI doğrudan tarama adaptörlerini veya platform API'lerini çağırmaz.
+- Core; Qt Widgets, işletim sistemi API'leri ve GUI tiplerinden bağımsız kalır. Qt bağımlılıkları yalnızca gerçek ihtiyaç varsa sınır katmanlarında tutulur.
+- Application tarama use-case'lerini koordine eder; keşif yöntemlerinin ayrıntılarını interface/port arkasında tutar.
+- Discovery protokol davranışını, Platform işletim sistemine özgü uygulamayı üstlenir. Linux raw socket kodu UI veya domain katmanına sızmaz.
+- Storage şema sürümü ve migration kullanır; UI modelleri veritabanı şemasına bağlanmaz.
+- Export ortak ScanResult/Device verisini dosya biçimine dönüştürür; tarama motoruna bağımlı olmaz.
+- UI/theme tema seçimi, kaynak yükleme, fallback ve kullanıcı tercihini tek noktadan yönetir.
+- Klasörler ancak gerçek kod taşınacağı/oluşturulacağı aşamada açılır. Küçük modüller sırf şemaya uysun diye parçalanmaz.
+- CMake hedefleri de sorumluluk sınırlarını yansıtır; katmanlar bağımsız test edilebilir olmalıdır.
 
-- Ağ taraması GUI thread'ini bloke etmemeli.
-- Eşzamanlı iş sayısı yapılandırılabilir ve güvenli bir üst sınırla kontrol edilmeli.
-- UI modeli yalnızca GUI thread üzerinden güncellenmeli; worker sonuçları signal/slot veya queued connection ile aktarılmalı.
-- İptal token'ı tüm modüllere iletilmeli.
-- Alt süreç başlatılıyorsa süreç yaşam döngüsü, timeout ve iptal doğru yönetilmeli.
-- Pencere kapanırken aktif işler güvenli biçimde durdurulmalı.
-- Aynı IP için farklı modüllerden gelen bilgiler tek Device kaydında birleştirilmeli.
+#### Geçiş sırası
 
-### 7.5 Veri modeli
+1. Tema yükleme ve ayar saklama sorumluluğunu ui/theme altında toplamak.
+2. MainWindow'u shell ve gerçek sayfa bileşenlerine ayırmak; mevcut davranışı regresyon testleriyle korumak.
+3. Tarama yaşam döngüsünü UI'dan application/scanning katmanına taşımak.
+4. Device/scan modellerini ve discovery portlarını netleştirerek bağımlılık yönünü tersine çevirmek.
+5. Discovery adaptörlerini protokol ve platform sorumluluklarına göre ayırmak.
+6. History, storage ve export özelliklerini migration ve entegrasyon testleriyle eklemek.
 
-Asgari kavramsal modeller:
-- **Device:** IP, hostname, MAC, vendor, status, latency, timestamps, discovery evidence, ports/services.
-- **ScanRequest:** target, interface, profile, selected modules, timeout, concurrency, port range.
-- **ScanResult:** scan metadata, discovered devices, warnings, errors, completion state.
-- **ScanProfile:** isim, açıklama, etkin modüller ve varsayılan ayarlar.
-
-Bir alanın bulunmaması ile alanın henüz sorgulanmamış olması ayırt edilebilmelidir.
-
+Her adım küçük, derlenebilir ve geri alınabilir commitlerle uygulanır.
 ---
 
 ## 8. Dışa aktarma, geçmiş ve veri yönetimi
@@ -615,37 +617,45 @@ Bağlantılar geliştirme sırasında yeniden kontrol edilmelidir; API, platform
 
 The visual direction above is binding. The following stages are ordered to avoid building decorative pages disconnected from the discovery engine.
 
-### UI-0 — Design contract and shell
-- [ ] Centralize color, typography, spacing and component tokens.
-- [ ] Replace the single-screen prototype with the persistent sidebar/topbar/workspace/status-bar shell.
-- [ ] Implement real page navigation for all six sections.
-- [ ] Add explicit empty and in-development states; no fake data.
-- [ ] Validate minimum window size, keyboard navigation and scaling.
+### UI-0 — Theme infrastructure (current execution focus)
+- [ ] Add one ThemeManager for application-wide stylesheet application, saved preference and safe fallback.
+- [ ] Keep Dark Gold as the only supported theme until another complete palette and QSS set exists.
+- [ ] Validate resource loading, token resolution, fallback and preference persistence.
+- [ ] Move stylesheet application from individual windows to QApplication.
+- [ ] Add a theme selector only when at least two complete themes are supported.
 
-### UI-1 — Overview and live Devices
+### UI-1 — UI shell and component system
+- [ ] Centralize color, typography, spacing and component tokens.
+- [ ] Split MainWindow into shell/navigation/topbar/status components without changing behavior.
+- [ ] Extract Overview, Devices, Scanner and placeholder pages into separate page widgets.
+- [ ] Implement reusable buttons, metric cards, status indicators, empty/error states and table conventions.
+- [ ] Validate minimum window size, keyboard navigation, accessibility and scaling.
+
+### UI-2 — Overview and live Devices
+
 - [ ] Build data-backed KPI cards (discovered, online, unknown, open ports).
 - [ ] Build sortable/filterable/searchable eight-column device table.
 - [ ] Add live updates without duplicate rows.
 - [ ] Add right-side device details panel and selection synchronization.
 - [ ] Distinguish unknown/unqueried values from confirmed negative results.
 
-### UI-2 — Scanner experience
+### UI-3 — Scanner experience
 - [ ] Move adapter context and scan lifecycle into a clear Scanner workflow while retaining one-click Quick Scan.
 - [ ] Add scan profile model and explain each profile's methods and impact.
 - [ ] Add elapsed time, truthful progress, warnings, cancellation and completion summary.
 - [ ] Add advanced target controls only as a separate advanced flow.
 
-### UI-3 — Network Map
+### UI-4 — Network Map
 - [ ] Add a scalable node view based on real discovered-device data.
 - [ ] Synchronize selection with Devices.
 - [ ] Mark gateway only when confirmed; do not infer physical links.
 
-### UI-4 — History and Settings
+### UI-5 — History and Settings
 - [ ] Implement local scan snapshots before presenting History as functional.
 - [ ] Add reopen/compare after persistence schema and migration tests exist.
 - [ ] Add settings only when each control is connected to runtime behavior.
 
-### UI-5 — Polish and release readiness
+### UI-6 — Polish and release readiness
 - [ ] Add UI tests for navigation, empty state, live results, selection, filtering and scan lifecycle.
 - [ ] Verify accessibility, high-DPI scaling, narrow layouts and long text.
 - [ ] Capture real application screenshots on Linux and compare against this specification.
