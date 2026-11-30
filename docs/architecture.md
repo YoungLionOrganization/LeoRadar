@@ -5,7 +5,7 @@
 The source tree is organized by responsibility:
 
 - `src/app/`: application entry point and process setup.
-- `src/ui/`: Qt Widgets presentation, centralized theme tokens and `ThemeManager` (application-wide QSS application, saved theme ID and fallback), the reusable `shell/NavigationRail`, `shell/NetworkToolbar` and `shell/StatusFooter` components, the data-driven `pages/OverviewPage`, `widgets/MetricCard` and explicit placeholder-page factory, numeric device filtering/sorting, and the tabbed device details widget.
+- `src/ui/`: Qt Widgets presentation, centralized theme tokens and `ThemeManager` (application-wide QSS application, saved theme ID and fallback), the reusable `shell/NavigationRail`, `shell/NetworkToolbar` and `shell/StatusFooter` components, the data-driven `pages/OverviewPage` and `pages/ScannerPage`, `widgets/MetricCard` and explicit placeholder-page factory, numeric device filtering/sorting, and the tabbed device details widget.
 - `src/core/`: scan request/report types, bounded scan coordination, and the shared device model/registry.
 - `src/discovery/`: discovery-method adapters. The ICMP adapter validates its executable, IPv4 unicast target and bounded timeout before running the platform ping executable through QProcess. The active ARP adapter currently sends one interface-scoped Linux Ethernet/ARP request per target; other platforms return an explicit unsupported result.
 - `src/platform/`: operating-system-specific integrations. Interface discovery enumerates supported active IPv4 adapters; the neighbor-table reader obtains existing IPv4 link-layer mappings without sending raw ARP frames.
@@ -18,6 +18,7 @@ The source tree is organized by responsibility:
 - `StatusFooter` owns the progress bar and accessible scan-status label; `MainWindow` updates them from scan events.
 - `MetricCard` owns its presentation and exposes its value label; the placeholder-page factory gives unfinished sections a consistent, explicit state.
 - `OverviewPage` owns its dashboard layout and local presentation state. It exposes narrow methods for target summary and device metrics, and emits a scan request rather than invoking the scan engine.
+- `ScannerPage` owns CIDR and timeout controls. It exposes those controls and emits explicit adapter-reset/scan requests; it does not perform scanning or discover interfaces itself.
 - These shell/widgets are independently testable. `MainWindow` still owns Devices and Scanner page construction and the page stack; those are the next extraction boundary.
 
 ## Current scan flow
