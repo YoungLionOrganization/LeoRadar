@@ -173,6 +173,7 @@ if(BUILD_TESTING)
         src/ui/widgets/metric_card.h
     )
     target_include_directories(leoradar-overview-page-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/pages
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/widgets
     )
