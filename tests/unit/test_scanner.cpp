@@ -13,6 +13,7 @@
 #include <QElapsedTimer>
 
 #include <atomic>
+#include <cmath>
 #include <limits>
 #include <thread>
 

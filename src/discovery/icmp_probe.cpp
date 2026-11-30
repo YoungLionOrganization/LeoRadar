@@ -2,6 +2,10 @@
 
 #include <QElapsedTimer>
 #include <QProcess>
+#include <QLocale>
+#include <QRegularExpression>
+
+#include <cmath>
 
 namespace {
 constexpr int kProcessStartupTimeoutMs = 1000;
@@ -21,12 +25,30 @@ QStringList pingArguments(const QString &ip, int timeoutMs)
 #endif
 }
 
-NetworkScanner::ProbeResult classifyExitCode(int exitCode)
+std::optional<double> parseLatency(const QByteArray &output)
+{
+    static const QRegularExpression expression(
+        QStringLiteral(R"(\btime\s*=\s*([0-9]+(?:[.,][0-9]+)?)\s*ms\b)"),
+        QRegularExpression::CaseInsensitiveOption);
+    const QString text = QString::fromLocal8Bit(output);
+    const auto match = expression.match(text);
+    if (!match.hasMatch())
+        return std::nullopt;
+
+    bool ok = false;
+    const QString numeric = QString(match.captured(1)).replace(',', '.');
+    const double value = QLocale::c().toDouble(numeric, &ok);
+    if (!ok || !std::isfinite(value) || value < 0.0)
+        return std::nullopt;
+    return value;
+}
+
+NetworkScanner::ProbeResult classifyExitCode(int exitCode, const QByteArray &output)
 {
     using Outcome = NetworkScanner::ProbeOutcome;
 
     if (exitCode == 0)
-        return {Outcome::Reachable, {}};
+        return {Outcome::Reachable, {}, parseLatency(output)};
 
 #if defined(Q_OS_WIN)
     Q_UNUSED(exitCode);
@@ -99,5 +121,6 @@ NetworkScanner::ProbeResult IcmpProbe::run(
                 QString("ping işlemi beklenmedik biçimde sonlandı: %1").arg(process.errorString())};
     }
 
-    return classifyExitCode(process.exitCode());
+    const QByteArray output = process.readAllStandardOutput() + process.readAllStandardError();
+    return classifyExitCode(process.exitCode(), output);
 }

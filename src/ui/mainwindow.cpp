@@ -1111,6 +1111,7 @@ void MainWindow::addResult(const ScanResult &result, DiscoveryMethod method)
     observation.address = address;
     observation.method = method;
     observation.hostname = result.hostname;
+    observation.latencyMs = result.latencyMs;
     observation.reachable = result.status == "Çevrimiçi";
     addObservation(observation);
 }

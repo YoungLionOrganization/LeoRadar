@@ -8,12 +8,14 @@
 #include <QVector>
 
 #include <functional>
+#include <optional>
 
 struct ScanResult
 {
     QString ip;
     QString hostname;
     QString status;
+    std::optional<double> latencyMs;
 };
 
 struct ScanRequest
@@ -61,6 +63,7 @@ public:
     {
         ProbeOutcome outcome{ProbeOutcome::NoResponse};
         QString error;
+        std::optional<double> latencyMs;
     };
 
     // Optional injected probe for deterministic tests and future discovery backends.

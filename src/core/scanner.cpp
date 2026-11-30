@@ -221,7 +221,7 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
                 if (probeResult.outcome != ProbeOutcome::Reachable || shouldStop())
                     continue;
 
-                const ScanResult result{ip, {}, "Çevrimiçi"};
+                const ScanResult result{ip, {}, "Çevrimiçi", probeResult.latencyMs};
                 {
                     QMutexLocker lock(&resultMutex);
                     found.append(result);
