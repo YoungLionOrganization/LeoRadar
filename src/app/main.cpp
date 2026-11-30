@@ -1,7 +1,9 @@
 #include "mainwindow.h"
+#include "theme_manager.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDebug>
 
 int main(int argc, char *argv[])
 {
@@ -9,6 +11,9 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName("LeoRadar");
     QCoreApplication::setApplicationVersion("0.1.0");
     QCoreApplication::setOrganizationName("YoungLionOrganization");
+
+    if (!ThemeManager::apply(app, ThemeManager::savedTheme()))
+        qWarning() << "LeoRadar: theme resources could not be loaded; using the native Qt style.";
 
     QCommandLineParser parser;
     parser.addHelpOption();
