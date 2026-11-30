@@ -2,6 +2,7 @@
 #include "shell/navigation_rail.h"
 #include "widgets/metric_card.h"
 #include "widgets/placeholder_page.h"
+#include "shell/status_footer.h"
 #include "device_filter_proxy_model.h"
 #include "device_details_widget.h"
 #include "design_tokens.h"
@@ -581,19 +582,9 @@ MainWindow::MainWindow(QWidget *parent)
     m_pages->addWidget(createPlaceholderPage("Ayarlar",
         "Varsayılan tarama ayarları, zaman aşımı, eşzamanlılık ve dışa aktarma tercihleri ilgili özellikler bağlandığında burada sunulacak."));
 
-    auto *footer = new QWidget;
-    auto *footerLayout = new QVBoxLayout(footer);
-    footerLayout->setContentsMargins(0, 0, 0, 0);
-    m_progress = new QProgressBar;
-    m_progress->setTextVisible(false);
-    m_progress->setRange(0, 1);
-    m_progress->setValue(0);
-    m_progress->hide();
-    m_statusLabel = new QLabel("Hazır · Yalnızca seçtiğiniz IPv4 ağı taranır.");
-    m_statusLabel->setObjectName("StatusFooter");
-    m_statusLabel->setAccessibleName("Tarama durumu");
-    footerLayout->addWidget(m_progress);
-    footerLayout->addWidget(m_statusLabel);
+    auto *footer = new StatusFooter;
+    m_progress = footer->progressBar();
+    m_statusLabel = footer->statusLabel();
     workspaceLayout->addWidget(footer);
     root->addWidget(workspace, 1);
     setCentralWidget(central);
