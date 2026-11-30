@@ -1,6 +1,5 @@
 #include "mainwindow.h"
 #include "shell/navigation_rail.h"
-#include "widgets/metric_card.h"
 #include "widgets/placeholder_page.h"
 #include "shell/status_footer.h"
 #include "shell/network_toolbar.h"
@@ -29,7 +28,6 @@
 #include <QFontDatabase>
 #include <QColor>
 #include <QBrush>
-#include <QGridLayout>
 #include <QHeaderView>
 #include <QHostInfo>
 #include <QLabel>
@@ -38,10 +36,8 @@
 #include <QMessageBox>
 #include <QMetaObject>
 #include <QProgressBar>
-#include <QStyle>
 #include <QShortcut>
 #include <QKeySequence>
-#include <QSize>
 #include <QStringList>
 #include <QPushButton>
 #include <QRegularExpression>
