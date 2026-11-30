@@ -94,7 +94,7 @@ if(BUILD_TESTING)
         src/ui/device_filter_proxy_model.h
     )
     target_include_directories(leoradar-ui-model-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/ui)
-    target_link_libraries(leoradar-ui-model-tests PRIVATE Qt6::Widgets Qt6::Test)
+    target_link_libraries(leoradar-ui-model-tests PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
     leoradar_enable_warnings(leoradar-ui-model-tests)
 
     add_test(NAME ui-device-filter-tests COMMAND leoradar-ui-model-tests)
