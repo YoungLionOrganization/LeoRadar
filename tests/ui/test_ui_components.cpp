@@ -3,6 +3,7 @@
 
 #include <QLabel>
 #include <memory>
+#include <QWidget>
 #include <QtTest>
 
 class UiComponentTests final : public QObject
