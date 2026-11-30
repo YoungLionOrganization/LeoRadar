@@ -88,3 +88,8 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 ### Overview page UI tests
 
 `leoradar-overview-page-tests` verifies the initial metric/target state, dashboard data updates, open-port reset behavior and the quick-scan request signal. It runs with `QT_QPA_PLATFORM=offscreen`.
+
+
+### Scanner page UI tests
+
+`leoradar-scanner-page-tests` verifies that CIDR and timeout controls use the scanner's supported bounds and that adapter-reset/scan actions emit explicit signals. It runs with `QT_QPA_PLATFORM=offscreen`.
