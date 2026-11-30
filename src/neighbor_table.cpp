@@ -48,10 +48,6 @@
 #include <sys/time.h>
 #include <unistd.h>
 #elif defined(Q_OS_WIN)
-#include <winsock2.h>
-#include <iphlpapi.h>
-#include <netioapi.h>
-#include <ws2tcpip.h>
 #elif defined(Q_OS_MACOS)
 #include <arpa/inet.h>
 #include <errno.h>
