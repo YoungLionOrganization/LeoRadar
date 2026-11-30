@@ -90,6 +90,7 @@ struct __attribute__((packed)) ArpEthernetFrame
     unsigned char targetMac[6];
     quint32 targetIp;
 };
+static_assert(sizeof(ArpEthernetFrame) == 42);
 
 bool sameMac(const unsigned char *left, const unsigned char *right)
 {
