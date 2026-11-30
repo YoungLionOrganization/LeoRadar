@@ -30,6 +30,7 @@
 #include <QHostInfo>
 #include <QLabel>
 #include <QLineEdit>
+#include <QList>
 #include <QMessageBox>
 #include <QMetaObject>
 #include <QProgressBar>
@@ -37,6 +38,7 @@
 #include <QShortcut>
 #include <QKeySequence>
 #include <QSize>
+#include <QStringList>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QStackedWidget>
