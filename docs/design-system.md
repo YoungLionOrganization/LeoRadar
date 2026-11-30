@@ -8,7 +8,7 @@ LeoRadar is a focused desktop network-discovery tool: technical enough for admin
 
 ## Visual language
 
-- Dark navy foundation with electric-blue/cyan action accents.
+- Dark charcoal foundation with restrained antique-gold and champagne-gold action accents.
 - Quiet layered surfaces, restrained borders, clear hierarchy; no excessive glow, gradients, neon or decorative clutter.
 - Use consistent navigation icons, compact scan controls, restrained metric accents, and a clear scan-context card on Overview.
 - Give inputs, tables, scrollbars, tooltips and disabled/focus/hover states the same visual treatment.
@@ -21,20 +21,20 @@ LeoRadar is a focused desktop network-discovery tool: technical enough for admin
 
 | Token | Value | Purpose |
 |---|---|---|
-| Background | #0D1520 | Main application canvas |
-| Sidebar | #111C2B | Navigation rail |
-| Surface | #172535 | Cards and metric cards |
-| Surface elevated | #1B2B3B | Hover, popup and tooltip surfaces |
-| Border | #293B4D | Separators and outlines |
-| Primary | #2796DC | Main actions and active navigation |
-| Accent | #53B9FF | Active scan and focus accent |
-| Text primary | #E6EDF5 | Main text |
-| Text secondary | #9FB1C3 | Supporting text |
-| Success | #65D9A0 | Online/success |
-| Warning | #F2C66D | Partial/uncertain |
-| Error | #F07878 | Failure/error |
+| Background | #0B0C0A | Main application canvas |
+| Sidebar | #11110D | Navigation rail |
+| Surface | #1D1A12 | Cards and metric cards |
+| Surface elevated | #252014 | Hover, popup and tooltip surfaces |
+| Border | #3B321F | Separators and outlines |
+| Primary | #A87922 | Main actions and active navigation |
+| Accent | #F0C96A | Active scan and focus accent |
+| Text primary | #E9E1CF | Main text |
+| Text secondary | #D0C4A6 | Supporting text |
+| Success | #79B98B | Online/success |
+| Warning | #E0B653 | Partial/uncertain |
+| Error | #E18478 | Failure/error |
 
-These are design tokens, not permission to hardcode unrelated colors in individual widgets. Centralize future refinements in the application style layer.
+These are design tokens, not permission to hardcode unrelated colors in individual widgets. Centralize future refinements in the application style layer. Gold is reserved for primary actions, selected states and keyboard focus; status colors remain distinct.
 
 ## Application shell
 
@@ -96,7 +96,7 @@ Navigation must be real. Unimplemented pages may show an explicit “In developm
 
 ### Settings
 - Default adapter/profile, timeout and bounded concurrency.
-- Theme (dark is the initial supported theme), export defaults and history retention.
+- Theme (Dark Gold is the initial supported theme), export defaults and history retention.
 - Advanced permissions, dependencies, privacy and About information.
 - Every setting must affect behavior; do not ship decorative controls.
 
