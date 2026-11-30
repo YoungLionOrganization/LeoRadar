@@ -1,6 +1,7 @@
 #include "icmp_probe.h"
 
 #include <QElapsedTimer>
+#include <QHostAddress>
 #include <QProcess>
 #include <QLocale>
 #include <QRegularExpression>
@@ -11,6 +12,29 @@ namespace {
 constexpr int kProcessStartupTimeoutMs = 1000;
 constexpr int kProcessShutdownGraceMs = 1500;
 constexpr int kCancellationPollIntervalMs = 50;
+
+bool cancellationRequested(const NetworkScanner::CancelCheck &shouldStop)
+{
+    if (!shouldStop)
+        return false;
+    try {
+        return shouldStop();
+    } catch (...) {
+        // A broken cancellation callback must fail closed: do not start more work.
+        return true;
+    }
+}
+
+bool isValidTarget(const QString &ip)
+{
+    QHostAddress address;
+    if (!address.setAddress(ip.trimmed())
+        || address.protocol() != QAbstractSocket::IPv4Protocol
+        || address.isNull() || address.isLoopback() || address.isMulticast()
+        || address == QHostAddress::AnyIPv4 || address == QHostAddress::Broadcast)
+        return false;
+    return true;
+}
 
 QStringList pingArguments(const QString &ip, int timeoutMs)
 {
@@ -78,8 +102,25 @@ NetworkScanner::ProbeResult IcmpProbe::run(
 {
     using Outcome = NetworkScanner::ProbeOutcome;
 
+    if (cancellationRequested(shouldStop))
+        return {Outcome::Cancelled, {}};
+
+    if (executable.trimmed().isEmpty())
+        return {Outcome::Failed, "ping çalıştırılabilir dosyasının yolu boş olamaz."};
+
+    if (!isValidTarget(ip))
+        return {Outcome::Failed, "ICMP keşfi için tek noktaya yayın yapan geçerli bir IPv4 adresi gerekir."};
+
+    if (timeoutMs < NetworkScanner::MinimumTimeoutMs
+        || timeoutMs > NetworkScanner::MaximumTimeoutMs) {
+        return {Outcome::Failed,
+                QString("ICMP zaman aşımı %1–%2 ms arasında olmalıdır.")
+                    .arg(NetworkScanner::MinimumTimeoutMs)
+                    .arg(NetworkScanner::MaximumTimeoutMs)};
+    }
+
     QProcess process;
-    process.start(executable, pingArguments(ip, timeoutMs));
+    process.start(executable, pingArguments(ip.trimmed(), timeoutMs));
 
     if (!process.waitForStarted(kProcessStartupTimeoutMs)) {
         const QProcess::ProcessError processError = process.error();
@@ -99,7 +140,7 @@ NetworkScanner::ProbeResult IcmpProbe::run(
     const int processTimeoutMs = timeoutMs + kProcessShutdownGraceMs;
 
     while (process.state() != QProcess::NotRunning) {
-        if (shouldStop && shouldStop()) {
+        if (cancellationRequested(shouldStop)) {
             process.kill();
             process.waitForFinished();
             return {Outcome::Cancelled, {}};
