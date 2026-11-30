@@ -21,6 +21,9 @@ ctest --test-dir build-quality --output-on-failure
 
 ## Current automated coverage
 
+- `ui-design-token-tests` verifies that the embedded dark stylesheet loads and all centralized color, typography and pixel placeholders resolve.
+- `ui-device-filter-tests` verifies numeric IPv4 sorting, status filtering and case-insensitive search across device columns.
+
 `scanner-unit-tests` covers:
 
 - IPv4 CIDR parsing and network normalization.

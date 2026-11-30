@@ -1,5 +1,6 @@
 #include "device_filter_proxy_model.h"
 
+#include <QAbstractSocket>
 #include <QHostAddress>
 
 DeviceFilterProxyModel::DeviceFilterProxyModel(QObject *parent)
