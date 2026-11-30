@@ -1,4 +1,8 @@
 #include "design_tokens.h"
+#include "theme_manager.h"
+
+#include <QApplication>
+#include <QSettings>
 
 #include <QtTest>
 
@@ -25,6 +29,25 @@ private slots:
         QCOMPARE(DesignTokens::successColor(), QStringLiteral("#79B98B"));
         QCOMPARE(DesignTokens::secondaryTextColor(), QStringLiteral("#D0C4A6"));
         QVERIFY(!style.contains(QStringLiteral("#2796DC")));
+    }
+
+    void themeManagerAppliesAndPersistsDarkGold()
+    {
+        QSettings settings;
+        settings.remove(QStringLiteral("appearance/theme"));
+
+        auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
+        QVERIFY(application);
+        QVERIFY(ThemeManager::apply(*application, ThemeId::DarkGold));
+        QCOMPARE(application->styleSheet(), DesignTokens::styleSheet());
+        QCOMPARE(ThemeManager::savedTheme(), ThemeId::DarkGold);
+        QCOMPARE(settings.value(QStringLiteral("appearance/theme")).toString(),
+                 QStringLiteral("dark-gold"));
+        QCOMPARE(ThemeManager::themeName(ThemeId::DarkGold), QStringLiteral("Dark Gold"));
+
+        settings.setValue(QStringLiteral("appearance/theme"), QStringLiteral("removed-theme"));
+        QCOMPARE(ThemeManager::savedTheme(), ThemeId::DarkGold);
+        settings.remove(QStringLiteral("appearance/theme"));
     }
 };
 
