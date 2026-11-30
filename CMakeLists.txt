@@ -67,6 +67,22 @@ if(BUILD_TESTING)
     add_test(NAME scanner-unit-tests COMMAND leoradar-tests)
     set_tests_properties(scanner-unit-tests PROPERTIES TIMEOUT 20)
 
+    add_executable(leoradar-ui-tests
+        tests/ui/test_design_tokens.cpp
+        src/ui/design_tokens.cpp
+        src/ui/design_tokens.h
+        resources/leoradar.qrc
+    )
+    target_include_directories(leoradar-ui-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/ui)
+    target_link_libraries(leoradar-ui-tests PRIVATE Qt6::Widgets Qt6::Test)
+    leoradar_enable_warnings(leoradar-ui-tests)
+
+    add_test(NAME ui-design-token-tests COMMAND leoradar-ui-tests)
+    set_tests_properties(ui-design-token-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+    )
+
     add_test(NAME app-starts COMMAND leoradar --version)
     set_tests_properties(app-starts PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
