@@ -56,6 +56,8 @@ qt_add_executable(leoradar
     src/ui/shell/network_toolbar.h
     src/ui/pages/overview_page.cpp
     src/ui/pages/overview_page.h
+    src/ui/pages/scanner_page.cpp
+    src/ui/pages/scanner_page.h
     src/ui/widgets/metric_card.cpp
     src/ui/widgets/metric_card.h
     src/ui/widgets/placeholder_page.cpp
@@ -136,6 +138,30 @@ if(BUILD_TESTING)
 
     add_test(NAME ui-navigation-tests COMMAND leoradar-navigation-tests)
     set_tests_properties(ui-navigation-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+    )
+
+    add_executable(leoradar-scanner-page-tests
+        tests/ui/test_scanner_page.cpp
+        src/ui/pages/scanner_page.cpp
+        src/ui/pages/scanner_page.h
+        src/core/scanner.cpp
+        src/core/scanner.h
+    )
+    target_include_directories(leoradar-scanner-page-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/pages
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/core
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/discovery
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/platform
+    )
+    target_link_libraries(leoradar-scanner-page-tests PRIVATE
+        Qt6::Widgets Qt6::Network Qt6::Test
+    )
+    leoradar_enable_warnings(leoradar-scanner-page-tests)
+
+    add_test(NAME ui-scanner-page-tests COMMAND leoradar-scanner-page-tests)
+    set_tests_properties(ui-scanner-page-tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 20
     )
