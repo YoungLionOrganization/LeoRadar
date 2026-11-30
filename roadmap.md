@@ -625,8 +625,9 @@ The visual direction above is binding. The following stages are ordered to avoid
 - [ ] Add a theme selector only when at least two complete themes are supported.
 
 ### UI-1 — UI shell and component system
-- [ ] Centralize color, typography, spacing and component tokens.
+- [x] Centralize color, typography, spacing and component tokens (Dark Gold palette, spacing/font tokens and modular QSS are centralized).
 - [ ] Split MainWindow into shell/navigation/topbar/status components without changing behavior.
+  - [x] Extract the accessible sidebar as `src/ui/shell/NavigationRail`, with a page-selection signal and dedicated UI tests.
 - [ ] Extract Overview, Devices, Scanner and placeholder pages into separate page widgets.
 - [ ] Implement reusable buttons, metric cards, status indicators, empty/error states and table conventions.
 - [ ] Validate minimum window size, keyboard navigation, accessibility and scaling.
