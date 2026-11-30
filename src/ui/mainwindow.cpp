@@ -3,6 +3,7 @@
 #include "widgets/metric_card.h"
 #include "widgets/placeholder_page.h"
 #include "shell/status_footer.h"
+#include "shell/network_toolbar.h"
 #include "device_filter_proxy_model.h"
 #include "device_details_widget.h"
 #include "design_tokens.h"
@@ -80,41 +81,12 @@ MainWindow::MainWindow(QWidget *parent)
     workspaceLayout->setContentsMargins(24, 20, 24, 14);
     workspaceLayout->setSpacing(16);
 
-    // Global network context and scan actions.
-    auto *topbar = new QFrame;
-    topbar->setObjectName("Topbar");
-    auto *topLayout = new QHBoxLayout(topbar);
-    topLayout->setContentsMargins(16, 12, 16, 12);
-    topLayout->setSpacing(10);
-    auto *networkLabel = new QLabel("AĞ");
-    networkLabel->setObjectName("Section");
-    m_interfaceCombo = new QComboBox;
-    m_interfaceCombo->setMinimumWidth(190);
-    m_interfaceCombo->setMinimumHeight(40);
-    m_interfaceCombo->setAccessibleName("Taranacak ağ adaptörü");
-    m_interfaceCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_interfaceCombo->setMinimumContentsLength(16);
-    m_refreshButton = new QPushButton;
-    m_refreshButton->setIcon(style()->standardIcon(QStyle::SP_BrowserReload));
-    m_refreshButton->setIconSize(QSize(16, 16));
-    m_refreshButton->setFixedSize(40, 40);
-    m_refreshButton->setToolTip("Ağ arayüzlerini yeniden tara");
-    m_refreshButton->setAccessibleName("Ağ arayüzlerini yenile");
-    m_refreshButton->setToolTip("Ağ arayüzlerini yenile (F5)");
-    m_scanButton = new QPushButton("Taramayı başlat");
-    m_scanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
-    m_scanButton->setIconSize(QSize(15, 15));
-    m_scanButton->setToolTip("Tarayıcı bölümünde belirlediğiniz IPv4 hedefini tara (Ctrl+Enter)");
-    m_scanButton->setObjectName("Primary");
-    m_stopButton = new QPushButton("Durdur");
-    m_stopButton->setIcon(style()->standardIcon(QStyle::SP_MediaStop));
-    m_stopButton->setEnabled(false);
-    topLayout->addWidget(networkLabel);
-    topLayout->addWidget(m_interfaceCombo, 1);
-    topLayout->addWidget(m_refreshButton);
-    topLayout->addSpacing(8);
-    topLayout->addWidget(m_scanButton);
-    topLayout->addWidget(m_stopButton);
+    // Global network context and scan actions are owned by NetworkToolbar.
+    auto *topbar = new NetworkToolbar(workspace);
+    m_interfaceCombo = topbar->interfaceCombo();
+    m_refreshButton = topbar->refreshButton();
+    m_scanButton = topbar->scanButton();
+    m_stopButton = topbar->stopButton();
     workspaceLayout->addWidget(topbar);
 
     m_pages = new QStackedWidget;
