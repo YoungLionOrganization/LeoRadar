@@ -619,7 +619,7 @@ The visual direction above is binding. The following stages are ordered to avoid
 
 ### UI-0 — Theme infrastructure (current execution focus)
 - [ ] Verify the implemented ThemeManager in a real Qt build/CI run (application-wide stylesheet, QSettings persistence and unknown-ID fallback are implemented and covered by UI tests).
-- [ ] Keep Dark Gold as the only supported theme until another complete palette and QSS set exists.
+- [x] Keep Dark Gold as the only supported theme until another complete palette and QSS set exists.
 - [ ] Validate resource loading, token resolution, fallback and preference persistence.
 - [x] Move stylesheet application from individual windows to QApplication.
 - [ ] Add a theme selector only when at least two complete themes are supported.
