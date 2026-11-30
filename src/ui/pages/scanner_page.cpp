@@ -2,11 +2,13 @@
 
 #include "scanner.h"
 
+#include <QFrame>
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QStyle>
 #include <QVBoxLayout>
 
 ScannerPage::ScannerPage(QWidget *parent)
@@ -92,6 +94,7 @@ ScannerPage::ScannerPage(QWidget *parent)
 
     auto *scanButton = new QPushButton("Bu ayarlarla tara", card);
     scanButton->setObjectName("Primary");
+    scanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
     actions->addWidget(scanButton);
     cardLayout->addLayout(actions);
 
