@@ -4,6 +4,7 @@
 #include "widgets/placeholder_page.h"
 #include "shell/status_footer.h"
 #include "shell/network_toolbar.h"
+#include "pages/overview_page.h"
 #include "device_filter_proxy_model.h"
 #include "device_details_widget.h"
 #include "design_tokens.h"
@@ -92,104 +93,10 @@ MainWindow::MainWindow(QWidget *parent)
     m_pages = new QStackedWidget;
     workspaceLayout->addWidget(m_pages, 1);
 
-    // Overview page.
-    auto *overview = new QWidget;
-    auto *overviewLayout = new QVBoxLayout(overview);
-    overviewLayout->setContentsMargins(4, 8, 4, 8);
-    overviewLayout->setSpacing(18);
-    auto *overviewTitle = new QLabel("Genel Bakış");
-    overviewTitle->setObjectName("PageTitle");
-    auto *overviewSubtitle = new QLabel("Yerel ağınızın genel durumu ve son keşif özeti.");
-    overviewSubtitle->setObjectName("Subtitle");
-    overviewLayout->addWidget(overviewTitle);
-    overviewLayout->addWidget(overviewSubtitle);
-
-    auto *metrics = new QGridLayout;
-    metrics->setSpacing(14);
-    auto *discoveredCard = new MetricCard("BULUNAN CİHAZLAR", "Bu taramada bulunan cihazlar");
-    auto *onlineCard = new MetricCard("ÇEVRİMİÇİ", "ICMP yanıtı alınan cihazlar");
-    auto *unknownCard = new MetricCard("BİLİNMEYEN", "Diğer keşif yöntemleri eklenecek");
-    auto *portsCard = new MetricCard("AÇIK PORTLAR", "Port taraması henüz etkin değil");
-    m_discoveredValue = discoveredCard->valueLabel();
-    m_onlineValue = onlineCard->valueLabel();
-    m_unknownValue = unknownCard->valueLabel();
-    m_portsValue = portsCard->valueLabel();
-    metrics->addWidget(discoveredCard, 0, 0);
-    metrics->addWidget(onlineCard, 0, 1);
-    metrics->addWidget(unknownCard, 0, 2);
-    metrics->addWidget(portsCard, 0, 3);
-
-
-
-
-    overviewLayout->addLayout(metrics);
-
-    auto *welcome = new QFrame;
-    welcome->setObjectName("EmptyState");
-    auto *welcomeLayout = new QHBoxLayout(welcome);
-    welcomeLayout->setContentsMargins(24, 22, 24, 22);
-    welcomeLayout->setSpacing(22);
-    auto *welcomeCopy = new QVBoxLayout;
-    welcomeCopy->setSpacing(8);
-    auto *eyebrow = new QLabel("HIZLI KEŞİF");
-    eyebrow->setObjectName("EmptyStateEyebrow");
-    auto *welcomeTitle = new QLabel("Ağınızı keşfetmeye hazır mısınız?");
-    welcomeTitle->setObjectName("EmptyStateTitle");
-    auto *welcomeText = new QLabel("Wi-Fi veya Ethernet adaptörünüzü seçin. LeoRadar yerel IPv4 ağınızı otomatik algılar ve tek tıklamayla taramayı başlatır.");
-    welcomeText->setObjectName("Subtitle");
-    welcomeText->setWordWrap(true);
-    welcomeCopy->addWidget(eyebrow);
-    welcomeCopy->addWidget(welcomeTitle);
-    welcomeCopy->addWidget(welcomeText);
-    auto *heroAction = new QPushButton("Taramayı başlat");
-    heroAction->setObjectName("Primary");
-    heroAction->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
-    heroAction->setMinimumWidth(150);
-    connect(heroAction, &QPushButton::clicked, this, [this] { m_scanButton->click(); });
-    welcomeLayout->addLayout(welcomeCopy, 1);
-    welcomeLayout->addWidget(heroAction, 0, Qt::AlignVCenter);
-    auto *overviewCards = new QHBoxLayout;
-    overviewCards->setSpacing(14);
-    overviewCards->addWidget(welcome, 2);
-
-    auto *contextCard = new QFrame;
-    contextCard->setObjectName("Panel");
-    contextCard->setMinimumWidth(220);
-    auto *contextLayout = new QVBoxLayout(contextCard);
-    contextLayout->setContentsMargins(18, 18, 18, 18);
-    contextLayout->setSpacing(8);
-    auto *contextHeading = new QLabel("TARAMA BAĞLAMI");
-    contextHeading->setObjectName("Section");
-    auto *targetCaption = new QLabel("TARAMA HEDEFİ");
-    targetCaption->setObjectName("MetricHint");
-    m_targetSummary = new QLabel("Etkin IPv4 adaptörü bekleniyor");
-    m_targetSummary->setObjectName("ContextValue");
-    m_targetSummary->setWordWrap(true);
-    auto *modeCaption = new QLabel("TARAMA MODU");
-    modeCaption->setObjectName("MetricHint");
-    auto *modeValue = new QLabel("Hızlı tarama · ICMP keşfi");
-    modeValue->setObjectName("ContextMode");
-    auto *contextDivider = new QFrame;
-    contextDivider->setObjectName("SidebarDivider");
-    contextDivider->setFixedHeight(1);
-    auto *contextHint = new QLabel("Hedefi Tarayıcı bölümünden düzenleyebilir veya adaptör ağına döndürebilirsiniz.");
-    contextHint->setObjectName("MetricHint");
-    contextHint->setWordWrap(true);
-    contextLayout->addWidget(contextHeading);
-    contextLayout->addSpacing(4);
-    contextLayout->addWidget(targetCaption);
-    contextLayout->addWidget(m_targetSummary);
-    contextLayout->addSpacing(4);
-    contextLayout->addWidget(contextDivider);
-    contextLayout->addSpacing(4);
-    contextLayout->addWidget(modeCaption);
-    contextLayout->addWidget(modeValue);
-    contextLayout->addStretch();
-    contextLayout->addWidget(contextHint);
-    overviewCards->addWidget(contextCard, 1);
-    overviewLayout->addLayout(overviewCards);
-    overviewLayout->addStretch();
-    m_pages->addWidget(overview);
+    m_overviewPage = new OverviewPage;
+    connect(m_overviewPage, &OverviewPage::scanRequested,
+            m_scanButton, &QPushButton::click);
+    m_pages->addWidget(m_overviewPage);
 
     // Devices page: searchable live table plus contextual details.
     auto *devices = new QWidget;
@@ -540,9 +447,8 @@ MainWindow::MainWindow(QWidget *parent)
         m_targetEdit->setProperty("customTarget", true);
     });
     connect(m_targetEdit, &QLineEdit::textChanged, this, [this](const QString &target) {
-        if (m_targetSummary)
-            m_targetSummary->setText(target.trimmed().isEmpty()
-                ? "Hedef ağ belirtilmedi" : target.trimmed());
+        m_overviewPage->setTargetSummary(target.trimmed().isEmpty()
+            ? "Hedef ağ belirtilmedi" : target.trimmed());
         m_scanButton->setEnabled(!target.trimmed().isEmpty());
     });
 
@@ -597,9 +503,8 @@ MainWindow::MainWindow(QWidget *parent)
             if (m_targetEdit && !m_targetEdit->property("customTarget").toBool())
                 m_targetEdit->setText(m_interfaceCombo->currentData().toString());
             m_statusLabel->setText("Seçili ağ arayüzü: " + m_interfaceCombo->currentText());
-            if (m_targetSummary)
-                m_targetSummary->setText(m_targetEdit
-                    ? m_targetEdit->text().trimmed() : m_interfaceCombo->currentText());
+            m_overviewPage->setTargetSummary(m_targetEdit
+                ? m_targetEdit->text().trimmed() : m_interfaceCombo->currentText());
         }
     });
 
@@ -653,11 +558,9 @@ void MainWindow::detectNetwork()
     }
     const bool hasTarget = m_targetEdit && !m_targetEdit->text().trimmed().isEmpty();
     m_scanButton->setEnabled(hasTarget);
-    if (m_targetSummary) {
-        m_targetSummary->setText(hasTarget
-            ? m_targetEdit->text().trimmed()
-            : "Desteklenen aktif IPv4 arayüzü bulunamadı");
-    }
+    m_overviewPage->setTargetSummary(hasTarget
+        ? m_targetEdit->text().trimmed()
+        : "Desteklenen aktif IPv4 arayüzü bulunamadı");
     m_statusLabel->setText(hasNetwork
         ? QString("%1 desteklenen IPv4 ağ arayüzü bulundu. Tarama için hazır.")
               .arg(m_interfaceCombo->count())
@@ -697,7 +600,7 @@ void MainWindow::startScan()
     m_deviceRegistry.clear();
     m_model->removeRows(0, m_model->rowCount());
     updateDeviceCount();
-    m_portsValue->setText("—");
+    m_overviewPage->resetOpenPorts();
     m_cancelRequested = false;
     const quint64 scanGeneration = ++m_scanGeneration;
     m_statusLabel->setText("Ağ taranıyor: " + targetCidr);
@@ -899,9 +802,7 @@ void MainWindow::updateDeviceMetrics()
             ++unknown;
     }
 
-    m_discoveredValue->setText(QString::number(devices.size()));
-    m_onlineValue->setText(QString::number(online));
-    m_unknownValue->setText(QString::number(unknown));
+    m_overviewPage->setDeviceMetrics(devices.size(), online, unknown);
 }
 
 void MainWindow::updateDeviceDetails()
