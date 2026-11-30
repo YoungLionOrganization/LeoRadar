@@ -2,7 +2,7 @@
 #include "placeholder_page.h"
 
 #include <QLabel>
-#include <QVBoxLayout>
+#include <memory>
 #include <QtTest>
 
 class UiComponentTests final : public QObject
