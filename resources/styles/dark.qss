@@ -2,7 +2,7 @@
         QWidget {
             background: @COLOR_00@;
             color: @COLOR_45@;
-            font-family: "Inter", "Noto Sans", sans-serif;
+            font-family: @FONT_FAMILY@;
             font-size: @PX_00@;
         }
         QMainWindow, QWidget#qt_scrollarea_viewport { background: @COLOR_00@; }

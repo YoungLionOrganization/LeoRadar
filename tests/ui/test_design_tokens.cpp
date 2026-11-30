@@ -15,6 +15,8 @@ private slots:
         QVERIFY(style.contains(QStringLiteral("#E6EDF5")));
         QVERIFY(!style.contains(QStringLiteral("@COLOR_")));
         QVERIFY(!style.contains(QStringLiteral("@PX_")));
+        QVERIFY(!style.contains(QStringLiteral("@FONT_")));
+        QVERIFY(style.contains(QStringLiteral("Inter")));
     }
 };
 

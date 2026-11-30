@@ -11,6 +11,7 @@ QString DesignTokens::styleSheet()
 
     QString style = QString::fromUtf8(file.readAll());
     const QHash<QString, QString> tokens{
+        {QStringLiteral("@FONT_FAMILY@"), QStringLiteral("\\"Inter\\", \\"Noto Sans\\", sans-serif")},
         {QStringLiteral("@COLOR_00@"), QStringLiteral("#0D1520")},
         {QStringLiteral("@COLOR_01@"), QStringLiteral("#0F1925")},
         {QStringLiteral("@COLOR_02@"), QStringLiteral("#105D91")},
