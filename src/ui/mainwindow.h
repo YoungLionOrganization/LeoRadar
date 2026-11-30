@@ -18,6 +18,7 @@ class DeviceDetailsWidget;
 class QSortFilterProxyModel;
 class QStackedWidget;
 class NavigationRail;
+class OverviewPage;
 class QLineEdit;
 class QSpinBox;
 
@@ -56,17 +57,13 @@ private:
     QPushButton *m_refreshButton{};
     QLabel *m_statusLabel{};
     QLabel *m_countLabel{};
-    QLabel *m_discoveredValue{};
-    QLabel *m_onlineValue{};
-    QLabel *m_unknownValue{};
-    QLabel *m_portsValue{};
-    QLabel *m_targetSummary{};
     QProgressBar *m_progress{};
     QTableView *m_table{};
     QStandardItemModel *m_model{};
     DeviceFilterProxyModel *m_proxy{};
     DeviceDetailsWidget *m_deviceDetailsWidget{};
     QStackedWidget *m_pages{};
+    OverviewPage *m_overviewPage{};
     NavigationRail *m_navigation{};
     QFutureWatcher<ScanReport> *m_watcher{};
     DeviceRegistry m_deviceRegistry;
