@@ -475,7 +475,7 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 - [x] CIDR ve hedef aralığı doğrulamasını testlerle güvenceye almak.
 - [ ] ICMP keşfini platform bağımlılıklarıyla güvenilir hale getirmek.
 - [x] ICMP taraması sonrasında işletim sisteminin IPv4 ARP/komşu tablosundan MAC bilgisi zenginleştirmesi (Linux rtnetlink, Windows GetIpNetTable, macOS route table; CI'da salt-okunur cache smoke testi; aktif raw-ARP taraması değildir).
-- [ ] Bağımsız aktif ARP probe modülünü tasarlamak ve uygulamak (ayrı izin/güvenlik değerlendirmesi).
+- [ ] Bağımsız aktif ARP probe modülünü tüm hedef platformlarda tamamlamak (Linux için arayüz kapsamı doğrulanan raw ARP ilk uygulaması eklendi; CAP_NET_RAW gerekir; Windows/macOS backend'leri ve gerçek ağ entegrasyon testleri bekliyor).
 - [x] Ortak Device modelini oluşturmak.
 - [x] Aynı IP'den gelen keşif bilgilerini birleştirmek.
 - [x] Canlı sonuç tablosu ve gerçek ilerleme/iptal akışı (worker tabanlı hedef sayımı, sıralı ilerleme bildirimleri, GUI kuyruğuna aktarım ve iptal özeti).
