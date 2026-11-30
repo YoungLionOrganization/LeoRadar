@@ -19,6 +19,8 @@ private slots:
         QVERIFY(style.contains(QStringLiteral("Inter")));
         QVERIFY(style.contains(QStringLiteral("#D6A84B")));
         QVERIFY(style.contains(QStringLiteral("#F0C96A")));
+        QCOMPARE(DesignTokens::successColor(), QStringLiteral("#79B98B"));
+        QCOMPARE(DesignTokens::secondaryTextColor(), QStringLiteral("#D0C4A6"));
         QVERIFY(!style.contains(QStringLiteral("#2796DC")));
     }
 };
