@@ -39,6 +39,19 @@ bool isValidMacAddress(const QString &value)
     }
     return !allZero && !allOnes;
 }
+
+bool isValidDiscoveryMethod(DiscoveryMethod method)
+{
+    switch (method) {
+    case DiscoveryMethod::Icmp:
+    case DiscoveryMethod::Arp:
+    case DiscoveryMethod::ReverseDns:
+    case DiscoveryMethod::TcpConnect:
+    case DiscoveryMethod::Udp:
+        return true;
+    }
+    return false;
+}
 }
 
 bool DeviceRegistry::merge(const DeviceObservation &observation, QString &error)
@@ -50,6 +63,11 @@ bool DeviceRegistry::merge(const DeviceObservation &observation, QString &error)
         || address.isNull() || address.isLoopback() || address.isMulticast()
         || address == QHostAddress::AnyIPv4 || address == QHostAddress::Broadcast) {
         error = "Cihaz kaydı için geçerli bir tek noktaya yayın IPv4 adresi gerekir.";
+        return false;
+    }
+
+    if (!isValidDiscoveryMethod(observation.method)) {
+        error = "Cihaz kaydı için geçerli bir keşif yöntemi belirtilmelidir.";
         return false;
     }
 
