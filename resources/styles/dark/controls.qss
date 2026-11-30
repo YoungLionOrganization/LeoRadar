@@ -1,0 +1,37 @@
+/* Inputs, buttons, menus and keyboard focus */
+QComboBox, QLineEdit, QSpinBox {
+    background: @COLOR_01@; border: @PX_03@ solid @COLOR_28@; border-radius: @PX_12@;
+    padding: @PX_04@ @PX_11@; color: @COLOR_45@; min-height: @PX_15@;
+    selection-background-color: @COLOR_14@;
+}
+QComboBox:hover, QLineEdit:hover, QSpinBox:hover { border-color: @COLOR_33@; }
+QComboBox:focus, QLineEdit:focus, QSpinBox:focus { border: @PX_03@ solid @COLOR_23@; }
+QLineEdit::placeholder { color: @COLOR_37@; }
+QComboBox::drop-down { border: none; width: @PX_20@; }
+QComboBox QAbstractItemView {
+    background: @COLOR_11@; color: @COLOR_45@; border: @PX_03@ solid @COLOR_28@;
+    selection-background-color: @COLOR_13@; outline: none; padding: @PX_21@;
+}
+QPushButton {
+    background: @COLOR_16@; border: @PX_03@ solid @COLOR_28@; border-radius: @PX_12@;
+    padding: @PX_04@ @PX_16@; color: @COLOR_44@; font-weight: 650; min-height: @PX_15@;
+}
+QPushButton:hover { background: @COLOR_22@; border-color: @COLOR_34@; }
+QPushButton:pressed { background: @COLOR_06@; }
+QPushButton:focus { border: @PX_03@ solid @COLOR_35@; }
+QPushButton#Primary {
+    background: @COLOR_09@; border: @PX_03@ solid @COLOR_23@; color: @COLOR_48@;
+    padding-left: @PX_22@; padding-right: @PX_22@;
+}
+QPushButton#Primary:hover { background: @COLOR_18@; border-color: @COLOR_35@; }
+QPushButton#Primary:pressed { background: @COLOR_02@; }
+QPushButton:disabled { color: @COLOR_36@; background: @COLOR_10@; border-color: @COLOR_24@; }
+QToolButton { background: @COLOR_16@; border: @PX_03@ solid @COLOR_28@; border-radius: @PX_12@; padding: @PX_04@ @PX_00@; color: @COLOR_44@; font-weight: 650; min-height: @PX_15@; }
+QToolButton:hover { background: @COLOR_22@; border-color: @COLOR_34@; }
+QToolButton:pressed, QToolButton:checked { background: @COLOR_12@; border-color: @COLOR_23@; }
+QToolButton:focus { border: @PX_03@ solid @COLOR_35@; }
+QMenu { background: @COLOR_11@; color: @COLOR_45@; border: @PX_03@ solid @COLOR_28@; padding: @PX_17@; }
+QMenu::item { padding: @PX_23@ @PX_20@ @PX_23@ @PX_07@; border-radius: @PX_17@; }
+QMenu::item:selected { background: @COLOR_13@; }
+QMenu::separator { height: @PX_03@; background: @COLOR_28@; margin: @PX_17@ @PX_23@; }
+QToolTip { background: @COLOR_15@; color: @COLOR_46@; border: @PX_03@ solid @COLOR_32@; padding: @PX_24@ @PX_12@; }
