@@ -1,5 +1,7 @@
 #include "mainwindow.h"
 #include "shell/navigation_rail.h"
+#include "widgets/metric_card.h"
+#include "widgets/placeholder_page.h"
 #include "device_filter_proxy_model.h"
 #include "device_details_widget.h"
 #include "design_tokens.h"
@@ -58,68 +60,6 @@ QString csvField(QString value)
 
 
 
-QFrame *metricCard(const QString &title, const QString &hint, QLabel **valueLabel)
-{
-    auto *card = new QFrame;
-    card->setObjectName("Card");
-    auto *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(16, 14, 16, 14);
-    layout->setSpacing(6);
-    auto *accent = new QFrame;
-    accent->setObjectName("MetricAccent");
-    accent->setFixedSize(34, 3);
-    layout->addWidget(accent);
-    auto *titleLabel = new QLabel(title);
-    titleLabel->setObjectName("MetricTitle");
-    auto *value = new QLabel("—");
-    value->setObjectName("MetricValue");
-    auto *hintLabel = new QLabel(hint);
-    hintLabel->setObjectName("MetricHint");
-    layout->addWidget(titleLabel);
-    layout->addWidget(value);
-    layout->addWidget(hintLabel);
-    *valueLabel = value;
-    return card;
-}
-
-QWidget *placeholderPage(const QString &title, const QString &description)
-{
-    auto *page = new QWidget;
-    auto *layout = new QVBoxLayout(page);
-    layout->setContentsMargins(4, 8, 4, 8);
-    layout->setSpacing(16);
-
-    auto *heading = new QLabel(title);
-    heading->setObjectName("PageTitle");
-    layout->addWidget(heading);
-
-    auto *panel = new QFrame;
-    panel->setObjectName("Panel");
-    auto *panelLayout = new QVBoxLayout(panel);
-    panelLayout->setContentsMargins(36, 42, 36, 42);
-    panelLayout->setSpacing(12);
-    panelLayout->addStretch();
-
-    auto *eyebrow = new QLabel("YOL HARİTASI");
-    eyebrow->setObjectName("EmptyStateEyebrow");
-    eyebrow->setAlignment(Qt::AlignCenter);
-    auto *state = new QLabel("Bu bölüm geliştirme aşamasında");
-    state->setObjectName("ComingSoonTitle");
-    state->setAlignment(Qt::AlignCenter);
-    auto *body = new QLabel(description);
-    body->setObjectName("ComingSoonDescription");
-    body->setWordWrap(true);
-    body->setAlignment(Qt::AlignCenter);
-    body->setMaximumWidth(520);
-    panelLayout->addWidget(eyebrow);
-    panelLayout->addWidget(state);
-    panelLayout->addWidget(body, 0, Qt::AlignHCenter);
-    panelLayout->addStretch();
-
-    layout->addWidget(panel, 1);
-    return page;
-}
-}
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_watcher(new QFutureWatcher<ScanReport>(this))
@@ -196,10 +136,22 @@ MainWindow::MainWindow(QWidget *parent)
 
     auto *metrics = new QGridLayout;
     metrics->setSpacing(14);
-    metrics->addWidget(metricCard("BULUNAN CİHAZLAR", "Bu taramada bulunan cihazlar", &m_discoveredValue), 0, 0);
-    metrics->addWidget(metricCard("ÇEVRİMİÇİ", "ICMP yanıtı alınan cihazlar", &m_onlineValue), 0, 1);
-    metrics->addWidget(metricCard("BİLİNMEYEN", "Diğer keşif yöntemleri eklenecek", &m_unknownValue), 0, 2);
-    metrics->addWidget(metricCard("AÇIK PORTLAR", "Port taraması henüz etkin değil", &m_portsValue), 0, 3);
+    auto *discoveredCard = new MetricCard("BULUNAN CİHAZLAR", "Bu taramada bulunan cihazlar");
+    auto *onlineCard = new MetricCard("ÇEVRİMİÇİ", "ICMP yanıtı alınan cihazlar");
+    auto *unknownCard = new MetricCard("BİLİNMEYEN", "Diğer keşif yöntemleri eklenecek");
+    auto *portsCard = new MetricCard("AÇIK PORTLAR", "Port taraması henüz etkin değil");
+    m_discoveredValue = discoveredCard->valueLabel();
+    m_onlineValue = onlineCard->valueLabel();
+    m_unknownValue = unknownCard->valueLabel();
+    m_portsValue = portsCard->valueLabel();
+    metrics->addWidget(discoveredCard, 0, 0);
+    metrics->addWidget(onlineCard, 0, 1);
+    metrics->addWidget(unknownCard, 0, 2);
+    metrics->addWidget(portsCard, 0, 3);
+
+
+
+
     overviewLayout->addLayout(metrics);
 
     auto *welcome = new QFrame;
@@ -534,7 +486,7 @@ MainWindow::MainWindow(QWidget *parent)
     devicesLayout->addLayout(deviceBody, 1);
     m_pages->addWidget(devices);
 
-    m_pages->addWidget(placeholderPage("Ağ Haritası",
+    m_pages->addWidget(createPlaceholderPage("Ağ Haritası",
         "Cihaz topolojisi, gerçek keşif verisi ve doğrulanmış gateway bilgisi hazır olduğunda eklenecek."));
     auto *scannerPage = new QWidget;
     auto *scannerLayout = new QVBoxLayout(scannerPage);
