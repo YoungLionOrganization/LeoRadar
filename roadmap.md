@@ -462,7 +462,7 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 
 - [x] Ürün yönü ve temel tasarım yaklaşımı belirlendi.
 - [x] C++20 + Qt6 + CMake teknoloji yönü seçildi.
-- [x] Koyu tema ve elektrik mavisi vurgu yönü onaylandı.
+- [x] Dark Gold tema ve kontrollü altın vurgu yönü onaylandı.
 - [x] Otomatik ağ algılama ve manuel CIDR hedefi belirlendi.
 - [x] Mevcut prototipi derlemek ve hataları gidermek (Linux, Windows ve macOS CI derlemeleri + uygulama başlangıç testi).
 - [x] CI iş akışını doğrulamak (Linux x64/ARM64, Windows x64/ARM64, macOS x64/ARM64 ve Debian apt tabanlı derleme/test).
