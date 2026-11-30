@@ -483,14 +483,14 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 
 ### Phase 2 — Onaylanan ana arayüz
 
-- [ ] Ana pencere ve koyu tasarım sistemi.
-- [ ] Sol gezinme ve Overview dashboard.
-- [ ] Devices tablosu: sıralama, filtreleme, arama.
-- [ ] Device details paneli.
-- [ ] Scanner sayfası ve ilk kullanım akışı (tek tıkla yerel ağ taraması, adaptör seçimi).
-- [ ] Quick Scan / Full Scan / Port Scan / Custom profil arayüzü.
-- [ ] Loading, empty, error, partial-result ve completion durumları.
-- [ ] Erişilebilirlik, ölçeklendirme ve klavye kullanımı.
+- [x] Ana pencere ve koyu tasarım sistemi (gömülü QSS, merkezi renk/piksel/font token'ları ve UI token testi).
+- [x] Sol gezinme ve Overview dashboard (gerçek sayfa navigasyonu, veri tabanlı KPI alanları ve açık geliştirme durumları).
+- [x] Devices tablosu: sıralama, filtreleme, arama (sayısal IPv4 sıralaması, tüm sütunlarda büyük/küçük harf duyarsız arama, Online/Unknown filtreleri ve UI testleri).
+- [ ] Device details paneli (temel özet paneli var; Connectivity/Ports/Services/History bölümleri ve tüm boş durumları tamamlanmalı).
+- [x] Scanner sayfası ve ilk kullanım akışı (adaptör seçimi, otomatik CIDR, timeout, tek tıkla Quick Scan ve Stop).
+- [ ] Quick Scan / Full Scan / Port Scan / Custom profil modeli ve arayüzü (Quick Scan eylemi mevcut; formal profil sistemi henüz yok).
+- [x] Loading, empty, error, partial-result ve completion durumları (gerçek ilerleme, iptal, hata, kısmi sonuç, tamamlandı ve sonuç bulunamadı akışları).
+- [ ] Erişilebilirlik, ölçeklendirme ve klavye kullanımı (temel accessible name ve kısayollar var; yüksek DPI/dar pencere doğrulaması sürüyor).
 
 ### Phase 3 — Cihaz bilgilerini zenginleştirme
 

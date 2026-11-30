@@ -29,7 +29,7 @@ struct DeviceObservation
     QString hostname;
     QString macAddress;
     QString vendor;
-    std::optional<double> latencyMs;
+    std::optional<double> latencyMs{};
     bool reachable{false};
 };
 
@@ -39,7 +39,7 @@ struct Device
     QString hostname;
     QString macAddress;
     QString vendor;
-    std::optional<double> latencyMs;
+    std::optional<double> latencyMs{};
     QVector<DiscoveryMethod> discoveryMethods;
     DeviceReachability reachability{DeviceReachability::Unknown};
 };
