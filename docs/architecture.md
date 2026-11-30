@@ -5,11 +5,16 @@
 The source tree is organized by responsibility:
 
 - `src/app/`: application entry point and process setup.
-- `src/ui/`: Qt Widgets presentation, navigation, centralized theme tokens and `ThemeManager` (application-wide QSS application, saved theme ID and fallback), numeric device filtering/sorting, and the tabbed device details widget.
+- `src/ui/`: Qt Widgets presentation, centralized theme tokens and `ThemeManager` (application-wide QSS application, saved theme ID and fallback), the reusable `shell/NavigationRail` component, numeric device filtering/sorting, and the tabbed device details widget.
 - `src/core/`: scan request/report types, bounded scan coordination, and the shared device model/registry.
 - `src/discovery/`: discovery-method adapters. The ICMP adapter validates its executable, IPv4 unicast target and bounded timeout before running the platform ping executable through QProcess. The active ARP adapter currently sends one interface-scoped Linux Ethernet/ARP request per target; other platforms return an explicit unsupported result.
 - `src/platform/`: operating-system-specific integrations. Interface discovery enumerates supported active IPv4 adapters; the neighbor-table reader obtains existing IPv4 link-layer mappings without sending raw ARP frames.
 - `tests/unit/`: deterministic scanner, process and device-model tests.
+
+## UI shell boundary
+
+- `NavigationRail` owns the persistent sidebar brand, section list, accessibility labels and selected-page state. It emits a page index; it does not know about page widgets or scan behavior.
+- `MainWindow` currently owns the workspace, topbar, page stack and page contents. The navigation extraction is the first incremental shell split; topbar, status footer and individual pages remain future extractions.
 
 ## Current scan flow
 
