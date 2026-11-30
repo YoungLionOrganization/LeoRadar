@@ -976,7 +976,7 @@ void MainWindow::addObservation(const DeviceObservation &observation)
         m_model->item(row, 5)->setText(latency);
         m_model->item(row, 0)->setForeground(
             QBrush(QColor(device->reachability == DeviceReachability::Reachable
-                              ? "#65D9A0" : "#A7B8C9")));
+                              ? DesignTokens::successColor() : DesignTokens::secondaryTextColor())));
         if (m_table->selectionModel()->currentIndex().isValid())
             updateDeviceDetails();
         return;
