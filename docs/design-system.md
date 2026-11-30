@@ -135,8 +135,8 @@ A page is complete only when:
 
 ## Current implementation
 
-- The dark Qt Widgets stylesheet lives in `resources/styles/dark.qss` and is embedded by `resources/leoradar.qrc`.
+- The Dark Gold Qt Widgets theme is split into focused QSS modules under `resources/styles/dark/` (`base.qss`, `navigation.qss`, `controls.qss`, `data-views.qss`) and embedded by `resources/leoradar.qrc`. `DesignTokens::styleSheet()` loads them in a deterministic order and resolves shared palette/typography/spacing tokens once.
 - `DesignTokens::styleSheet()` loads the embedded resource and resolves the centralized `@COLOR_XX@`, `@PX_XX@` and `@FONT_FAMILY@` placeholders from `src/ui/design_tokens.cpp`.
-- Global theme values belong in the token map and stylesheet together. Avoid introducing raw palette, font-family or scale values in page-specific widgets.
+- Global theme values belong in the token map and the relevant QSS module together. Keep selectors grouped by responsibility; do not add page-specific styles to the global base module. Avoid introducing raw palette, font-family or scale values in page-specific widgets.
 - `ui-design-token-tests` verifies that the resource loads and all known token families are resolved. The UI model test target separately covers numeric IPv4 sorting, status filtering and case-insensitive search.
 - The device details panel uses five explicit tabs: Overview, Connectivity, Ports, Services and History. Unimplemented discovery areas display a truthful not-yet-scanned state instead of fabricated values.
