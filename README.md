@@ -12,6 +12,7 @@
 - Enrich discovered devices with MAC addresses from the operating system's existing IPv4 neighbor cache when available (Linux rtnetlink, Windows IP Helper, macOS route table).
 - Resolve hostnames where reverse DNS is available.
 - Run probes concurrently with a fixed-size worker pool (up to 32 workers) instead of queuing one task per address.
+- Show truthful target-completion progress while the scan runs, including partial progress when cancelled.
 - Stop active ping subprocesses promptly when a scan is cancelled.
 - Validate CIDR targets, address classes, prefix lengths and timeout bounds before probing.
 - Detect a missing `ping` runtime dependency before starting a scan.

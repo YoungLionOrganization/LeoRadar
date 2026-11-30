@@ -33,7 +33,7 @@ The source tree is organized by responsibility:
 
 - The GUI thread owns all widgets and the visible table model.
 - Scan coordination and process probes run off the GUI thread.
-- Result and progress callbacks may be invoked concurrently; callbacks must be thread-safe.
+- Result callbacks may be invoked concurrently; progress notifications are serialized but still run on a worker thread.
 - UI mutations are queued to the GUI thread.
 - Cancellation is propagated to active probes. A cancelled scan skips the post-scan neighbor-table read.
 - The main window waits for the worker to finish during shutdown.

@@ -6,6 +6,8 @@
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QSet>
 #include <QFile>
 #include <QElapsedTimer>
@@ -392,6 +394,39 @@ private slots:
             QVERIFY(observation.method == DiscoveryMethod::Arp);
             QVERIFY(!observation.macAddress.isEmpty());
         }
+    }
+
+    void scanReportsMonotonicProgressAndTargetCounts()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.0.2.0");
+        request.prefixLength = 28;
+        request.timeoutMs = 1000;
+
+        QMutex progressMutex;
+        QVector<quint32> progressValues;
+        quint32 reportedTotal = 0;
+        const auto onProgress = [&](quint32 completed, quint32 total) {
+            QMutexLocker lock(&progressMutex);
+            progressValues.append(completed);
+            reportedTotal = total;
+        };
+        const NetworkScanner::ProbeFunction noResponse =
+            [](const QString &, int, const NetworkScanner::CancelCheck &) {
+                return NetworkScanner::ProbeResult{
+                    NetworkScanner::ProbeOutcome::NoResponse, {}};
+            };
+
+        const ScanReport report = NetworkScanner::scan(
+            request, [] { return false; }, {}, noResponse, onProgress);
+
+        QCOMPARE(report.totalTargets, quint32(14));
+        QCOMPARE(report.completedTargets, report.totalTargets);
+        QCOMPARE(reportedTotal, report.totalTargets);
+        QVERIFY(!progressValues.isEmpty());
+        QCOMPARE(progressValues.constLast(), report.totalTargets);
+        for (qsizetype index = 1; index < progressValues.size(); ++index)
+            QVERIFY(progressValues[index] > progressValues[index - 1]);
     }
 
     void scanUsesInjectedProbeAndReturnsStableResults()

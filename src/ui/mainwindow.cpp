@@ -1033,6 +1033,18 @@ void MainWindow::startScan()
                                   DiscoveryMethod::ReverseDns);
                     });
                 }, Qt::QueuedConnection);
+            },
+            {},
+            [this, scanGeneration](quint32 completed, quint32 total) {
+                QMetaObject::invokeMethod(this, [this, scanGeneration, completed, total] {
+                    if (scanGeneration != m_scanGeneration || m_cancelRequested.load())
+                        return;
+                    m_progress->setRange(0, static_cast<int>(total));
+                    m_progress->setValue(static_cast<int>(completed));
+                    m_statusLabel->setText(
+                        QString("Tarama sürüyor · %1/%2 hedef kontrol edildi · %3 cihaz bulundu")
+                            .arg(completed).arg(total).arg(m_model->rowCount()));
+                }, Qt::QueuedConnection);
             });
         if (!report.cancelled && report.error.isEmpty()) {
             const NeighborTableReport neighbors = NeighborTableReader::read(request);
@@ -1065,17 +1077,22 @@ void MainWindow::handleScanFinished()
 
     const int count = m_model->rowCount();
     updateDeviceCount();
+    const QString progressSummary = QString("%1/%2 hedef kontrol edildi")
+        .arg(report.completedTargets).arg(report.totalTargets);
 
     if (!report.error.isEmpty()) {
         m_statusLabel->setText(count > 0
-            ? QString("Tarama kısmen tamamlandı · %1 cihaz bulundu. %2").arg(count).arg(report.error)
-            : QString("Tarama başarısız: %1").arg(report.error));
+            ? QString("Tarama kısmen tamamlandı · %1 cihaz bulundu · %2. %3")
+                  .arg(count).arg(progressSummary, report.error)
+            : QString("Tarama başarısız · %1. %2").arg(progressSummary, report.error));
     } else if (m_cancelRequested || report.cancelled) {
-        m_statusLabel->setText("Tarama kullanıcı tarafından durduruldu.");
+        m_statusLabel->setText("Tarama kullanıcı tarafından durduruldu · " + progressSummary + ".");
     } else {
         m_statusLabel->setText(count == 0
-            ? "Yanıt veren cihaz bulunamadı. Güvenlik duvarları ICMP yanıtlarını engelliyor olabilir."
-            : QString("Tarama tamamlandı · %1 yanıt veren cihaz bulundu.").arg(count));
+            ? QString("Tarama tamamlandı · %1. Yanıt veren cihaz bulunamadı; güvenlik duvarları ICMP yanıtlarını engelliyor olabilir.")
+                  .arg(progressSummary)
+            : QString("Tarama tamamlandı · %1 yanıt veren cihaz bulundu · %2.")
+                  .arg(count).arg(progressSummary));
     }
     if (!report.neighborError.isEmpty())
         m_statusLabel->setText(m_statusLabel->text() + " MAC bilgisi alınamadı: " + report.neighborError);

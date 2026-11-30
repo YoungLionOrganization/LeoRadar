@@ -29,6 +29,8 @@ struct ScanReport
     QVector<ScanResult> results;
     QString error;
     bool cancelled{false};
+    quint32 completedTargets{0};
+    quint32 totalTargets{0};
     QVector<DeviceObservation> neighborObservations;
     QString neighborError;
 };
@@ -41,9 +43,11 @@ public:
 
     // The cancellation predicate, result callback and optional probe may be invoked
     // concurrently from worker threads; all supplied callbacks must be thread-safe.
+    // Progress notifications are serialized but still run on worker threads;
     // UI callbacks must queue their work onto the GUI thread.
     using CancelCheck = std::function<bool()>;
     using ResultCallback = std::function<void(const ScanResult &)>;
+    using ProgressCallback = std::function<void(quint32 completed, quint32 total)>;
 
     enum class ProbeOutcome
     {
@@ -72,5 +76,6 @@ public:
     static ScanReport scan(const ScanRequest &request,
                            const CancelCheck &shouldCancel,
                            const ResultCallback &onResult = {},
-                           const ProbeFunction &probe = {});
+                           const ProbeFunction &probe = {},
+                           const ProgressCallback &onProgress = {});
 };

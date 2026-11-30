@@ -478,7 +478,7 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 - [ ] Bağımsız aktif ARP probe modülünü tasarlamak ve uygulamak (ayrı izin/güvenlik değerlendirmesi).
 - [x] Ortak Device modelini oluşturmak.
 - [x] Aynı IP'den gelen keşif bilgilerini birleştirmek.
-- [ ] Canlı sonuç tablosu ve gerçek ilerleme/iptal akışı.
+- [x] Canlı sonuç tablosu ve gerçek ilerleme/iptal akışı (worker tabanlı hedef sayımı, sıralı ilerleme bildirimleri, GUI kuyruğuna aktarım ve iptal özeti).
 - [ ] Online/Offline/Unknown durum mantığını doğru uygulamak.
 
 ### Phase 2 — Onaylanan ana arayüz

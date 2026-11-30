@@ -111,11 +111,19 @@ bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QStrin
 ScanReport NetworkScanner::scan(const ScanRequest &request,
                                 const CancelCheck &shouldCancel,
                                 const ResultCallback &onResult,
-                                const ProbeFunction &probe)
+                                const ProbeFunction &probe,
+                                const ProgressCallback &onProgress)
 {
     ScanReport report;
     if (!validateRequest(request, report.error))
         return report;
+
+    const quint32 network = request.network.toIPv4Address();
+    const quint32 mask = maskForPrefix(request.prefixLength);
+    const quint32 first = (network & mask) + 1;
+    const quint32 last = (network | ~mask) - 1;
+    const quint32 totalTargets = last - first + 1;
+    report.totalTargets = totalTargets;
 
     const auto cancelled = [&shouldCancel] {
         if (!shouldCancel)
@@ -135,25 +143,40 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
         return report;
 
     const QString pingExecutable = probe ? QString() : QStandardPaths::findExecutable("ping");
-    const quint32 network = request.network.toIPv4Address();
-    const quint32 mask = maskForPrefix(request.prefixLength);
-    const quint32 first = (network & mask) + 1;
-    const quint32 last = (network | ~mask) - 1;
 
     QMutex resultMutex;
+    QMutex progressMutex;
     QVector<ScanResult> found;
     QString firstError;
+    quint32 lastReportedProgress = 0;
     std::atomic_bool abortForError{false};
+    std::atomic<quint32> nextAddress{first};
+    std::atomic<quint32> completedTargets{0};
     QThreadPool pool;
     pool.setMaxThreadCount(kMaximumConcurrentPings);
 
+    const quint32 progressInterval = qMax<quint32>(1u, totalTargets / 100u);
     const auto shouldStop = [&] {
         return cancelled() || abortForError.load(std::memory_order_relaxed);
     };
+    const auto reportProgress = [&](quint32 completed) {
+        if (!onProgress
+            || (completed % progressInterval != 0 && completed != totalTargets))
+            return;
+
+        QMutexLocker lock(&progressMutex);
+        if (completed <= lastReportedProgress)
+            return;
+        lastReportedProgress = completed;
+        try {
+            onProgress(completed, totalTargets);
+        } catch (...) {
+            // Progress callback failures must not escape a worker thread.
+        }
+    };
 
     // Keep only a fixed number of workers alive; do not enqueue thousands of per-host tasks.
-    std::atomic<quint32> nextAddress{first};
-    const int workerCount = qMin(kMaximumConcurrentPings, static_cast<int>(last - first + 1));
+    const int workerCount = qMin(kMaximumConcurrentPings, static_cast<int>(totalTargets));
     for (int worker = 0; worker < workerCount; ++worker) {
         pool.start(QRunnable::create([&] {
             while (!shouldStop()) {
@@ -178,6 +201,10 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
 
                 if (probeResult.outcome == ProbeOutcome::Cancelled)
                     return;
+
+                const quint32 completed =
+                    completedTargets.fetch_add(1, std::memory_order_relaxed) + 1;
+                reportProgress(completed);
 
                 if (probeResult.outcome == ProbeOutcome::Failed) {
                     {
@@ -213,6 +240,7 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
     }
 
     pool.waitForDone();
+    report.completedTargets = completedTargets.load(std::memory_order_relaxed);
     std::sort(found.begin(), found.end(), [](const ScanResult &left, const ScanResult &right) {
         return QHostAddress(left.ip).toIPv4Address()
             < QHostAddress(right.ip).toIPv4Address();

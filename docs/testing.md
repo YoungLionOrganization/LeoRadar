@@ -34,6 +34,7 @@ ctest --test-dir build-quality --output-on-failure
 - Cancellation before work is scheduled, explicitly marked in the scan report.
 - Injected probe tests exercise the parallel scan coordinator without network access or a system `ping` dependency.
 - Injected probe tests verify all host addresses in a subnet are scheduled, result callbacks are invoked, results are sorted deterministically, probe failures become report errors, and cancellation interrupts active probes.
+- Progress tests verify total/completed target accounting and strictly increasing, final-complete progress notifications under concurrent workers.
 - Linux fake-executable tests cover `QProcess` startup failure, no-response versus execution-error exit codes, process timeout/termination, active cancellation and abnormal process exit.
 - Device registry tests cover same-IP observation merging, preservation of previously collected fields, monotonic reachability, MAC validation and numeric IPv4 snapshot ordering.
 - The post-scan neighbor-table reader uses Linux rtnetlink, Windows GetIpNetTable, and the macOS IPv4 link-layer route table. A cross-platform smoke test queries the current OS cache using a documentation-only test subnet and validates any returned observations. Interface discovery is also exercised against the runner's live interface list without requiring a specific adapter to exist. Results are constrained to the requested IPv4 subnet and selected interface; cached mappings do not automatically imply a device is reachable.
