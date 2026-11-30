@@ -87,6 +87,7 @@ ScannerPage::ScannerPage(QWidget *parent)
     auto *actions = new QHBoxLayout;
     auto *useAdapterButton = new QPushButton(
         "Etkin adaptörün ağını kullan", card);
+    useAdapterButton->setObjectName("UseAdapterButton");
     useAdapterButton->setToolTip(
         "Hedef alanını seçili ağ adaptörünün IPv4 ağına geri döndür");
     actions->addWidget(useAdapterButton);
