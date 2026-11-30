@@ -3,6 +3,7 @@
 #include <QAbstractSocket>
 #include <QElapsedTimer>
 #include <QNetworkInterface>
+#include <QStringList>
 
 #include <algorithm>
 #include <array>
@@ -22,7 +23,7 @@
 
 namespace {
 constexpr int kCancellationPollMs = 50;
-constexpr int kMaximumTimeoutMs = 10000;
+constexpr int kMaximumTimeoutMs = NetworkScanner::MaximumTimeoutMs;
 
 bool isCancelled(const NetworkScanner::CancelCheck &callback)
 {
