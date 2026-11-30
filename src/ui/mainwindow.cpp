@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "neighbor_table.h"
+#include "network_interface_discovery.h"
 
 #include <QAbstractItemView>
 #include <QAbstractSocket>
@@ -27,8 +28,6 @@
 #include <QList>
 #include <QMessageBox>
 #include <QMetaObject>
-#include <QNetworkAddressEntry>
-#include <QNetworkInterface>
 #include <QProgressBar>
 #include <QStyle>
 #include <QShortcut>
@@ -937,35 +936,14 @@ void MainWindow::detectNetwork()
     const QString previousInterface = m_interfaceCombo->currentData(Qt::UserRole + 1).toString();
     m_interfaceCombo->clear();
 
-    for (const QNetworkInterface &iface : QNetworkInterface::allInterfaces()) {
-        const auto flags = iface.flags();
-        if (!(flags & QNetworkInterface::IsUp)
-            || !(flags & QNetworkInterface::IsRunning)
-            || (flags & QNetworkInterface::IsLoopBack))
-            continue;
-
-        for (const QNetworkAddressEntry &entry : iface.addressEntries()) {
-            const QHostAddress address = entry.ip();
-            if (address.protocol() != QAbstractSocket::IPv4Protocol
-                || address.isLoopback() || address.isLinkLocal()
-                || address.isMulticast() || address.isNull())
-                continue;
-
-            const int prefix = entry.prefixLength();
-            if (prefix < 0 || prefix > 32)
-                continue;
-
-            const QString cidr = address.toString() + "/" + QString::number(prefix);
-            const QString interfaceName = iface.name().isEmpty()
-                ? iface.humanReadableName() : iface.name();
-            const QString label = QString("%1  ·  %2/%3")
-                .arg(interfaceName, address.toString(), QString::number(prefix));
-            m_interfaceCombo->addItem(label, cidr);
-            m_interfaceCombo->setItemData(m_interfaceCombo->count() - 1,
-                                          interfaceName, Qt::UserRole + 1);
-            m_interfaceCombo->setItemData(m_interfaceCombo->count() - 1,
-                                          iface.index(), Qt::UserRole + 2);
-        }
+    const QVector<NetworkInterfaceInfo> interfaces =
+        NetworkInterfaceDiscovery::activeIpv4Interfaces();
+    for (const NetworkInterfaceInfo &interfaceInfo : interfaces) {
+        m_interfaceCombo->addItem(interfaceInfo.displayLabel(), interfaceInfo.cidr());
+        m_interfaceCombo->setItemData(m_interfaceCombo->count() - 1,
+                                      interfaceInfo.stableId(), Qt::UserRole + 1);
+        m_interfaceCombo->setItemData(m_interfaceCombo->count() - 1,
+                                      interfaceInfo.interfaceIndex, Qt::UserRole + 2);
     }
 
     for (int i = 0; i < m_interfaceCombo->count(); ++i) {
@@ -985,11 +963,12 @@ void MainWindow::detectNetwork()
     if (m_targetSummary) {
         m_targetSummary->setText(hasTarget
             ? m_targetEdit->text().trimmed()
-            : "Etkin IPv4 adaptörü bulunamadı");
+            : "Desteklenen aktif IPv4 arayüzü bulunamadı");
     }
     m_statusLabel->setText(hasNetwork
-        ? QString("%1 IPv4 ağ arayüzü bulundu. Tarama için hazır.").arg(m_interfaceCombo->count())
-        : "Etkin IPv4 arayüzü bulunamadı. Wi-Fi veya Ethernet bağlantınızı kontrol edin.");
+        ? QString("%1 desteklenen IPv4 ağ arayüzü bulundu. Tarama için hazır.")
+              .arg(m_interfaceCombo->count())
+        : "Desteklenen aktif IPv4 arayüzü bulunamadı. Şu anda /20–/30 ağları destekleniyor.");
 }
 
 void MainWindow::startScan()

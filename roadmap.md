@@ -471,7 +471,7 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 
 ### Phase 1 — Güvenilir temel keşif (P0)
 
-- [ ] Ağ arayüzü algılamasını sağlamlaştırmak (aktif adaptörlerin doğru listelenmesi, seçim ve otomatik subnet hesaplama).
+- [x] Ağ arayüzü algılamasını sağlamlaştırmak (aktif/çalışan loopback olmayan IPv4 adaptörleri, kararlı seçim kimliği, desteklenen /20–/30 prefix filtresi ve otomatik CIDR; unit + CI smoke testleri).
 - [x] CIDR ve hedef aralığı doğrulamasını testlerle güvenceye almak.
 - [ ] ICMP keşfini platform bağımlılıklarıyla güvenilir hale getirmek.
 - [x] ICMP taraması sonrasında işletim sisteminin IPv4 ARP/komşu tablosundan MAC bilgisi zenginleştirmesi (Linux rtnetlink, Windows GetIpNetTable, macOS route table; CI'da salt-okunur cache smoke testi; aktif raw-ARP taraması değildir).

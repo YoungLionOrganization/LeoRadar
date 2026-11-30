@@ -6,7 +6,7 @@
 
 ## Features
 
-- Detect active IPv4 network adapters and let the user choose Wi-Fi or Ethernet.
+- Detect active, non-loopback IPv4 network adapters and let the user choose a supported Wi-Fi, Ethernet or virtual adapter. The initial scanner accepts `/20` through `/30` subnets.
 - Start scanning the selected adapter's local IPv4 network with one click; the subnet is calculated automatically.
 - Discover responding hosts using ICMP echo requests.
 - Enrich discovered devices with MAC addresses from the operating system's existing IPv4 neighbor cache when available (Linux rtnetlink, Windows IP Helper, macOS route table).
@@ -84,6 +84,8 @@ src/
   platform/
     neighbor_table.h
     neighbor_table.cpp
+    network_interface_discovery.h
+    network_interface_discovery.cpp
 tests/
   unit/test_scanner.cpp
 CMakeLists.txt

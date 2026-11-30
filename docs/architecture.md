@@ -8,12 +8,12 @@ The source tree is organized by responsibility:
 - `src/ui/`: Qt Widgets presentation, navigation, device table and user interaction.
 - `src/core/`: scan request/report types, bounded scan coordination, and the shared device model/registry.
 - `src/discovery/`: discovery-method adapters. The ICMP adapter currently runs the platform ping executable through QProcess.
-- `src/platform/`: operating-system-specific integrations. The neighbor-table reader obtains existing IPv4 link-layer mappings without sending raw ARP frames.
+- `src/platform/`: operating-system-specific integrations. Interface discovery enumerates supported active IPv4 adapters; the neighbor-table reader obtains existing IPv4 link-layer mappings without sending raw ARP frames.
 - `tests/unit/`: deterministic scanner, process and device-model tests.
 
 ## Current scan flow
 
-1. The UI resolves the selected IPv4 interface and creates a validated `ScanRequest`.
+1. `NetworkInterfaceDiscovery` enumerates active, non-loopback IPv4 interfaces and filters to the scanner's supported `/20`–`/30` prefixes. The UI retains the selected interface by stable index/address identity and creates a validated `ScanRequest`.
 2. The scan runs on a background worker. `NetworkScanner` schedules bounded concurrent ICMP probes and supports cancellation.
 3. The ICMP adapter owns process startup, timeout, exit-code classification and termination.
 4. Results are delivered to the UI through queued invocations; the UI merges observations into `DeviceRegistry`.

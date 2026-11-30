@@ -24,6 +24,7 @@ ctest --test-dir build-quality --output-on-failure
 `scanner-unit-tests` covers:
 
 - IPv4 CIDR parsing and network normalization.
+- Interface discovery address/prefix eligibility, rejection of loopback/link-local/multicast/broadcast/unspecified/IPv6 addresses, and stable supported-interface identities.
 - Smallest and largest supported subnets (/30 and /20).
 - Malformed CIDR syntax, unsupported prefixes and IPv6 rejection.
 - Unspecified, loopback, multicast and broadcast target rejection.
@@ -35,7 +36,7 @@ ctest --test-dir build-quality --output-on-failure
 - Injected probe tests verify all host addresses in a subnet are scheduled, result callbacks are invoked, results are sorted deterministically, probe failures become report errors, and cancellation interrupts active probes.
 - Linux fake-executable tests cover `QProcess` startup failure, no-response versus execution-error exit codes, process timeout/termination, active cancellation and abnormal process exit.
 - Device registry tests cover same-IP observation merging, preservation of previously collected fields, monotonic reachability, MAC validation and numeric IPv4 snapshot ordering.
-- The post-scan neighbor-table reader uses Linux rtnetlink, Windows GetIpNetTable, and the macOS IPv4 link-layer route table. A cross-platform smoke test queries the current OS cache using a documentation-only test subnet and validates any returned observations. Results are constrained to the requested IPv4 subnet and selected interface; cached mappings do not automatically imply a device is reachable.
+- The post-scan neighbor-table reader uses Linux rtnetlink, Windows GetIpNetTable, and the macOS IPv4 link-layer route table. A cross-platform smoke test queries the current OS cache using a documentation-only test subnet and validates any returned observations. Interface discovery is also exercised against the runner's live interface list without requiring a specific adapter to exist. Results are constrained to the requested IPv4 subnet and selected interface; cached mappings do not automatically imply a device is reachable.
 - Missing `ping` detection is tested with an isolated empty executable search path. Native ping behavior on Windows and macOS still requires manual platform validation.
 
 `app-starts` verifies that the executable can initialize its Qt application and respond to `--version` without opening a visible window.

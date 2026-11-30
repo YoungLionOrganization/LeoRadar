@@ -6,6 +6,7 @@
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QSet>
 #include <QFile>
 #include <QElapsedTimer>
 

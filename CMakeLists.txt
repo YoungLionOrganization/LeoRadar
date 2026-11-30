@@ -28,6 +28,8 @@ add_library(leoradar_core STATIC
     src/core/device.h
     src/platform/neighbor_table.cpp
     src/platform/neighbor_table.h
+    src/platform/network_interface_discovery.cpp
+    src/platform/network_interface_discovery.h
 )
 target_include_directories(leoradar_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core
