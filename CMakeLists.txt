@@ -24,6 +24,8 @@ add_library(leoradar_core STATIC
     src/core/scanner.h
     src/discovery/icmp_probe.cpp
     src/discovery/icmp_probe.h
+    src/discovery/active_arp_probe.cpp
+    src/discovery/active_arp_probe.h
     src/core/device.cpp
     src/core/device.h
     src/platform/neighbor_table.cpp
