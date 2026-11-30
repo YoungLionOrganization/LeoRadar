@@ -630,6 +630,7 @@ The visual direction above is binding. The following stages are ordered to avoid
   - [x] Extract the accessible sidebar as `src/ui/shell/NavigationRail`, with a page-selection signal and dedicated UI tests.
 - [ ] Extract Overview, Devices, Scanner and placeholder pages into separate page widgets.
 - [ ] Implement reusable buttons, metric cards, status indicators, empty/error states and table conventions.
+  - [x] Extract and test reusable metric cards and explicit placeholder pages.
 - [ ] Validate minimum window size, keyboard navigation, accessibility and scaling.
 
 ### UI-2 — Overview and live Devices
