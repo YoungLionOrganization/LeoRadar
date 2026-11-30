@@ -11,12 +11,15 @@ private slots:
     {
         const QString style = DesignTokens::styleSheet();
         QVERIFY(!style.isEmpty());
-        QVERIFY(style.contains(QStringLiteral("#0D1520")));
-        QVERIFY(style.contains(QStringLiteral("#E6EDF5")));
+        QVERIFY(style.contains(QStringLiteral("#0B0C0A")));
+        QVERIFY(style.contains(QStringLiteral("#F4EAD2")));
         QVERIFY(!style.contains(QStringLiteral("@COLOR_")));
         QVERIFY(!style.contains(QStringLiteral("@PX_")));
         QVERIFY(!style.contains(QStringLiteral("@FONT_")));
         QVERIFY(style.contains(QStringLiteral("Inter")));
+        QVERIFY(style.contains(QStringLiteral("#D6A84B")));
+        QVERIFY(style.contains(QStringLiteral("#F0C96A")));
+        QVERIFY(!style.contains(QStringLiteral("#2796DC")));
     }
 };
 
