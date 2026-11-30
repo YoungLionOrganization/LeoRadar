@@ -73,3 +73,8 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 ### Navigation rail UI tests
 
 `leoradar-navigation-tests` verifies that the sidebar exposes the six expected sections, starts on Overview, emits page-selection changes, and ignores invalid page indexes. It runs with `QT_QPA_PLATFORM=offscreen`.
+
+
+### Reusable UI component tests
+
+`leoradar-ui-component-tests` verifies metric-card value-label access and the semantic labels/content of placeholder pages. It runs with `QT_QPA_PLATFORM=offscreen`.
