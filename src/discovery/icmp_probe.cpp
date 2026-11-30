@@ -1,5 +1,6 @@
 #include "icmp_probe.h"
 
+#include <QAbstractSocket>
 #include <QElapsedTimer>
 #include <QHostAddress>
 #include <QProcess>
