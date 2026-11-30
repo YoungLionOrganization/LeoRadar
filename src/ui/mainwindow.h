@@ -19,6 +19,7 @@ class QSortFilterProxyModel;
 class QStackedWidget;
 class NavigationRail;
 class OverviewPage;
+class ScannerPage;
 class QLineEdit;
 class QSpinBox;
 
