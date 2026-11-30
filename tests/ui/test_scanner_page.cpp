@@ -36,10 +36,13 @@ private slots:
         QVERIFY(useAdapter.isValid());
         QVERIFY(scan.isValid());
 
-        const auto buttons = page.findChildren<QPushButton *>();
-        QCOMPARE(buttons.size(), 2);
-        buttons.at(0)->click();
-        buttons.at(1)->click();
+        auto *useAdapterButton = page.findChild<QPushButton *>(
+            QStringLiteral("UseAdapterButton"));
+        auto *scanButton = page.findChild<QPushButton *>(QStringLiteral("Primary"));
+        QVERIFY(useAdapterButton);
+        QVERIFY(scanButton);
+        useAdapterButton->click();
+        scanButton->click();
         QCOMPARE(useAdapter.count(), 1);
         QCOMPARE(scan.count(), 1);
     }
