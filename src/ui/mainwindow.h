@@ -17,7 +17,7 @@ class DeviceFilterProxyModel;
 class DeviceDetailsWidget;
 class QSortFilterProxyModel;
 class QStackedWidget;
-class QListWidget;
+class NavigationRail;
 class QLineEdit;
 class QSpinBox;
 
@@ -67,7 +67,7 @@ private:
     DeviceFilterProxyModel *m_proxy{};
     DeviceDetailsWidget *m_deviceDetailsWidget{};
     QStackedWidget *m_pages{};
-    QListWidget *m_navigation{};
+    NavigationRail *m_navigation{};
     QFutureWatcher<ScanReport> *m_watcher{};
     DeviceRegistry m_deviceRegistry;
     std::atomic_bool m_cancelRequested{false};
