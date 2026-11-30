@@ -40,7 +40,7 @@ ctest --test-dir build-quality --output-on-failure
 - Progress tests verify total/completed target accounting and strictly increasing, final-complete progress notifications under concurrent workers.
 - Device details widget tests verify observed fields, ICMP/ARP/reverse-DNS method labels, latency formatting, unknown reachability, copy-button state, tab structure and honest placeholders for unimplemented ports/services/history.
 - Linux fake-executable tests cover `QProcess` startup failure, no-response versus execution-error exit codes, process timeout/termination, active cancellation and abnormal process exit.
-- Device registry tests cover same-IP observation merging, preservation of previously collected fields, monotonic reachability, MAC validation and numeric IPv4 snapshot ordering.
+- Device registry tests cover same-IP observation merging, preservation of previously collected fields, monotonic reachability, invalid discovery-method rejection, atomic rejection of malformed observations, MAC/latency validation and numeric IPv4 snapshot ordering.
 - The post-scan neighbor-table reader uses Linux rtnetlink, Windows GetIpNetTable, and the macOS IPv4 link-layer route table. A cross-platform smoke test queries the current OS cache using a documentation-only test subnet and validates any returned observations. Interface discovery is also exercised against the runner's live interface list without requiring a specific adapter to exist. Results are constrained to the requested IPv4 subnet and selected interface; cached mappings do not automatically imply a device is reachable.
 - Missing `ping` detection is tested with an isolated empty executable search path. Native ping behavior on Windows and macOS still requires manual platform validation.
 
