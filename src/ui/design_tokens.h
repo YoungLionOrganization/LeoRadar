@@ -4,4 +4,6 @@
 
 namespace DesignTokens {
 QString styleSheet();
+QString successColor();
+QString secondaryTextColor();
 }
