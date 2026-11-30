@@ -490,6 +490,22 @@ private slots:
     }
 
 #ifdef Q_OS_LINUX
+    void icmpProbeExtractsRoundTripTime()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString executable = createExecutable(
+            directory, "ping-latency",
+            "#!/bin/sh\necho '64 bytes from 192.0.2.1: icmp_seq=1 ttl=64 time=12.34 ms'\nexit 0\n");
+        QVERIFY(!executable.isEmpty());
+
+        const auto result = IcmpProbe::run(
+            executable, "192.0.2.1", 1000, [] { return false; });
+        QCOMPARE(result.outcome, NetworkScanner::ProbeOutcome::Reachable);
+        QVERIFY(result.latencyMs.has_value());
+        QVERIFY(std::abs(*result.latencyMs - 12.34) < 0.001);
+    }
+
     void icmpProbeReportsStartupFailure()
     {
         const auto result = IcmpProbe::run(
