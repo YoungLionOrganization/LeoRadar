@@ -377,6 +377,22 @@ private slots:
         QVERIFY(!report.error.isEmpty());
     }
 
+    void neighborTableCanReadSystemCacheWithoutAssumingHostAvailability()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.0.2.0");
+        request.prefixLength = 24;
+        request.interfaceIndex = 0;
+
+        const NeighborTableReport report = NeighborTableReader::read(request);
+        QVERIFY2(report.error.isEmpty(), qPrintable(report.error));
+        for (const DeviceObservation &observation : report.observations) {
+            QVERIFY(observation.address.protocol() == QAbstractSocket::IPv4Protocol);
+            QVERIFY(observation.method == DiscoveryMethod::Arp);
+            QVERIFY(!observation.macAddress.isEmpty());
+        }
+    }
+
     void scanUsesInjectedProbeAndReturnsStableResults()
     {
         ScanRequest request;

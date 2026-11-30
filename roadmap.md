@@ -467,14 +467,14 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 - [x] Mevcut prototipi derlemek ve hataları gidermek (Linux, Windows ve macOS CI derlemeleri + uygulama başlangıç testi).
 - [x] CI iş akışını doğrulamak (Linux x64/ARM64, Windows x64/ARM64, macOS x64/ARM64 ve Debian apt tabanlı derleme/test).
 - [x] Tarama/iptal/eşzamanlılık kodunu test etmek (enjeksiyonlu koordinatör testleri ve Linux süreç yaşam döngüsü testleri).
-- [ ] Kod yapısını katmanlı mimariye kademeli taşımak.
+- [x] İlk katmanlı kaynak düzenine geçmek (`app`, `ui`, `core`, `discovery`, `platform`, `tests/unit`); daha derin controller/storage/export ayrıştırması ilgili fazlarda sürdürülecek.
 
 ### Phase 1 — Güvenilir temel keşif (P0)
 
 - [ ] Ağ arayüzü algılamasını sağlamlaştırmak (aktif adaptörlerin doğru listelenmesi, seçim ve otomatik subnet hesaplama).
 - [x] CIDR ve hedef aralığı doğrulamasını testlerle güvenceye almak.
 - [ ] ICMP keşfini platform bağımlılıklarıyla güvenilir hale getirmek.
-- [x] ICMP taraması sonrasında işletim sisteminin IPv4 ARP/komşu tablosundan MAC bilgisi zenginleştirmesi (Linux rtnetlink, Windows IP Helper, macOS route table; aktif raw-ARP taraması değildir).
+- [x] ICMP taraması sonrasında işletim sisteminin IPv4 ARP/komşu tablosundan MAC bilgisi zenginleştirmesi (Linux rtnetlink, Windows GetIpNetTable, macOS route table; CI'da salt-okunur cache smoke testi; aktif raw-ARP taraması değildir).
 - [ ] Bağımsız aktif ARP probe modülünü tasarlamak ve uygulamak (ayrı izin/güvenlik değerlendirmesi).
 - [x] Ortak Device modelini oluşturmak.
 - [x] Aynı IP'den gelen keşif bilgilerini birleştirmek.

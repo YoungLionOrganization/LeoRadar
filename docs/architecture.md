@@ -1,0 +1,47 @@
+# LeoRadar architecture
+
+## Current source boundaries
+
+The source tree is organized by responsibility:
+
+- `src/app/`: application entry point and process setup.
+- `src/ui/`: Qt Widgets presentation, navigation, device table and user interaction.
+- `src/core/`: scan request/report types, bounded scan coordination, and the shared device model/registry.
+- `src/discovery/`: discovery-method adapters. The ICMP adapter currently runs the platform ping executable through QProcess.
+- `src/platform/`: operating-system-specific integrations. The neighbor-table reader obtains existing IPv4 link-layer mappings without sending raw ARP frames.
+- `tests/unit/`: deterministic scanner, process and device-model tests.
+
+## Current scan flow
+
+1. The UI resolves the selected IPv4 interface and creates a validated `ScanRequest`.
+2. The scan runs on a background worker. `NetworkScanner` schedules bounded concurrent ICMP probes and supports cancellation.
+3. The ICMP adapter owns process startup, timeout, exit-code classification and termination.
+4. Results are delivered to the UI through queued invocations; the UI merges observations into `DeviceRegistry`.
+5. After a successful, non-cancelled ICMP pass, the platform neighbor-table reader collects matching MAC mappings and the UI merges those observations into the same device records.
+6. Reverse-DNS lookups are asynchronous and do not block the scan worker.
+
+## Data and correctness rules
+
+- A device is keyed by its numeric IPv4 address within the current scan.
+- Observations from multiple methods enrich one record; missing values never erase known values.
+- Reachability is monotonic during a scan: a positive ICMP observation is not downgraded by a cache-only observation.
+- A MAC mapping is not proof of current liveness. Only a positive reachability observation can mark a device reachable.
+- An ICMP timeout or missing ARP cache entry is not sufficient evidence to label a host offline.
+- Linux, Windows and macOS use native read-only neighbor-table APIs; the application does not require administrator/root privileges for this cache read.
+
+## Threading and cancellation
+
+- The GUI thread owns all widgets and the visible table model.
+- Scan coordination and process probes run off the GUI thread.
+- Result and progress callbacks may be invoked concurrently; callbacks must be thread-safe.
+- UI mutations are queued to the GUI thread.
+- Cancellation is propagated to active probes. A cancelled scan skips the post-scan neighbor-table read.
+- The main window waits for the worker to finish during shutdown.
+
+## Deliberate limitations and next boundaries
+
+- The neighbor-table integration is cache enrichment, not an independent raw-ARP sender. Active ARP probing requires a separate permission/platform design.
+- The current scan coordinator still owns the ICMP pass; a dedicated application controller and explicit scan-profile model are future refactors.
+- Reverse DNS is currently initiated by the UI after an ICMP result; it should move behind a discovery service boundary with bounded concurrency and tests.
+- Vendor lookup, TCP/UDP scanning, persistence, exports and network-map presentation are not part of the current implementation.
+- Further decomposition should follow real feature boundaries; empty placeholder directories and speculative abstractions are intentionally avoided.

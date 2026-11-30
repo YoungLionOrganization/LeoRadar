@@ -20,16 +20,20 @@ endfunction()
 
 # Keep discovery logic independent from the presentation layer.
 add_library(leoradar_core STATIC
-    src/scanner.cpp
-    src/scanner.h
-    src/icmp_probe.cpp
-    src/icmp_probe.h
-    src/device.cpp
-    src/device.h
-    src/neighbor_table.cpp
-    src/neighbor_table.h
+    src/core/scanner.cpp
+    src/core/scanner.h
+    src/discovery/icmp_probe.cpp
+    src/discovery/icmp_probe.h
+    src/core/device.cpp
+    src/core/device.h
+    src/platform/neighbor_table.cpp
+    src/platform/neighbor_table.h
 )
-target_include_directories(leoradar_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(leoradar_core PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/discovery
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/platform
+)
 target_link_libraries(leoradar_core PUBLIC Qt6::Network)
 if(WIN32)
     target_link_libraries(leoradar_core PUBLIC iphlpapi)
@@ -37,10 +41,11 @@ endif()
 leoradar_enable_warnings(leoradar_core)
 
 qt_add_executable(leoradar
-    src/main.cpp
-    src/mainwindow.cpp
-    src/mainwindow.h
+    src/app/main.cpp
+    src/ui/mainwindow.cpp
+    src/ui/mainwindow.h
 )
+target_include_directories(leoradar PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/ui)
 target_link_libraries(leoradar PRIVATE leoradar_core Qt6::Widgets Qt6::Concurrent)
 leoradar_enable_warnings(leoradar)
 
@@ -52,7 +57,7 @@ if(BUILD_TESTING)
     find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
 
     add_executable(leoradar-tests
-        tests/test_scanner.cpp
+        tests/unit/test_scanner.cpp
     )
     target_link_libraries(leoradar-tests PRIVATE leoradar_core Qt6::Test)
     leoradar_enable_warnings(leoradar-tests)

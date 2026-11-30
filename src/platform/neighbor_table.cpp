@@ -219,8 +219,9 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
             if (mac.isEmpty() || address == 0 || !belongsToRequest(address, request))
                 continue;
 
-            const bool reachable = (neighbor->ndm_state
-                & (NUD_REACHABLE | NUD_DELAY | NUD_PROBE)) != 0;
+            // Only a confirmed NUD_REACHABLE state is positive liveness evidence.
+            // DELAY/PROBE are transitional and must not be reported as online.
+            const bool reachable = (neighbor->ndm_state & NUD_REACHABLE) != 0;
             report.observations.append(observationFor(address, mac, reachable));
         }
     }

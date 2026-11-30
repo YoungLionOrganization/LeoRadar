@@ -2,13 +2,14 @@
 
 **LeoRadar** is a cross-platform desktop application for discovering devices on your local IPv4 network. It is developed by YoungLionOrganization with C++20 and Qt 6.
 
-> Current status: early development. The first milestone provides network-adapter selection, one-click local IPv4 scanning, concurrent ICMP discovery, live incremental results, and CIDR and scan-request validation tests.
+> Current status: early development. The first milestone provides network-adapter selection, one-click local IPv4 scanning, concurrent ICMP discovery, existing ARP-cache MAC enrichment, live incremental results, and CIDR and scan-request validation tests.
 
 ## Features
 
 - Detect active IPv4 network adapters and let the user choose Wi-Fi or Ethernet.
 - Start scanning the selected adapter's local IPv4 network with one click; the subnet is calculated automatically.
 - Discover responding hosts using ICMP echo requests.
+- Enrich discovered devices with MAC addresses from the operating system's existing IPv4 neighbor cache when available (Linux rtnetlink, Windows IP Helper, macOS route table).
 - Resolve hostnames where reverse DNS is available.
 - Run probes concurrently with a fixed-size worker pool (up to 32 workers) instead of queuing one task per address.
 - Stop active ping subprocesses promptly when a scan is cancelled.
@@ -23,7 +24,7 @@
 
 LeoRadar is intended for networks you own or are explicitly authorized to assess. Only scan networks for which you have permission.
 
-The initial scanner automatically uses the selected adapter's IPv4 subnet. Supported prefixes are currently `/20` through `/30`, with a maximum of 4,094 host addresses. The scanner requires the platform `ping` utility (iputils on Linux); a missing dependency is reported before a scan starts. ICMP filtering can cause devices to be missed; a missing result does not prove that a device is offline. Later milestones will add ARP-based discovery and optional TCP service checks.
+The initial scanner automatically uses the selected adapter's IPv4 subnet. Supported prefixes are currently `/20` through `/30`, with a maximum of 4,094 host addresses. The scanner requires the platform `ping` utility (iputils on Linux); a missing dependency is reported before a scan starts. ICMP filtering can cause devices to be missed; a missing result does not prove that a device is offline. The current ARP integration reads mappings already present in the OS neighbor cache after ICMP probes; it is not yet an independent raw-ARP probe. Optional TCP checks and independent ARP discovery remain future work.
 
 ## Technology
 
@@ -69,11 +70,22 @@ ctest --test-dir build --output-on-failure
 
 ```text
 src/
-  main.cpp
-  mainwindow.h
-  mainwindow.cpp
-  scanner.h
-  scanner.cpp
+  app/main.cpp
+  ui/mainwindow.h
+  ui/mainwindow.cpp
+  core/
+    scanner.h
+    scanner.cpp
+    device.h
+    device.cpp
+  discovery/
+    icmp_probe.h
+    icmp_probe.cpp
+  platform/
+    neighbor_table.h
+    neighbor_table.cpp
+tests/
+  unit/test_scanner.cpp
 CMakeLists.txt
 LICENSE
 ```

@@ -35,7 +35,7 @@ ctest --test-dir build-quality --output-on-failure
 - Injected probe tests verify all host addresses in a subnet are scheduled, result callbacks are invoked, results are sorted deterministically, probe failures become report errors, and cancellation interrupts active probes.
 - Linux fake-executable tests cover `QProcess` startup failure, no-response versus execution-error exit codes, process timeout/termination, active cancellation and abnormal process exit.
 - Device registry tests cover same-IP observation merging, preservation of previously collected fields, monotonic reachability, MAC validation and numeric IPv4 snapshot ordering.
-- The post-scan neighbor-table reader uses Linux rtnetlink, Windows GetIpNetTable2, and the macOS IPv4 link-layer route table. Results are constrained to the requested IPv4 subnet and selected interface; cache entries do not automatically imply a device is reachable.
+- The post-scan neighbor-table reader uses Linux rtnetlink, Windows GetIpNetTable, and the macOS IPv4 link-layer route table. A cross-platform smoke test queries the current OS cache using a documentation-only test subnet and validates any returned observations. Results are constrained to the requested IPv4 subnet and selected interface; cached mappings do not automatically imply a device is reachable.
 - Missing `ping` detection is tested with an isolated empty executable search path. Native ping behavior on Windows and macOS still requires manual platform validation.
 
 `app-starts` verifies that the executable can initialize its Qt application and respond to `--version` without opening a visible window.
@@ -57,7 +57,7 @@ The scanner runs synchronously and must only be called from a background thread.
 - Tests for simultaneous result callbacks and duplicate result aggregation.
 - UI lifecycle tests for start, stop, close-window-during-scan and repeated scans.
 - Manual validation on Linux, Windows and macOS, including systems where ICMP is filtered or ping is unavailable.
-- Runtime validation of the native neighbor-table readers on Linux (rtnetlink), Windows (IP Helper) and macOS (route sysctl); the current CI matrix verifies compilation, not live ARP-cache behavior.
+- Manual validation of neighbor-table behavior on real Linux, Windows and macOS networks, including ICMP-filtered hosts and multiple interfaces; CI performs a safe read-only cache smoke test but does not prove discovery quality on every network.
 - Sanitizer runs (AddressSanitizer and UndefinedBehaviorSanitizer) on supported Linux toolchains.
 
 Do not interpret an empty ICMP result as proof that every target is offline. It means no target replied to this discovery method within the configured limits.
