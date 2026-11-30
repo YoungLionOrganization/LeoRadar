@@ -5,7 +5,7 @@
 The source tree is organized by responsibility:
 
 - `src/app/`: application entry point and process setup.
-- `src/ui/`: Qt Widgets presentation, centralized theme tokens and `ThemeManager` (application-wide QSS application, saved theme ID and fallback), the reusable `shell/NavigationRail` component, `widgets/MetricCard` and explicit placeholder-page factory, numeric device filtering/sorting, and the tabbed device details widget.
+- `src/ui/`: Qt Widgets presentation, centralized theme tokens and `ThemeManager` (application-wide QSS application, saved theme ID and fallback), the reusable `shell/NavigationRail`, `shell/NetworkToolbar` and `shell/StatusFooter` components, `widgets/MetricCard` and explicit placeholder-page factory, numeric device filtering/sorting, and the tabbed device details widget.
 - `src/core/`: scan request/report types, bounded scan coordination, and the shared device model/registry.
 - `src/discovery/`: discovery-method adapters. The ICMP adapter validates its executable, IPv4 unicast target and bounded timeout before running the platform ping executable through QProcess. The active ARP adapter currently sends one interface-scoped Linux Ethernet/ARP request per target; other platforms return an explicit unsupported result.
 - `src/platform/`: operating-system-specific integrations. Interface discovery enumerates supported active IPv4 adapters; the neighbor-table reader obtains existing IPv4 link-layer mappings without sending raw ARP frames.
@@ -14,7 +14,10 @@ The source tree is organized by responsibility:
 ## UI shell boundary
 
 - `NavigationRail` owns the persistent sidebar brand, section list, accessibility labels and selected-page state. It emits a page index; it does not know about page widgets or scan behavior.
-- `MainWindow` currently owns the workspace, topbar, page stack and page contents. `MetricCard` owns its presentation and exposes its value label; the placeholder-page factory gives unfinished sections a consistent, explicit state. Navigation and these widgets are extracted and independently tested; topbar, status footer and full page composition remain future extractions.
+- `NetworkToolbar` owns the network-interface selector and global scan/stop/refresh controls; `MainWindow` connects those controls to application behavior.
+- `StatusFooter` owns the progress bar and accessible scan-status label; `MainWindow` updates them from scan events.
+- `MetricCard` owns its presentation and exposes its value label; the placeholder-page factory gives unfinished sections a consistent, explicit state.
+- These shell/widgets are independently testable. `MainWindow` still owns the page stack and page contents; those are the next extraction boundary.
 
 ## Current scan flow
 
