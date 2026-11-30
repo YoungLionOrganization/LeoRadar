@@ -54,6 +54,8 @@ qt_add_executable(leoradar
     src/ui/device_details_widget.h
     src/ui/design_tokens.cpp
     src/ui/design_tokens.h
+    src/ui/theme_manager.cpp
+    src/ui/theme_manager.h
     resources/leoradar.qrc
 )
 target_include_directories(leoradar PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/ui)
@@ -88,6 +90,8 @@ if(BUILD_TESTING)
     add_executable(leoradar-ui-tests
         tests/ui/test_design_tokens.cpp
         src/ui/design_tokens.cpp
+        src/ui/theme_manager.cpp
+        src/ui/theme_manager.h
         src/ui/design_tokens.h
         resources/leoradar.qrc
     )
