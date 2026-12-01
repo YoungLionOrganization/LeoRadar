@@ -5,6 +5,7 @@
 #include "shell/network_toolbar.h"
 #include "pages/overview_page.h"
 #include "pages/scanner_page.h"
+#include "pages/devices_page.h"
 #include "device_filter_proxy_model.h"
 #include "device_details_widget.h"
 #include "design_tokens.h"
@@ -17,13 +18,6 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QFrame>
-#include <QFileDialog>
-#include <QSaveFile>
-#include <QTextStream>
-#include <QStringConverter>
-#include <QMenu>
-#include <QAction>
-#include <QToolButton>
 #include <QSpinBox>
 #include <QFontDatabase>
 #include <QColor>
@@ -95,270 +89,16 @@ MainWindow::MainWindow(QWidget *parent)
             m_scanButton, &QPushButton::click);
     m_pages->addWidget(m_overviewPage);
 
-    // Devices page: searchable live table plus contextual details.
-    auto *devices = new QWidget;
-    auto *devicesLayout = new QVBoxLayout(devices);
-    devicesLayout->setContentsMargins(4, 8, 4, 8);
-    devicesLayout->setSpacing(14);
-    auto *devicesHeading = new QHBoxLayout;
-    auto *devicesTitle = new QLabel("Cihazlar");
-    devicesTitle->setObjectName("PageTitle");
-    m_countLabel = new QLabel("0 cihaz");
-    m_countLabel->setObjectName("Subtitle");
-    devicesHeading->addWidget(devicesTitle);
-    devicesHeading->addStretch();
-    devicesHeading->addWidget(m_countLabel);
-    devicesLayout->addLayout(devicesHeading);
-
-    auto *filters = new QHBoxLayout;
-    m_searchEdit = new QLineEdit;
-    m_searchEdit->setPlaceholderText("IP, ana makine adı, MAC veya üretici ara…");
-    m_searchEdit->setClearButtonEnabled(true);
-    m_searchEdit->setMinimumHeight(40);
-    m_searchEdit->setAccessibleName("Cihazlarda ara");
-    m_searchEdit->setToolTip("IP adresi, ana makine adı, MAC veya üreticiye göre filtrele (Ctrl+F)");
-    filters->addWidget(m_searchEdit, 1);
-    m_statusFilter = new QComboBox;
-    m_statusFilter->addItem("Tüm durumlar", "");
-    m_statusFilter->addItem("Çevrimiçi", "Çevrimiçi");
-    m_statusFilter->addItem("Bilinmiyor", "Bilinmiyor");
-    m_statusFilter->setMinimumHeight(40);
-    m_statusFilter->setMinimumWidth(150);
-    m_statusFilter->setAccessibleName("Cihaz durumuna göre filtrele");
-    filters->addWidget(m_statusFilter);
-
-    auto *columnsButton = new QToolButton;
-    columnsButton->setText("Sütunlar");
-    columnsButton->setToolTip("Tabloda gösterilecek cihaz bilgilerini seç");
-    columnsButton->setAccessibleName("Tablo sütunlarını yönet");
-    columnsButton->setPopupMode(QToolButton::InstantPopup);
-    auto *columnsMenu = new QMenu(columnsButton);
-    columnsButton->setMenu(columnsMenu);
-
-    auto *exportButton = new QPushButton("Dışa aktar");
-    exportButton->setToolTip("Görünen cihaz listesini UTF-8 CSV olarak kaydet");
-    exportButton->setEnabled(false);
-    filters->addWidget(columnsButton);
-    filters->addWidget(exportButton);
-    devicesLayout->addLayout(filters);
-
-    auto *deviceBody = new QHBoxLayout;
-    deviceBody->setSpacing(14);
-    m_model = new QStandardItemModel(0, 8, this);
-    m_model->setHorizontalHeaderLabels({"DURUM", "IP ADRESİ", "ANA MAKİNE ADI", "MAC ADRESİ", "ÜRETİCİ", "GECİKME", "AÇIK PORTLAR", "SERVİSLER"});
-    m_proxy = new DeviceFilterProxyModel(this);
-    m_proxy->setSourceModel(m_model);
-    m_table = new QTableView;
-    m_table->setModel(m_proxy);
-    m_table->setAlternatingRowColors(true);
-    m_table->setContextMenuPolicy(Qt::CustomContextMenu);
-    m_table->setShowGrid(false);
-    m_table->setWordWrap(false);
-    m_table->setTextElideMode(Qt::ElideMiddle);
-    m_table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
-    m_table->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
-    m_table->verticalHeader()->setDefaultSectionSize(42);
-    m_table->setAccessibleName("Bulunan ağ cihazları");
-    m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    m_table->setSortingEnabled(true);
-    m_table->sortByColumn(1, Qt::AscendingOrder);
-    m_table->verticalHeader()->hide();
-    m_table->horizontalHeader()->setStretchLastSection(false);
-    m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    for (int column = 3; column < 8; ++column)
-        m_table->horizontalHeader()->setSectionResizeMode(column, QHeaderView::ResizeToContents);
-
-    for (int column = 0; column < m_model->columnCount(); ++column) {
-        QAction *action = columnsMenu->addAction(m_model->headerData(column, Qt::Horizontal).toString());
-        action->setCheckable(true);
-        action->setChecked(true);
-        connect(action, &QAction::toggled, m_table, [this, column](bool visible) {
-            m_table->setColumnHidden(column, !visible);
-        });
-    }
-    columnsMenu->addSeparator();
-    QAction *showAllColumns = columnsMenu->addAction("Tüm sütunları göster");
-    connect(showAllColumns, &QAction::triggered, m_table, [this, columnsMenu] {
-        for (int column = 0; column < m_model->columnCount(); ++column) {
-            m_table->setColumnHidden(column, false);
-            if (QAction *action = columnsMenu->actions().value(column, nullptr))
-                action->setChecked(true);
-        }
-    });
-    auto *deviceTableStack = new QStackedWidget;
-    deviceTableStack->addWidget(m_table);
-
-    auto *deviceEmptyState = new QFrame;
-    deviceEmptyState->setObjectName("EmptyState");
-    auto *deviceEmptyLayout = new QVBoxLayout(deviceEmptyState);
-    deviceEmptyLayout->setContentsMargins(28, 28, 28, 28);
-    deviceEmptyLayout->setSpacing(10);
-    deviceEmptyLayout->addStretch();
-    auto *deviceEmptyEyebrow = new QLabel("CİHAZ KEŞFİ");
-    deviceEmptyEyebrow->setObjectName("EmptyStateEyebrow");
-    deviceEmptyEyebrow->setAlignment(Qt::AlignCenter);
-    auto *deviceEmptyTitle = new QLabel("Henüz cihaz bulunamadı");
-    deviceEmptyTitle->setObjectName("EmptyStateTitle");
-    deviceEmptyTitle->setAlignment(Qt::AlignCenter);
-    auto *deviceEmptyText = new QLabel("Seçili ağ adaptöründe taramayı başlatın. Bulunan cihazlar burada listelenecek.");
-    deviceEmptyText->setObjectName("Subtitle");
-    deviceEmptyText->setWordWrap(true);
-    deviceEmptyText->setAlignment(Qt::AlignCenter);
-    deviceEmptyText->setMaximumWidth(420);
-    deviceEmptyLayout->addWidget(deviceEmptyEyebrow);
-    deviceEmptyLayout->addWidget(deviceEmptyTitle);
-    deviceEmptyLayout->addWidget(deviceEmptyText, 0, Qt::AlignHCenter);
-    deviceEmptyLayout->addStretch();
-    deviceTableStack->addWidget(deviceEmptyState);
-
-    auto *deviceNoResultsState = new QFrame;
-    deviceNoResultsState->setObjectName("EmptyState");
-    auto *noResultsLayout = new QVBoxLayout(deviceNoResultsState);
-    noResultsLayout->setContentsMargins(28, 28, 28, 28);
-    noResultsLayout->addStretch();
-    auto *noResultsTitle = new QLabel("Eşleşen cihaz bulunamadı");
-    noResultsTitle->setObjectName("EmptyStateTitle");
-    noResultsTitle->setAlignment(Qt::AlignCenter);
-    auto *noResultsText = new QLabel("Arama ifadesini veya durum filtresini değiştirmeyi deneyin.");
-    noResultsText->setObjectName("Subtitle");
-    noResultsText->setAlignment(Qt::AlignCenter);
-    noResultsText->setWordWrap(true);
-    noResultsLayout->addWidget(noResultsTitle);
-    noResultsLayout->addWidget(noResultsText);
-    noResultsLayout->addStretch();
-    deviceTableStack->addWidget(deviceNoResultsState);
-    deviceTableStack->setCurrentWidget(deviceEmptyState);
-
-    const auto updateDeviceStack = [this, deviceTableStack, deviceEmptyState, deviceNoResultsState] {
-        if (m_model->rowCount() == 0)
-            deviceTableStack->setCurrentWidget(deviceEmptyState);
-        else if (m_proxy->rowCount() == 0)
-            deviceTableStack->setCurrentWidget(deviceNoResultsState);
-        else
-            deviceTableStack->setCurrentWidget(m_table);
-    };
-    connect(m_model, &QStandardItemModel::rowsInserted, this, updateDeviceStack);
-    connect(m_model, &QStandardItemModel::rowsRemoved, this, updateDeviceStack);
-    connect(m_proxy, &QAbstractItemModel::rowsInserted, this, updateDeviceStack);
-    connect(m_proxy, &QAbstractItemModel::rowsRemoved, this, updateDeviceStack);
-    connect(m_proxy, &QAbstractItemModel::modelReset, this, updateDeviceStack);
-    connect(m_proxy, &QAbstractItemModel::layoutChanged, this, updateDeviceStack);
-
-    auto *deviceSplitter = new QSplitter(Qt::Horizontal);
-    deviceSplitter->setChildrenCollapsible(false);
-    deviceSplitter->setHandleWidth(5);
-    deviceSplitter->addWidget(deviceTableStack);
-
-    auto *details = new QFrame;
-    details->setObjectName("Panel");
-    details->setMinimumWidth(280);
-    details->setMaximumWidth(360);
-    auto *detailsLayout = new QVBoxLayout(details);
-    detailsLayout->setContentsMargins(18, 18, 18, 18);
-    detailsLayout->setSpacing(8);
-    auto *detailsTitle = new QLabel("CİHAZ AYRINTILARI");
-    detailsTitle->setObjectName("Section");
-    detailsLayout->addWidget(detailsTitle);
-    m_deviceDetailsWidget = new DeviceDetailsWidget;
-    detailsLayout->addWidget(m_deviceDetailsWidget, 1);
-    connect(m_deviceDetailsWidget->copyIpButton(), &QPushButton::clicked, this, [this] {
-        const QString ip = m_deviceDetailsWidget->ipAddress();
-        if (ip.isEmpty())
-            return;
-        QApplication::clipboard()->setText(ip);
-        m_statusLabel->setText("IP adresi panoya kopyalandı.");
-    });
-    detailsLayout->addStretch();
-    details->hide();
-    const auto updateDetailsVisibility = [this, details] {
-        details->setVisible(m_proxy->rowCount() > 0);
-    };
-    connect(m_proxy, &QAbstractItemModel::rowsInserted, this, updateDetailsVisibility);
-    connect(m_proxy, &QAbstractItemModel::rowsRemoved, this, updateDetailsVisibility);
-    connect(m_proxy, &QAbstractItemModel::modelReset, this, updateDetailsVisibility);
-    connect(m_proxy, &QAbstractItemModel::layoutChanged, this, updateDetailsVisibility);
-    deviceSplitter->addWidget(details);
-    deviceSplitter->setStretchFactor(0, 4);
-    deviceSplitter->setStretchFactor(1, 1);
-    deviceSplitter->setSizes({700, 320});
-    connect(m_table, &QWidget::customContextMenuRequested, this, [this](const QPoint &position) {
-        const QModelIndex proxyIndex = m_table->indexAt(position);
-        if (!proxyIndex.isValid())
-            return;
-        m_table->setCurrentIndex(proxyIndex);
-        const int row = m_proxy->mapToSource(proxyIndex).row();
-        QMenu menu(this);
-        QAction *copyIp = menu.addAction("IP adresini kopyala");
-        QAction *copyHostname = menu.addAction("Ana makine adını kopyala");
-        QAction *copyRow = menu.addAction("Satır bilgilerini kopyala");
-        QAction *chosen = menu.exec(m_table->viewport()->mapToGlobal(position));
-        if (chosen == copyIp)
-            QApplication::clipboard()->setText(m_model->item(row, 1)->text());
-        else if (chosen == copyHostname)
-            QApplication::clipboard()->setText(m_model->item(row, 2)->text());
-        else if (chosen == copyRow) {
-            QStringList values;
-            for (int column = 0; column < m_model->columnCount(); ++column)
-                values.append(m_model->item(row, column)->text());
-            QApplication::clipboard()->setText(values.join("\t"));
-        }
-    });
-
-    connect(exportButton, &QPushButton::clicked, this, [this] {
-        const QString path = QFileDialog::getSaveFileName(
-            this, "Cihaz listesini dışa aktar", "leoradar-devices.csv",
-            "CSV dosyası (*.csv)");
-        if (path.isEmpty())
-            return;
-
-        QSaveFile file(path);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-            QMessageBox::warning(this, "Dışa aktarma başarısız", file.errorString());
-            return;
-        }
-
-        QTextStream stream(&file);
-        stream.setEncoding(QStringConverter::Utf8);
-        stream << QChar(0xFEFF);
-        QStringList headers;
-        QList<int> visibleColumns;
-        for (int column = 0; column < m_model->columnCount(); ++column) {
-            if (m_table->isColumnHidden(column))
-                continue;
-            visibleColumns.append(column);
-            headers.append(csvField(m_model->headerData(column, Qt::Horizontal).toString()));
-        }
-        stream << headers.join(",") << '\n';
-        for (int row = 0; row < m_proxy->rowCount(); ++row) {
-            const int sourceRow = m_proxy->mapToSource(m_proxy->index(row, 0)).row();
-            QStringList fields;
-            for (const int column : visibleColumns)
-                fields.append(csvField(m_model->item(sourceRow, column)->text()));
-            stream << fields.join(",") << '\n';
-        }
-        stream.flush();
-        if (!file.commit()) {
-            QMessageBox::warning(this, "Dışa aktarma başarısız", file.errorString());
-            return;
-        }
-        m_statusLabel->setText(QString("%1 cihaz CSV dosyasına aktarıldı.").arg(m_proxy->rowCount()));
-    });
-
-    const auto updateExportAvailability = [this, exportButton] {
-        exportButton->setEnabled(m_proxy->rowCount() > 0);
-    };
-    connect(m_proxy, &QAbstractItemModel::rowsInserted, this, updateExportAvailability);
-    connect(m_proxy, &QAbstractItemModel::rowsRemoved, this, updateExportAvailability);
-    connect(m_proxy, &QAbstractItemModel::modelReset, this, updateExportAvailability);
-    connect(m_proxy, &QAbstractItemModel::layoutChanged, this, updateExportAvailability);
-
-    deviceBody->addWidget(deviceSplitter, 1);
-    devicesLayout->addLayout(deviceBody, 1);
-    m_pages->addWidget(devices);
+    // DevicesPage owns inventory presentation; MainWindow retains scan orchestration.
+    m_devicesPage = new DevicesPage;
+    m_statusFilter = m_devicesPage->statusFilter();
+    m_searchEdit = m_devicesPage->searchEdit();
+    m_countLabel = m_devicesPage->countLabel();
+    m_table = m_devicesPage->tableView();
+    m_model = m_devicesPage->sourceModel();
+    m_proxy = m_devicesPage->proxyModel();
+    m_deviceDetailsWidget = m_devicesPage->detailsWidget();
+    m_pages->addWidget(m_devicesPage);
 
     m_pages->addWidget(createPlaceholderPage("Ağ Haritası",
         "Cihaz topolojisi, gerçek keşif verisi ve doğrulanmış gateway bilgisi hazır olduğunda eklenecek."));
@@ -388,6 +128,12 @@ MainWindow::MainWindow(QWidget *parent)
     auto *footer = new StatusFooter;
     m_progress = footer->progressBar();
     m_statusLabel = footer->statusLabel();
+    connect(m_devicesPage, &DevicesPage::deviceCopied, this, [this](const QString &ip) {
+        QApplication::clipboard()->setText(ip);
+        m_statusLabel->setText("IP adresi panoya kopyalandı.");
+    });
+    connect(m_devicesPage, &DevicesPage::statusMessageRequested,
+            m_statusLabel, &QLabel::setText);
     workspaceLayout->addWidget(footer);
     root->addWidget(workspace, 1);
     setCentralWidget(central);
@@ -405,20 +151,6 @@ MainWindow::MainWindow(QWidget *parent)
     connect(scanShortcut, &QShortcut::activated, m_scanButton, &QPushButton::click);
     connect(m_scanButton, &QPushButton::clicked, this, &MainWindow::startScan);
     connect(m_stopButton, &QPushButton::clicked, this, &MainWindow::stopScan);
-    connect(m_searchEdit, &QLineEdit::textChanged, this, [this](const QString &text) {
-        m_proxy->setSearchText(text);
-        updateDeviceCount();
-    });
-    connect(m_statusFilter, &QComboBox::currentIndexChanged, this, [this] {
-        m_proxy->setStatusFilter(m_statusFilter->currentData().toString());
-        updateDeviceCount();
-    });
-    connect(m_model, &QStandardItemModel::rowsInserted, this, [this] { updateDeviceCount(); });
-    connect(m_model, &QStandardItemModel::rowsRemoved, this, [this] { updateDeviceCount(); });
-    connect(m_proxy, &QAbstractItemModel::rowsInserted, this, [this] { updateDeviceCount(); });
-    connect(m_proxy, &QAbstractItemModel::rowsRemoved, this, [this] { updateDeviceCount(); });
-    connect(m_proxy, &QAbstractItemModel::modelReset, this, [this] { updateDeviceCount(); });
-    connect(m_proxy, &QAbstractItemModel::layoutChanged, this, [this] { updateDeviceCount(); });
     connect(m_table->selectionModel(), &QItemSelectionModel::currentRowChanged,
             this, [this] { updateDeviceDetails(); });
     connect(m_watcher, &QFutureWatcher<ScanReport>::finished,
@@ -523,7 +255,7 @@ void MainWindow::startScan()
     }
 
     m_deviceRegistry.clear();
-    m_model->removeRows(0, m_model->rowCount());
+    m_devicesPage->clearDevices();
     updateDeviceCount();
     m_overviewPage->resetOpenPorts();
     m_cancelRequested = false;
@@ -659,60 +391,15 @@ void MainWindow::addObservation(const DeviceObservation &observation)
     const QString latency = device->latencyMs
         ? QString("%1 ms").arg(*device->latencyMs, 0, 'f', 1) : "—";
 
-    const auto existing = m_model->findItems(ip, Qt::MatchExactly, 1);
-    if (!existing.isEmpty()) {
-        const int row = existing.constFirst()->row();
-        m_model->item(row, 0)->setText(status);
-        m_model->item(row, 2)->setText(hostname);
-        m_model->item(row, 3)->setText(macAddress);
-        m_model->item(row, 4)->setText(vendor);
-        m_model->item(row, 5)->setText(latency);
-        m_model->item(row, 0)->setForeground(
-            QBrush(QColor(device->reachability == DeviceReachability::Reachable
-                              ? DesignTokens::successColor() : DesignTokens::secondaryTextColor())));
-        if (m_table->selectionModel()->currentIndex().isValid())
-            updateDeviceDetails();
-        return;
-    }
-
-    auto *statusItem = new QStandardItem(status);
-    statusItem->setForeground(
-        QBrush(QColor(device->reachability == DeviceReachability::Reachable
-                          ? "#65D9A0" : "#A7B8C9")));
-    auto *ipItem = new QStandardItem(ip);
-    ipItem->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    m_model->appendRow({
-        statusItem,
-        ipItem,
-        new QStandardItem(hostname),
-        new QStandardItem(macAddress),
-        new QStandardItem(vendor),
-        new QStandardItem(latency),
-        new QStandardItem("—"),
-        new QStandardItem("—")
-    });
-
-    if (!m_table->currentIndex().isValid() && m_proxy->rowCount() > 0) {
-        const QModelIndex first = m_proxy->index(0, 0);
-        m_table->setCurrentIndex(first);
-        m_table->selectRow(first.row());
-    }
+    m_devicesPage->upsertDevice(*device);
+    if (m_table->selectionModel()->currentIndex().isValid())
+        updateDeviceDetails();
 }
 
 void MainWindow::updateDeviceCount()
 {
     updateDeviceMetrics();
-    const int total = m_model->rowCount();
-    const int visible = m_proxy->rowCount();
-    m_countLabel->setText(total == visible
-        ? QString("%1 cihaz").arg(total)
-        : QString("%1 / %2 cihaz").arg(visible).arg(total));
-
-    if (!m_table->currentIndex().isValid() && visible > 0) {
-        const QModelIndex first = m_proxy->index(0, 0);
-        m_table->setCurrentIndex(first);
-        m_table->selectRow(first.row());
-    }
+    m_devicesPage->updateCount();
 }
 
 void MainWindow::updateDeviceMetrics()
