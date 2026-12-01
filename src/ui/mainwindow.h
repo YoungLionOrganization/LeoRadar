@@ -50,7 +50,6 @@ private:
     QString selectedInterfaceCidr() const;
 
     QComboBox *m_interfaceCombo{};
-    QComboBox *m_statusFilter{};
     QLineEdit *m_searchEdit{};
     QLineEdit *m_targetEdit{};
     QSpinBox *m_timeoutSpinBox{};
@@ -58,7 +57,6 @@ private:
     QPushButton *m_stopButton{};
     QPushButton *m_refreshButton{};
     QLabel *m_statusLabel{};
-    QLabel *m_countLabel{};
     QProgressBar *m_progress{};
     QTableView *m_table{};
     QStandardItemModel *m_model{};
