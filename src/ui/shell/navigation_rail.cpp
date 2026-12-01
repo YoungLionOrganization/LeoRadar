@@ -14,6 +14,7 @@ NavigationRail::NavigationRail(QWidget *parent)
     : QWidget(parent)
 {
     setObjectName("Sidebar");
+    setAttribute(Qt::WA_StyledBackground);
     setFixedWidth(196);
 
     auto *sideLayout = new QVBoxLayout(this);
@@ -50,7 +51,7 @@ NavigationRail::NavigationRail(QWidget *parent)
 
     const QList<QStyle::StandardPixmap> navIcons = {
         QStyle::SP_ComputerIcon, QStyle::SP_FileDialogListView,
-        QStyle::SP_DirIcon, QStyle::SP_MediaPlay,
+        QStyle::SP_DirIcon, QStyle::SP_DriveNetIcon,
         QStyle::SP_FileDialogContentsView, QStyle::SP_FileDialogInfoView
     };
     const QStringList sections = {

@@ -15,7 +15,7 @@ OverviewPage::OverviewPage(QWidget *parent)
 {
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(4, 8, 4, 8);
-    layout->setSpacing(18);
+    layout->setSpacing(12);
 
     auto *title = new QLabel("Genel Bakış", this);
     title->setObjectName("PageTitle");
@@ -50,9 +50,9 @@ OverviewPage::OverviewPage(QWidget *parent)
 
     auto *welcome = new QFrame(this);
     welcome->setObjectName("EmptyState");
-    auto *welcomeLayout = new QHBoxLayout(welcome);
-    welcomeLayout->setContentsMargins(24, 22, 24, 22);
-    welcomeLayout->setSpacing(22);
+    auto *welcomeLayout = new QVBoxLayout(welcome);
+    welcomeLayout->setContentsMargins(20, 16, 20, 16);
+    welcomeLayout->setSpacing(8);
 
     auto *welcomeCopy = new QVBoxLayout;
     welcomeCopy->setSpacing(8);
@@ -62,6 +62,7 @@ OverviewPage::OverviewPage(QWidget *parent)
     auto *welcomeTitle = new QLabel(
         "Ağınızı keşfetmeye hazır mısınız?", welcome);
     welcomeTitle->setObjectName("EmptyStateTitle");
+    welcomeTitle->setWordWrap(true);
     auto *welcomeText = new QLabel(
         "Wi-Fi veya Ethernet adaptörünüzü seçin. LeoRadar yerel IPv4 ağınızı "
         "otomatik algılar ve tek tıklamayla taramayı başlatır.", welcome);
@@ -72,15 +73,16 @@ OverviewPage::OverviewPage(QWidget *parent)
     welcomeCopy->addWidget(welcomeTitle);
     welcomeCopy->addWidget(welcomeText);
 
-    auto *scanButton = new QPushButton("Taramayı başlat", welcome);
-    scanButton->setObjectName("Primary");
-    scanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
-    scanButton->setMinimumWidth(150);
-    connect(scanButton, &QPushButton::clicked,
+    m_scanButton = new QPushButton("Taramayı başlat", welcome);
+    m_scanButton->setObjectName("Primary");
+    m_scanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
+    m_scanButton->setMinimumWidth(150);
+    connect(m_scanButton, &QPushButton::clicked,
             this, &OverviewPage::scanRequested);
 
-    welcomeLayout->addLayout(welcomeCopy, 1);
-    welcomeLayout->addWidget(scanButton, 0, Qt::AlignVCenter);
+    welcomeLayout->addLayout(welcomeCopy);
+    welcomeLayout->addStretch();
+    welcomeLayout->addWidget(m_scanButton, 0, Qt::AlignLeft);
 
     auto *overviewCards = new QHBoxLayout;
     overviewCards->setSpacing(14);
@@ -91,8 +93,8 @@ OverviewPage::OverviewPage(QWidget *parent)
     contextCard->setMinimumWidth(220);
 
     auto *contextLayout = new QVBoxLayout(contextCard);
-    contextLayout->setContentsMargins(18, 18, 18, 18);
-    contextLayout->setSpacing(8);
+    contextLayout->setContentsMargins(16, 16, 16, 16);
+    contextLayout->setSpacing(6);
 
     auto *contextHeading = new QLabel("TARAMA BAĞLAMI", contextCard);
     contextHeading->setObjectName("Section");
@@ -101,6 +103,7 @@ OverviewPage::OverviewPage(QWidget *parent)
 
     m_targetSummary = new QLabel("Etkin IPv4 adaptörü bekleniyor", contextCard);
     m_targetSummary->setObjectName("ContextValue");
+    m_targetSummary->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     m_targetSummary->setWordWrap(true);
 
     auto *modeCaption = new QLabel("TARAMA MODU", contextCard);
@@ -112,23 +115,19 @@ OverviewPage::OverviewPage(QWidget *parent)
     divider->setObjectName("SidebarDivider");
     divider->setFixedHeight(1);
 
-    auto *contextHint = new QLabel(
-        "Hedefi Tarayıcı bölümünden düzenleyebilir veya adaptör ağına "
-        "döndürebilirsiniz.", contextCard);
+    auto *contextHint = new QLabel(tr("Hedefi Tarayıcı’da düzenleyin."), contextCard);
     contextHint->setObjectName("MetricHint");
+    contextHint->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     contextHint->setWordWrap(true);
 
     contextLayout->addWidget(contextHeading);
-    contextLayout->addSpacing(4);
     contextLayout->addWidget(targetCaption);
     contextLayout->addWidget(m_targetSummary);
-    contextLayout->addSpacing(4);
     contextLayout->addWidget(divider);
-    contextLayout->addSpacing(4);
     contextLayout->addWidget(modeCaption);
     contextLayout->addWidget(modeValue);
-    contextLayout->addStretch();
     contextLayout->addWidget(contextHint);
+    contextLayout->addStretch();
 
     overviewCards->addWidget(contextCard, 1);
     layout->addLayout(overviewCards);
@@ -150,4 +149,9 @@ void OverviewPage::setDeviceMetrics(int discovered, int online, int unknown)
 void OverviewPage::resetOpenPorts()
 {
     m_portsValue->setText(QStringLiteral("—"));
+}
+
+void OverviewPage::setScanEnabled(bool enabled)
+{
+    m_scanButton->setEnabled(enabled);
 }

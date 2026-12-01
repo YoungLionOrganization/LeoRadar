@@ -11,6 +11,7 @@ NetworkToolbar::NetworkToolbar(QWidget *parent)
     : QWidget(parent)
 {
     setObjectName("Topbar");
+    setAttribute(Qt::WA_StyledBackground);
 
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(16, 12, 16, 12);

@@ -1,0 +1,52 @@
+/* The shell paints the canvas. Unstyled child widgets share their parent's surface. */
+QWidget {
+    color: @TEXT@;
+    selection-background-color: @SELECTED@;
+    selection-color: @ON_SELECTED@;
+}
+QMainWindow, QDialog { background-color: @CANVAS@; }
+QLabel { background-color: transparent; }
+
+QWidget#Sidebar {
+    background-color: @SIDEBAR@;
+    border-right: 1px solid @BORDER@;
+}
+QLabel#Brand { font-size: 14pt; font-weight: bold; }
+QLabel#BrandMark {
+    color: @ACCENT_TEXT@;
+    background-color: @SELECTED@;
+    border: 1px solid @SELECTION_EDGE@;
+    border-radius: 8px;
+    font-weight: bold;
+    min-width: 34px;
+    min-height: 34px;
+}
+QLabel#Section, QLabel#MetricTitle, QLabel#EmptyStateEyebrow {
+    color: @SECONDARY_TEXT@;
+    font-size: 9pt;
+    font-weight: bold;
+}
+QLabel#PageTitle { font-size: 18pt; font-weight: bold; }
+QLabel#MetricValue { font-size: 21pt; font-weight: bold; }
+QLabel#EmptyStateTitle, QLabel#ComingSoonTitle { font-size: 14pt; font-weight: bold; }
+QLabel#ContextValue { font-weight: bold; }
+QLabel#Subtitle, QLabel#MetricHint, QLabel#ContextMode, QLabel#ComingSoonDescription {
+    color: @SECONDARY_TEXT@;
+}
+QLabel#StatusFooter {
+    color: @SECONDARY_TEXT@;
+    background-color: @SIDEBAR@;
+    border: 1px solid @BORDER@;
+    border-radius: 8px;
+    padding: 8px 12px;
+}
+
+QWidget#Topbar, QFrame#Card, QFrame#Panel, QFrame#EmptyState {
+    background-color: @SURFACE@;
+    border: 1px solid @BORDER@;
+    border-radius: 12px;
+}
+QFrame#EmptyState { background-color: @SIDEBAR@; }
+QFrame#SidebarDivider, QFrame#MetricAccent { background-color: @BORDER@; border: none; }
+QSplitter::handle:horizontal { background-color: @CONTROL_BORDER@; width: 5px; margin: 8px 0; }
+QSplitter::handle:horizontal:hover, QSplitter::handle:horizontal:pressed { background-color: @FOCUS@; }

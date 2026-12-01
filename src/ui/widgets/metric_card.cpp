@@ -19,12 +19,14 @@ MetricCard::MetricCard(const QString &title, const QString &hint, QWidget *paren
 
     auto *titleLabel = new QLabel(title, this);
     titleLabel->setObjectName("MetricTitle");
+    titleLabel->setWordWrap(true);
 
     m_valueLabel = new QLabel(QStringLiteral("—"), this);
     m_valueLabel->setObjectName("MetricValue");
 
     auto *hintLabel = new QLabel(hint, this);
     hintLabel->setObjectName("MetricHint");
+    hintLabel->setWordWrap(true);
 
     layout->addWidget(titleLabel);
     layout->addWidget(m_valueLabel);

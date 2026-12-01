@@ -93,15 +93,15 @@ ScannerPage::ScannerPage(QWidget *parent)
     actions->addWidget(useAdapterButton);
     actions->addStretch();
 
-    auto *scanButton = new QPushButton("Bu ayarlarla tara", card);
-    scanButton->setObjectName("Primary");
-    scanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
-    actions->addWidget(scanButton);
+    m_scanButton = new QPushButton("Bu ayarlarla tara", card);
+    m_scanButton->setObjectName("Primary");
+    m_scanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
+    actions->addWidget(m_scanButton);
     cardLayout->addLayout(actions);
 
     connect(useAdapterButton, &QPushButton::clicked,
             this, &ScannerPage::useAdapterRequested);
-    connect(scanButton, &QPushButton::clicked,
+    connect(m_scanButton, &QPushButton::clicked,
             this, &ScannerPage::scanRequested);
 
     layout->addWidget(card, 0, Qt::AlignLeft);
@@ -116,4 +116,9 @@ QLineEdit *ScannerPage::targetEdit() noexcept
 QSpinBox *ScannerPage::timeoutSpinBox() noexcept
 {
     return m_timeoutSpinBox;
+}
+
+void ScannerPage::setScanEnabled(bool enabled)
+{
+    m_scanButton->setEnabled(enabled);
 }

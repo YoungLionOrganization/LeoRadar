@@ -1,0 +1,84 @@
+QComboBox, QLineEdit, QSpinBox, QPushButton, QToolButton {
+    background-color: @RAISED@;
+    border: 1px solid @CONTROL_BORDER@;
+    border-radius: 8px;
+    min-height: 24px;
+    padding: 6px 10px;
+}
+QPushButton, QToolButton { font-weight: bold; padding-left: 12px; padding-right: 12px; }
+QComboBox, QSpinBox { padding-right: 30px; }
+QComboBox:hover:enabled, QLineEdit:hover:enabled, QSpinBox:hover:enabled,
+QPushButton:hover:enabled, QToolButton:hover:enabled { background-color: @HOVER@; }
+QPushButton:pressed:enabled, QToolButton:pressed:enabled { background-color: @PRESSED@; }
+
+QPushButton#Primary {
+    background-color: @PRIMARY@;
+    color: @ON_PRIMARY@;
+    border-color: @PRIMARY@;
+}
+QPushButton#Primary:hover:enabled { background-color: @PRIMARY_HOVER@; border-color: @PRIMARY_HOVER@; }
+QPushButton#Primary:pressed:enabled { background-color: @PRIMARY_PRESSED@; border-color: @PRIMARY_PRESSED@; }
+QComboBox:focus, QLineEdit:focus, QSpinBox:focus, QPushButton:focus, QToolButton:focus {
+    border: 2px solid @FOCUS@;
+    padding: 5px 9px;
+}
+QComboBox:focus, QSpinBox:focus { padding-right: 29px; }
+QPushButton:focus, QToolButton:focus { padding-left: 11px; padding-right: 11px; }
+QPushButton#Primary:focus:enabled { border-color: @ON_PRIMARY@; }
+QComboBox:disabled, QLineEdit:disabled, QSpinBox:disabled,
+QPushButton:disabled, QPushButton#Primary:disabled, QToolButton:disabled {
+    background-color: @SIDEBAR@;
+    border-color: @BORDER@;
+    color: @DISABLED_TEXT@;
+}
+QLineEdit { placeholder-text-color: @SECONDARY_TEXT@; }
+
+/* Explicit glyphs keep custom subcontrols visible on every Qt base style. */
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 27px;
+    border: none;
+}
+QComboBox::down-arrow, QSpinBox::down-arrow, QToolButton::menu-indicator {
+    image: url(:/styles/icons/chevron-down.xpm);
+    width: 9px;
+    height: 5px;
+}
+QComboBox QAbstractItemView, QMenu {
+    background-color: @RAISED@;
+    border: 1px solid @CONTROL_BORDER@;
+    padding: 4px;
+}
+QComboBox QAbstractItemView::item { min-height: 24px; }
+QSpinBox::up-button, QSpinBox::down-button {
+    subcontrol-origin: padding;
+    width: 26px;
+    border: none;
+}
+QSpinBox::up-button { subcontrol-position: top right; }
+QSpinBox::down-button { subcontrol-position: bottom right; }
+QSpinBox::up-button:hover:enabled, QSpinBox::down-button:hover:enabled { background-color: @PRESSED@; }
+QSpinBox::up-arrow {
+    image: url(:/styles/icons/chevron-up.xpm);
+    width: 9px;
+    height: 5px;
+}
+
+QToolButton[popupMode="2"] { padding-right: 26px; }
+QToolButton[popupMode="2"]:focus { padding-right: 25px; }
+QToolButton::menu-indicator {
+    subcontrol-origin: padding;
+    subcontrol-position: right center;
+    right: 7px;
+}
+QMenu::item { padding: 6px 22px; border-radius: 4px; }
+QMenu::item:selected:enabled { background-color: @SELECTED@; color: @ON_SELECTED@; }
+QMenu::item:disabled { color: @DISABLED_TEXT@; }
+QMenu::separator { height: 1px; background-color: @BORDER@; margin: 4px 6px; }
+QToolTip {
+    background-color: @RAISED@;
+    color: @TEXT@;
+    border: 1px solid @CONTROL_BORDER@;
+    padding: 5px 8px;
+}

@@ -6,12 +6,13 @@
 #include "pages/overview_page.h"
 #include "pages/scanner_page.h"
 #include "pages/devices_page.h"
-#include "design_tokens.h"
+#include "theme_manager.h"
 #include "neighbor_table.h"
 #include "network_interface_discovery.h"
 
 #include <QAbstractSocket>
 #include <QComboBox>
+#include <QFrame>
 #include <QApplication>
 #include <QClipboard>
 #include <QSpinBox>
@@ -80,14 +81,14 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_pages->addWidget(createPlaceholderPage("Ağ Haritası",
         "Cihaz topolojisi, gerçek keşif verisi ve doğrulanmış gateway bilgisi hazır olduğunda eklenecek."));
-    auto *scannerPage = new ScannerPage;
-    m_targetEdit = scannerPage->targetEdit();
-    m_timeoutSpinBox = scannerPage->timeoutSpinBox();
-    connect(scannerPage, &ScannerPage::useAdapterRequested, this, [this] {
+    m_scannerPage = new ScannerPage;
+    m_targetEdit = m_scannerPage->targetEdit();
+    m_timeoutSpinBox = m_scannerPage->timeoutSpinBox();
+    connect(m_scannerPage, &ScannerPage::useAdapterRequested, this, [this] {
         m_targetEdit->setProperty("customTarget", false);
         m_targetEdit->setText(selectedInterfaceCidr());
     });
-    connect(scannerPage, &ScannerPage::scanRequested,
+    connect(m_scannerPage, &ScannerPage::scanRequested,
             m_scanButton, &QPushButton::click);
     connect(m_targetEdit, &QLineEdit::textEdited, this, [this] {
         m_targetEdit->setProperty("customTarget", true);
@@ -95,13 +96,42 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_targetEdit, &QLineEdit::textChanged, this, [this](const QString &target) {
         m_overviewPage->setTargetSummary(target.trimmed().isEmpty()
             ? "Hedef ağ belirtilmedi" : target.trimmed());
-        m_scanButton->setEnabled(!target.trimmed().isEmpty());
+        setScanActionsEnabled(!m_stopButton->isEnabled() && !target.trimmed().isEmpty());
     });
-    m_pages->addWidget(scannerPage);
+    m_pages->addWidget(m_scannerPage);
     m_pages->addWidget(createPlaceholderPage("Geçmiş",
         "Tarama geçmişi, yerel kayıt altyapısı ve sonuçları yeniden açma desteği tamamlandığında etkinleştirilecek."));
-    m_pages->addWidget(createPlaceholderPage("Ayarlar",
-        "Varsayılan tarama ayarları, zaman aşımı, eşzamanlılık ve dışa aktarma tercihleri ilgili özellikler bağlandığında burada sunulacak."));
+    auto *settings = new QWidget;
+    auto *settingsLayout = new QVBoxLayout(settings);
+    settingsLayout->setContentsMargins(4, 8, 4, 8);
+    settingsLayout->setSpacing(14);
+    auto *settingsTitle = new QLabel(tr("Ayarlar"), settings);
+    settingsTitle->setObjectName("PageTitle");
+    settingsLayout->addWidget(settingsTitle);
+
+    auto *appearance = new QFrame(settings);
+    appearance->setObjectName("Panel");
+    auto *appearanceLayout = new QHBoxLayout(appearance);
+    appearanceLayout->setContentsMargins(16, 12, 16, 12);
+    auto *themeLabel = new QLabel(tr("Görünüm"), appearance);
+    themeLabel->setObjectName("ContextValue");
+    auto *themeCombo = new QComboBox(appearance);
+    themeCombo->setAccessibleName(themeLabel->text());
+    themeLabel->setBuddy(themeCombo);
+    for (const auto theme : {ThemeId::DarkGold, ThemeId::LightGold, ThemeId::System})
+        themeCombo->addItem(ThemeManager::themeName(theme), static_cast<int>(theme));
+    themeCombo->setCurrentIndex(themeCombo->findData(static_cast<int>(ThemeManager::savedTheme())));
+    connect(themeCombo, &QComboBox::activated, this, [themeCombo](int index) {
+        const auto theme = static_cast<ThemeId>(themeCombo->itemData(index).toInt());
+        if (!ThemeManager::apply(*qApp, theme))
+            themeCombo->setCurrentIndex(themeCombo->findData(static_cast<int>(ThemeManager::savedTheme())));
+    });
+    appearanceLayout->addWidget(themeLabel);
+    appearanceLayout->addStretch();
+    appearanceLayout->addWidget(themeCombo);
+    settingsLayout->addWidget(appearance);
+    settingsLayout->addStretch();
+    m_pages->addWidget(settings);
 
     auto *footer = new StatusFooter;
     m_progress = footer->progressBar();
@@ -190,10 +220,10 @@ void MainWindow::detectNetwork()
             ? m_interfaceCombo->currentData().toString() : QString());
     }
     const bool hasTarget = m_targetEdit && !m_targetEdit->text().trimmed().isEmpty();
-    m_scanButton->setEnabled(hasTarget);
+    setScanActionsEnabled(!m_stopButton->isEnabled() && hasTarget);
     m_overviewPage->setTargetSummary(hasTarget
         ? m_targetEdit->text().trimmed()
-        : "Desteklenen aktif IPv4 arayüzü bulunamadı");
+        : tr("Desteklenen adaptör yok"));
     m_statusLabel->setText(hasNetwork
         ? QString("%1 desteklenen IPv4 ağ arayüzü bulundu. Tarama için hazır.")
               .arg(m_interfaceCombo->count())
@@ -389,7 +419,7 @@ void MainWindow::setScanning(bool scanning)
     const bool canScan = m_targetEdit
         ? !m_targetEdit->text().trimmed().isEmpty()
         : (m_interfaceCombo && m_interfaceCombo->count() > 0);
-    m_scanButton->setEnabled(!scanning && canScan);
+    setScanActionsEnabled(!scanning && canScan);
     m_scanButton->setText(scanning ? "Tarama sürüyor…" : "Taramayı başlat");
     m_stopButton->setEnabled(scanning);
     m_interfaceCombo->setEnabled(!scanning);
@@ -398,4 +428,11 @@ void MainWindow::setScanning(bool scanning)
         m_targetEdit->setEnabled(!scanning);
     if (m_timeoutSpinBox)
         m_timeoutSpinBox->setEnabled(!scanning);
+}
+
+void MainWindow::setScanActionsEnabled(bool enabled)
+{
+    m_scanButton->setEnabled(enabled);
+    m_overviewPage->setScanEnabled(enabled);
+    m_scannerPage->setScanEnabled(enabled);
 }

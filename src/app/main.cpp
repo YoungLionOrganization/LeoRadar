@@ -14,6 +14,7 @@ int main(int argc, char *argv[])
 
     if (!ThemeManager::apply(app, ThemeManager::savedTheme()))
         qWarning() << "LeoRadar: theme resources could not be loaded; using the native Qt style.";
+    ThemeManager::followSystemChanges(app);
 
     QCommandLineParser parser;
     parser.addHelpOption();

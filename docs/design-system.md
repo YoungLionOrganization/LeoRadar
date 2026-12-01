@@ -8,31 +8,29 @@ LeoRadar is a focused desktop network-discovery tool: technical enough for admin
 
 ## Visual language
 
-- Dark charcoal foundation with restrained antique-gold and champagne-gold action accents.
+- YoungLion Dark Gold uses an obsidian canvas and warm layered surfaces. Light Gold uses a cream canvas and deeper gold for action contrast.
 - Quiet layered surfaces, restrained borders, clear hierarchy; no excessive glow, gradients, neon or decorative clutter.
 - Use consistent navigation icons, compact scan controls, restrained metric accents, and a clear scan-context card on Overview.
 - Give inputs, tables, scrollbars, tooltips and disabled/focus/hover states the same visual treatment.
 - Native Qt 6 Widgets behavior, keyboard focus, accessible labels and platform-aware sizing. Keep the shell usable from a 900 × 600 logical-pixel window upward; allow dense tables to scroll horizontally rather than forcing columns to clip.
 - Status is never communicated by color alone: pair colors with text/icons.
 - Use a consistent 4 px base spacing rhythm (most gaps 8–16 px), 8–14 px corner radii and thin low-contrast separators.
-- Prefer Inter when installed, with Noto Sans and system sans-serif fallbacks. The shipped interface copy is Turkish; technical protocol and field names may remain conventional (IPv4, ICMP, MAC).
+- Use the system UI font and establish hierarchy with heading size and weight. The shipped interface copy is Turkish; technical protocol and field names may remain conventional (IPv4, ICMP, MAC).
 
 ### Color tokens
 
-| Token | Value | Purpose |
+| Role | Dark Gold | Light Gold |
 |---|---|---|
-| Background | #0B0C0A | Main application canvas |
-| Sidebar | #11110D | Navigation rail |
-| Surface | #1D1A12 | Cards and metric cards |
-| Surface elevated | #252014 | Hover, popup and tooltip surfaces |
-| Border | #3B321F | Separators and outlines |
-| Primary | #A87922 | Main actions and active navigation |
-| Accent | #F0C96A | Active scan and focus accent |
-| Text primary | #E9E1CF | Main text |
-| Text secondary | #D0C4A6 | Supporting text |
-| Success | #79B98B | Online/success |
-| Warning | #E0B653 | Partial/uncertain |
-| Error | #E18478 | Failure/error |
+| Canvas | #100E0C | #F9F4E8 |
+| Sidebar | #191612 | #F1EADD |
+| Surface | #211D17 | #FFFEFA |
+| Raised surface | #2B251C | #FFFEFA |
+| Border | #494033 | #DBD0BE |
+| Primary action | #D4AF37 | #765313 |
+| Keyboard focus | #F4D77E | #765313 |
+| Primary text | #F9F4E8 | #252019 |
+| Secondary text | #C9BCA8 | #625444 |
+| Online status | #8CCBA4 | #286344 |
 
 These are design tokens, not permission to hardcode unrelated colors in individual widgets. Centralize future refinements in the application style layer. Gold is reserved for primary actions, selected states and keyboard focus; status colors remain distinct.
 
@@ -96,7 +94,7 @@ Navigation must be real. Unimplemented pages may show an explicit “In developm
 
 ### Settings
 - Default adapter/profile, timeout and bounded concurrency.
-- Theme (Dark Gold is the initial supported theme), export defaults and history retention.
+- Appearance offers Dark Gold by default, Light Gold and System. Export defaults and history retention are planned.
 - Advanced permissions, dependencies, privacy and About information.
 - Every setting must affect behavior; do not ship decorative controls.
 
@@ -135,9 +133,8 @@ A page is complete only when:
 
 ## Current implementation
 
-- The Dark Gold Qt Widgets theme is split into focused QSS modules under `resources/styles/dark/` (`base.qss`, `navigation.qss`, `controls.qss`, `data-views.qss`) and embedded by `resources/leoradar.qrc`. `DesignTokens::styleSheet()` loads them in a deterministic order and resolves shared palette/typography/spacing tokens once.
-- `src/ui/theme/ThemeManager` applies the stylesheet at `QApplication` scope, persists the theme ID with `QSettings`, and falls back to the only implemented theme (Dark Gold) for unknown IDs. The main window no longer owns a separate stylesheet. A theme picker is deliberately postponed until another complete theme is available.
-- `DesignTokens::styleSheet()` loads the embedded resource and resolves the centralized `@COLOR_XX@`, `@PX_XX@` and `@FONT_FAMILY@` placeholders from `src/ui/design_tokens.cpp`.
-- Global theme values belong in the token map and the relevant QSS module together. Keep selectors grouped by responsibility; do not add page-specific styles to the global base module. Avoid introducing raw palette, font-family or scale values in page-specific widgets.
-- `ui-design-token-tests` verifies that the resource loads and all known token families are resolved. The UI model test target separately covers numeric IPv4 sorting, status filtering and case-insensitive search.
+- Both themes share the four QSS modules under `resources/styles/shared/` and the embedded control glyphs in `resources/leoradar.qrc`.
+- `DesignTokens::styleSheet()` resolves semantic placeholders such as `@SURFACE@` and `@FOCUS@` for the selected palette. Keep global palette changes in the token table and group selectors by module.
+- `ThemeManager` applies the stylesheet at application scope and stores the appearance choice separately from the resolved palette. System follows Qt’s platform color scheme, with the native window palette as a fallback.
+- `ui-design-token-tests` checks theme resource loading, primary disabled styling and preference persistence. The UI model tests cover numeric IPv4 sorting, status filtering and case-insensitive search.
 - The device details panel uses five explicit tabs: Overview, Connectivity, Ports, Services and History. Unimplemented discovery areas display a truthful not-yet-scanned state instead of fabricated values.

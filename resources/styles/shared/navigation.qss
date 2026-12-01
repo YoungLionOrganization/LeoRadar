@@ -1,0 +1,20 @@
+QListWidget#Navigation {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    outline: none;
+}
+QListWidget#Navigation::item {
+    color: @SECONDARY_TEXT@;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    min-height: 24px;
+    padding: 5px 8px;
+}
+QListWidget#Navigation::item:hover:!selected { background-color: @HOVER@; color: @TEXT@; }
+QListWidget#Navigation::item:selected {
+    background-color: @SELECTED@;
+    color: @ON_SELECTED@;
+    border-color: @SELECTION_EDGE@;
+}
+QListWidget#Navigation::item:focus { border-bottom: 2px solid @FOCUS@; }
