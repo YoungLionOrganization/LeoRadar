@@ -22,9 +22,11 @@ public:
     void clearDevices();
     void upsertDevice(const Device &device);
     void updateCount();
+    void setSelectedDevice(const Device *device);
 signals:
     void deviceCopied(const QString &ipAddress);
     void statusMessageRequested(const QString &message);
+    void deviceSelectionChanged(const QString &ipAddress);
 private:
     QComboBox *m_statusFilter{};
     QLineEdit *m_searchEdit{};
