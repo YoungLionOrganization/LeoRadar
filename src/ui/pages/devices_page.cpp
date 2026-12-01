@@ -233,6 +233,9 @@ void DevicesPage::upsertDevice(const Device &d)
         m_model->item(row,3)->setText(mac);m_model->item(row,4)->setText(vendor);
         m_model->item(row,5)->setText(latency);
         m_model->item(row,0)->setForeground(QColor(d.reachability==DeviceReachability::Reachable?DesignTokens::successColor():DesignTokens::secondaryTextColor()));
+        const QModelIndex current = m_table->currentIndex();
+        if (current.isValid() && m_proxy->mapToSource(current).row() == row)
+            m_details->setDevice(&d);
         return;
     }
     auto *statusItem=new QStandardItem(status);
