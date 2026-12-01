@@ -6,8 +6,6 @@
 #include "pages/overview_page.h"
 #include "pages/scanner_page.h"
 #include "pages/devices_page.h"
-#include "device_filter_proxy_model.h"
-#include "device_details_widget.h"
 #include "design_tokens.h"
 #include "neighbor_table.h"
 #include "network_interface_discovery.h"
@@ -83,11 +81,13 @@ MainWindow::MainWindow(QWidget *parent)
     // DevicesPage owns inventory presentation; MainWindow retains scan orchestration.
     m_devicesPage = new DevicesPage;
     m_searchEdit = m_devicesPage->searchEdit();
-    m_table = m_devicesPage->tableView();
-    m_model = m_devicesPage->sourceModel();
-    m_proxy = m_devicesPage->proxyModel();
-    m_deviceDetailsWidget = m_devicesPage->detailsWidget();
     m_pages->addWidget(m_devicesPage);
+    connect(m_devicesPage, &DevicesPage::deviceSelectionChanged, this,
+            [this](const QString &ip) {
+        QHostAddress address;
+        m_devicesPage->setSelectedDevice(
+            address.setAddress(ip) ? m_deviceRegistry.find(address) : nullptr);
+    });
 
     m_pages->addWidget(createPlaceholderPage("Ağ Haritası",
         "Cihaz topolojisi, gerçek keşif verisi ve doğrulanmış gateway bilgisi hazır olduğunda eklenecek."));
@@ -285,7 +285,7 @@ void MainWindow::startScan()
                     m_progress->setValue(static_cast<int>(completed));
                     m_statusLabel->setText(
                         QString("Tarama sürüyor · %1/%2 hedef kontrol edildi · %3 cihaz bulundu")
-                            .arg(completed).arg(total).arg(m_model->rowCount()));
+                            .arg(completed).arg(total).arg(m_deviceRegistry.size()));
                 }, Qt::QueuedConnection);
             });
         if (!report.cancelled && report.error.isEmpty()) {
@@ -309,14 +309,15 @@ void MainWindow::handleScanFinished()
 {
     const ScanReport report = m_watcher->result();
     for (const ScanResult &result : report.results) {
-        if (m_model->findItems(result.ip, Qt::MatchExactly, 1).isEmpty())
+        QHostAddress address;
+        if (address.setAddress(result.ip) && !m_deviceRegistry.find(address))
             addResult(result);
     }
 
     for (const DeviceObservation &observation : report.neighborObservations)
         addObservation(observation);
 
-    const int count = m_model->rowCount();
+    const int count = static_cast<int>(m_deviceRegistry.size());
     updateDeviceCount();
     const QString progressSummary = QString("%1/%2 hedef kontrol edildi")
         .arg(report.completedTargets).arg(report.totalTargets);
@@ -372,8 +373,6 @@ void MainWindow::addObservation(const DeviceObservation &observation)
         return;
 
     m_devicesPage->upsertDevice(*device);
-    if (m_table->selectionModel()->currentIndex().isValid())
-        updateDeviceDetails();
 }
 
 void MainWindow::updateDeviceCount()
@@ -397,23 +396,6 @@ void MainWindow::updateDeviceMetrics()
     m_overviewPage->setDeviceMetrics(devices.size(), online, unknown);
 }
 
-void MainWindow::updateDeviceDetails()
-{
-    const QModelIndex proxyIndex = m_table->currentIndex();
-    if (!proxyIndex.isValid()) {
-        m_deviceDetailsWidget->clear();
-        return;
-    }
-
-    const int row = m_proxy->mapToSource(proxyIndex).row();
-    QHostAddress address;
-    if (!address.setAddress(m_model->item(row, 1)->text())) {
-        m_deviceDetailsWidget->clear();
-        return;
-    }
-
-    m_deviceDetailsWidget->setDevice(m_deviceRegistry.find(address));
-}
 
 void MainWindow::setScanning(bool scanning)
 {
