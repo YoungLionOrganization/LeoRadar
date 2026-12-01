@@ -1,0 +1,39 @@
+#pragma once
+#include "device.h"
+#include <QWidget>
+class QComboBox;
+class QLabel;
+class QLineEdit;
+class QStandardItemModel;
+class QTableView;
+class DeviceFilterProxyModel;
+class DeviceDetailsWidget;
+class DevicesPage final : public QWidget {
+    Q_OBJECT
+public:
+    explicit DevicesPage(QWidget *parent = nullptr);
+    QComboBox *statusFilter() const;
+    QLineEdit *searchEdit() const;
+    QLabel *countLabel() const;
+    QTableView *tableView() const;
+    QStandardItemModel *sourceModel() const;
+    DeviceFilterProxyModel *proxyModel() const;
+    DeviceDetailsWidget *detailsWidget() const;
+    void clearDevices();
+    void upsertDevice(const Device &device);
+    void updateCount();
+signals:
+    void deviceCopied(const QString &ipAddress);
+    void statusMessageRequested(const QString &message);
+private:
+    QComboBox *m_statusFilter{};
+    QLineEdit *m_searchEdit{};
+    QLabel *m_countLabel{};
+    QTableView *m_table{};
+    QStandardItemModel *m_model{};
+    DeviceFilterProxyModel *m_proxy{};
+    DeviceDetailsWidget *m_details{};
+    class QStackedWidget *m_stack{};
+    QWidget *m_empty{};
+    QWidget *m_noResults{};
+};
