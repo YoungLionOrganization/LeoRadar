@@ -14,6 +14,7 @@
 #include <QFontDatabase>
 #include <QFrame>
 #include <QHeaderView>
+#include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -196,6 +197,15 @@ DevicesPage::DevicesPage(QWidget *parent) : QWidget(parent)
     connect(m_proxy,&QAbstractItemModel::layoutChanged,this,refresh);
     connect(m_searchEdit,&QLineEdit::textChanged,this,[this](const QString &s){m_proxy->setSearchText(s);});
     connect(m_statusFilter,&QComboBox::currentIndexChanged,this,[this]{m_proxy->setStatusFilter(m_statusFilter->currentData().toString());});
+    connect(m_table->selectionModel(), &QItemSelectionModel::currentRowChanged,
+            this, [this](const QModelIndex &current, const QModelIndex &) {
+        if (!current.isValid()) {
+            emit deviceSelectionChanged({});
+            return;
+        }
+        const QModelIndex source = m_proxy->mapToSource(current);
+        emit deviceSelectionChanged(m_model->item(source.row(), 1)->text());
+    });
     refresh();
 }
 
@@ -237,3 +247,5 @@ void DevicesPage::updateCount()
     m_countLabel->setText(total==visible?QString("%1 cihaz").arg(total):QString("%1 / %2 cihaz").arg(visible).arg(total));
     if(!m_table->currentIndex().isValid()&&visible>0){const auto first=m_proxy->index(0,0);m_table->setCurrentIndex(first);m_table->selectRow(first.row());}
 }
+
+void DevicesPage::setSelectedDevice(const Device *device) { m_details->setDevice(device); }
