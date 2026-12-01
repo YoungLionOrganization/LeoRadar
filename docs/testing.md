@@ -93,3 +93,8 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 ### Scanner page UI tests
 
 `leoradar-scanner-page-tests` verifies that CIDR and timeout controls use the scanner's supported bounds and that adapter-reset/scan actions emit explicit signals. It runs with `QT_QPA_PLATFORM=offscreen`.
+
+
+### Devices page UI tests
+
+`ui-devices-page-tests` verifies the initial empty state, search/status filtering, numeric IPv4 ordering, device upsert presentation and clear behavior. It runs with `QT_QPA_PLATFORM=offscreen`.
