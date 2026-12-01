@@ -256,6 +256,7 @@ if(BUILD_TESTING)
     target_include_directories(leoradar-devices-page-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/pages
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/core
     )
     target_link_libraries(leoradar-devices-page-tests PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
     leoradar_enable_warnings(leoradar-devices-page-tests)
