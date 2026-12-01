@@ -8,6 +8,7 @@ class QStandardItemModel;
 class QTableView;
 class DeviceFilterProxyModel;
 class DeviceDetailsWidget;
+class QStackedWidget;
 class DevicesPage final : public QWidget {
     Q_OBJECT
 public:
@@ -35,7 +36,7 @@ private:
     QStandardItemModel *m_model{};
     DeviceFilterProxyModel *m_proxy{};
     DeviceDetailsWidget *m_details{};
-    class QStackedWidget *m_stack{};
+    QStackedWidget *m_stack{};
     QWidget *m_empty{};
     QWidget *m_noResults{};
 };
