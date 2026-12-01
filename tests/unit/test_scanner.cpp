@@ -76,13 +76,13 @@ private slots:
         QCOMPARE(invalidTimeout.outcome, ArpProbeResult::Outcome::Failed);
         QVERIFY(invalidTimeout.error.contains("zaman aşımı"));
 
-        request.interfaceIndex = 0;
         const auto excessiveTimeout = ActiveArpProbe::run(
             request, "192.0.2.10", NetworkScanner::MaximumTimeoutMs + 1,
             [] { return false; });
         QCOMPARE(excessiveTimeout.outcome, ArpProbeResult::Outcome::Failed);
         QVERIFY(excessiveTimeout.error.contains("zaman aşımı"));
 
+        request.interfaceIndex = 0;
         const auto missingInterface = ActiveArpProbe::run(
             request, "192.0.2.10", 1000, [] { return false; });
         QCOMPARE(missingInterface.outcome, ArpProbeResult::Outcome::Failed);
