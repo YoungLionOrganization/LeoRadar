@@ -488,6 +488,7 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 - [x] Ana pencere ve koyu tasarım sistemi (gömülü QSS, merkezi renk/piksel/font token'ları ve UI token testi).
 - [x] Sol gezinme ve Overview dashboard (gerçek sayfa navigasyonu, veri tabanlı KPI alanları ve açık geliştirme durumları).
 - [x] Devices tablosu: sıralama, filtreleme, arama (sayısal IPv4 sıralaması, tüm sütunlarda büyük/küçük harf duyarsız arama, Online/Unknown filtreleri ve UI testleri).
+- [x] DevicesPage sunum sınırı (tablo/model, filtreler, boş durumlar, sütun yönetimi, CSV dışa aktarma ve cihaz ayrıntıları; tarama/registry mantığı sayfa dışında).
 - [x] Device details paneli (Özet/Bağlantı/Portlar/Servisler/Geçmiş sekmeleri, yalnızca gözlemlenen veriler ve açık 'henüz taranmadı' durumları; UI regresyon testleri).
 - [x] Scanner sayfası ve ilk kullanım akışı (adaptör seçimi, otomatik CIDR, timeout, tek tıkla Quick Scan ve Stop).
 - [ ] Quick Scan / Full Scan / Port Scan / Custom profil modeli ve arayüzü (Quick Scan eylemi mevcut; formal profil sistemi henüz yok).
