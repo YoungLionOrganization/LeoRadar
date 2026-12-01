@@ -6,7 +6,6 @@
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
-#include <QColor>
 #include <QStandardItem>
 #include <QStringList>
 #include <QComboBox>
@@ -25,12 +24,36 @@
 #include <QStackedWidget>
 #include <QStandardItemModel>
 #include <QStringConverter>
+#include <QStyledItemDelegate>
 #include <QTextStream>
+#include <QTableView>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 
 namespace {
+constexpr int DeviceOnlineRole = Qt::UserRole + 1;
+
+class DeviceStatusDelegate final : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+protected:
+    void initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const override
+    {
+        QStyledItemDelegate::initStyleOption(option, index);
+        if (!index.data(DeviceOnlineRole).toBool())
+            return;
+
+        // The table's QSS base is light in Light Gold and dark in Dark Gold.
+        using Palette = DesignTokens::Palette;
+        const auto palette = option->palette.color(QPalette::Base).lightness() >= 128
+            ? Palette::Light : Palette::Dark;
+        option->palette.setColor(QPalette::Text, DesignTokens::successColor(palette));
+    }
+};
+
 QString csvField(QString value) { value.replace('"', "\"\""); return "\"" + value + "\""; }
 QWidget *emptyState(const QString &titleText, const QString &description, QWidget *parent)
 {
@@ -102,6 +125,7 @@ DevicesPage::DevicesPage(QWidget *parent) : QWidget(parent)
     m_proxy->setSourceModel(m_model);
     m_table = new QTableView(this);
     m_table->setModel(m_proxy);
+    m_table->setItemDelegateForColumn(0, new DeviceStatusDelegate(m_table));
     m_table->setAlternatingRowColors(true);
     m_table->setContextMenuPolicy(Qt::CustomContextMenu);
     m_table->setShowGrid(false);
@@ -232,14 +256,14 @@ void DevicesPage::upsertDevice(const Device &d)
         m_model->item(row,0)->setText(status);m_model->item(row,2)->setText(host);
         m_model->item(row,3)->setText(mac);m_model->item(row,4)->setText(vendor);
         m_model->item(row,5)->setText(latency);
-        m_model->item(row,0)->setForeground(QColor(d.reachability==DeviceReachability::Reachable?DesignTokens::successColor():DesignTokens::secondaryTextColor()));
+        m_model->item(row,0)->setData(d.reachability == DeviceReachability::Reachable, DeviceOnlineRole);
         const QModelIndex current = m_table->currentIndex();
         if (current.isValid() && m_proxy->mapToSource(current).row() == row)
             m_details->setDevice(&d);
         return;
     }
     auto *statusItem=new QStandardItem(status);
-    statusItem->setForeground(QColor(d.reachability==DeviceReachability::Reachable?DesignTokens::successColor():DesignTokens::secondaryTextColor()));
+    statusItem->setData(d.reachability == DeviceReachability::Reachable, DeviceOnlineRole);
     auto *ipItem=new QStandardItem(ip);ipItem->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     m_model->appendRow({statusItem,ipItem,new QStandardItem(host),new QStandardItem(mac),new QStandardItem(vendor),new QStandardItem(latency),new QStandardItem("—"),new QStandardItem("—")});
     if(!m_table->currentIndex().isValid()&&m_proxy->rowCount()>0){const auto first=m_proxy->index(0,0);m_table->setCurrentIndex(first);m_table->selectRow(first.row());}

@@ -7,39 +7,40 @@ namespace {
 struct ColorToken {
     const char *name;
     const char *dark;
+    const char *light;
 };
 
 constexpr ColorToken Colors[]{
-    {"CANVAS",          "#100E0C"},
-    {"SIDEBAR",         "#191612"},
-    {"SURFACE",         "#211D17"},
-    {"RAISED",          "#2B251C"},
-    {"HOVER",           "#362E23"},
-    {"PRESSED",         "#43382A"},
-    {"BORDER",          "#494033"},
-    {"CONTROL_BORDER",  "#81715D"},
-    {"TEXT",            "#F9F4E8"},
-    {"SECONDARY_TEXT",  "#C9BCA8"},
-    {"DISABLED_TEXT",   "#9A8C78"},
-    {"PRIMARY",         "#D4AF37"},
-    {"PRIMARY_HOVER",   "#E6C653"},
-    {"PRIMARY_PRESSED", "#C69F31"},
-    {"ON_PRIMARY",      "#100E0C"},
-    {"ACCENT_TEXT",     "#F4D77E"},
-    {"FOCUS",           "#F4D77E"},
-    {"SELECTED",        "#3D3019"},
-    {"ON_SELECTED",     "#FFF1C7"},
-    {"SELECTION_EDGE",  "#AA8541"},
+    {"CANVAS",            "#100E0C", "#F9F4E8"},
+    {"SIDEBAR",           "#191612", "#F1EADD"},
+    {"SURFACE",           "#211D17", "#FFFEFA"},
+    {"RAISED",            "#2B251C", "#FFFEFA"},
+    {"HOVER",             "#362E23", "#F3EBDD"},
+    {"PRESSED",           "#43382A", "#E9DDC9"},
+    {"BORDER",            "#494033", "#DBD0BE"},
+    {"CONTROL_BORDER",    "#81715D", "#8E7C64"},
+    {"TEXT",              "#F9F4E8", "#252019"},
+    {"SECONDARY_TEXT",    "#C9BCA8", "#625444"},
+    {"DISABLED_TEXT",     "#9A8C78", "#756858"},
+    {"PRIMARY",           "#D4AF37", "#765313"},
+    {"PRIMARY_HOVER",     "#E6C653", "#66460F"},
+    {"PRIMARY_PRESSED",   "#C69F31", "#55390B"},
+    {"ON_PRIMARY",        "#100E0C", "#FFFEFA"},
+    {"ACCENT_TEXT",       "#F4D77E", "#68470D"},
+    {"FOCUS",             "#F4D77E", "#765313"},
+    {"SELECTED",          "#3D3019", "#F2E4C3"},
+    {"ON_SELECTED",       "#FFF1C7", "#4D340B"},
+    {"SELECTION_EDGE",    "#AA8541", "#9A7739"},
 };
 }
 
-QString DesignTokens::styleSheet()
+QString DesignTokens::styleSheet(Palette palette)
 {
     const char *const modules[]{
-        ":/styles/dark/base.qss",
-        ":/styles/dark/navigation.qss",
-        ":/styles/dark/controls.qss",
-        ":/styles/dark/data-views.qss",
+        ":/styles/shared/base.qss",
+        ":/styles/shared/navigation.qss",
+        ":/styles/shared/controls.qss",
+        ":/styles/shared/data-views.qss",
     };
 
     QString style;
@@ -53,19 +54,14 @@ QString DesignTokens::styleSheet()
 
     for (const auto &token : Colors) {
         const QString marker = QStringLiteral("@%1@").arg(QLatin1String(token.name));
-        style.replace(marker, QLatin1String(token.dark));
+        style.replace(marker, QLatin1String(palette == Palette::Light ? token.light : token.dark));
     }
 
     static const QRegularExpression unresolvedToken(QStringLiteral("@[A-Z_0-9]+@"));
     return style.contains(unresolvedToken) ? QString{} : style;
 }
 
-QString DesignTokens::successColor()
+QColor DesignTokens::successColor(Palette palette)
 {
-    return QStringLiteral("#8CCBA4");
-}
-
-QString DesignTokens::secondaryTextColor()
-{
-    return QStringLiteral("#C9BCA8");
+    return QColor(palette == Palette::Light ? "#286344" : "#8CCBA4");
 }

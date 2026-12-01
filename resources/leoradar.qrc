@@ -1,9 +1,9 @@
 <RCC>
     <qresource prefix="/">
-        <file>styles/dark/base.qss</file>
-        <file>styles/dark/navigation.qss</file>
-        <file>styles/dark/controls.qss</file>
-        <file>styles/dark/data-views.qss</file>
+        <file>styles/shared/base.qss</file>
+        <file>styles/shared/navigation.qss</file>
+        <file>styles/shared/controls.qss</file>
+        <file>styles/shared/data-views.qss</file>
         <file>styles/icons/chevron-down.xpm</file>
         <file>styles/icons/chevron-up.xpm</file>
     </qresource>

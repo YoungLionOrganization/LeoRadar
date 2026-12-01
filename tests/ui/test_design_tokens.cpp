@@ -5,6 +5,7 @@
 #include <QPixmap>
 #include <QPushButton>
 #include <QSettings>
+#include <QStyleHints>
 #include <QTemporaryDir>
 
 #include <QtTest>
@@ -29,7 +30,7 @@ private slots:
         QVERIFY(!QPixmap(QStringLiteral(":/styles/icons/chevron-up.xpm")).isNull());
     }
 
-    void themeManagerAppliesAndPersistsDarkGold()
+    void themeManagerAppliesAndPersistsAppearance()
     {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -56,6 +57,42 @@ private slots:
         QCOMPARE(fill(), QColor("#D4AF37"));
         primary.setEnabled(false);
         QCOMPARE(fill(), QColor("#191612"));
+
+        ThemeManager::followSystemChanges(*application);
+        QVERIFY(ThemeManager::apply(*application, ThemeId::LightGold));
+        QCOMPARE(ThemeManager::savedTheme(), ThemeId::LightGold);
+        const auto lightStyle = DesignTokens::styleSheet(DesignTokens::Palette::Light);
+        QVERIFY(lightStyle.contains(QStringLiteral("#F9F4E8")));
+        QVERIFY(!lightStyle.contains(QLatin1Char('@')));
+        QCOMPARE(application->styleSheet(), lightStyle);
+        QCOMPARE(fill(), QColor("#F1EADD"));
+        primary.setEnabled(true);
+        QCOMPARE(fill(), QColor("#765313"));
+
+        const QPalette nativePalette = application->palette();
+        auto darkPalette = nativePalette;
+        darkPalette.setColor(QPalette::Window, Qt::black);
+        auto lightPalette = nativePalette;
+        lightPalette.setColor(QPalette::Window, Qt::white);
+        application->setPalette(darkPalette);
+        QCOMPARE(application->styleSheet(), lightStyle);
+
+        QVERIFY(ThemeManager::apply(*application, ThemeId::System));
+        QCOMPARE(ThemeManager::savedTheme(), ThemeId::System);
+        QCOMPARE(settings.value(QStringLiteral("appearance/theme")).toString(),
+                 QStringLiteral("system"));
+        const bool paletteFallback =
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+            application->styleHints()->colorScheme() == Qt::ColorScheme::Unknown;
+#else
+            true;
+#endif
+        if (paletteFallback) {
+            QCOMPARE(application->styleSheet(), DesignTokens::styleSheet());
+            application->setPalette(lightPalette);
+            QCOMPARE(application->styleSheet(), lightStyle);
+        }
+        application->setPalette(nativePalette);
 
         settings.setValue(QStringLiteral("appearance/theme"), QStringLiteral("removed-theme"));
         QCOMPARE(ThemeManager::savedTheme(), ThemeId::DarkGold);

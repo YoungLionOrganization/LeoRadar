@@ -6,12 +6,13 @@
 #include "pages/overview_page.h"
 #include "pages/scanner_page.h"
 #include "pages/devices_page.h"
-#include "design_tokens.h"
+#include "theme_manager.h"
 #include "neighbor_table.h"
 #include "network_interface_discovery.h"
 
 #include <QAbstractSocket>
 #include <QComboBox>
+#include <QFrame>
 #include <QApplication>
 #include <QClipboard>
 #include <QSpinBox>
@@ -100,8 +101,37 @@ MainWindow::MainWindow(QWidget *parent)
     m_pages->addWidget(scannerPage);
     m_pages->addWidget(createPlaceholderPage("Geçmiş",
         "Tarama geçmişi, yerel kayıt altyapısı ve sonuçları yeniden açma desteği tamamlandığında etkinleştirilecek."));
-    m_pages->addWidget(createPlaceholderPage("Ayarlar",
-        "Varsayılan tarama ayarları, zaman aşımı, eşzamanlılık ve dışa aktarma tercihleri ilgili özellikler bağlandığında burada sunulacak."));
+    auto *settings = new QWidget;
+    auto *settingsLayout = new QVBoxLayout(settings);
+    settingsLayout->setContentsMargins(4, 8, 4, 8);
+    settingsLayout->setSpacing(14);
+    auto *settingsTitle = new QLabel(tr("Ayarlar"), settings);
+    settingsTitle->setObjectName("PageTitle");
+    settingsLayout->addWidget(settingsTitle);
+
+    auto *appearance = new QFrame(settings);
+    appearance->setObjectName("Panel");
+    auto *appearanceLayout = new QHBoxLayout(appearance);
+    appearanceLayout->setContentsMargins(16, 12, 16, 12);
+    auto *themeLabel = new QLabel(tr("Görünüm"), appearance);
+    themeLabel->setObjectName("ContextValue");
+    auto *themeCombo = new QComboBox(appearance);
+    themeCombo->setAccessibleName(themeLabel->text());
+    themeLabel->setBuddy(themeCombo);
+    for (const auto theme : {ThemeId::DarkGold, ThemeId::LightGold, ThemeId::System})
+        themeCombo->addItem(ThemeManager::themeName(theme), static_cast<int>(theme));
+    themeCombo->setCurrentIndex(themeCombo->findData(static_cast<int>(ThemeManager::savedTheme())));
+    connect(themeCombo, &QComboBox::activated, this, [themeCombo](int index) {
+        const auto theme = static_cast<ThemeId>(themeCombo->itemData(index).toInt());
+        if (!ThemeManager::apply(*qApp, theme))
+            themeCombo->setCurrentIndex(themeCombo->findData(static_cast<int>(ThemeManager::savedTheme())));
+    });
+    appearanceLayout->addWidget(themeLabel);
+    appearanceLayout->addStretch();
+    appearanceLayout->addWidget(themeCombo);
+    settingsLayout->addWidget(appearance);
+    settingsLayout->addStretch();
+    m_pages->addWidget(settings);
 
     auto *footer = new StatusFooter;
     m_progress = footer->progressBar();
