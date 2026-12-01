@@ -5,6 +5,10 @@
 #include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
+#include <QClipboard>
+#include <QColor>
+#include <QStandardItem>
+#include <QStringList>
 #include <QComboBox>
 #include <QFileDialog>
 #include <QFontDatabase>
