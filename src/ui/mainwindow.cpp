@@ -43,15 +43,6 @@
 #include <QWidget>
 #include <QtConcurrent/QtConcurrentRun>
 
-namespace {
-QString csvField(QString value)
-{
-    value.replace('"', "\"\"");
-    return "\"" + value + "\"";
-}
-
-}
-
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_watcher(new QFutureWatcher<ScanReport>(this))
 {
@@ -91,9 +82,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     // DevicesPage owns inventory presentation; MainWindow retains scan orchestration.
     m_devicesPage = new DevicesPage;
-    m_statusFilter = m_devicesPage->statusFilter();
     m_searchEdit = m_devicesPage->searchEdit();
-    m_countLabel = m_devicesPage->countLabel();
     m_table = m_devicesPage->tableView();
     m_model = m_devicesPage->sourceModel();
     m_proxy = m_devicesPage->proxyModel();
@@ -374,7 +363,6 @@ void MainWindow::addObservation(const DeviceObservation &observation)
     if (address.protocol() != QAbstractSocket::IPv4Protocol)
         return;
 
-    const QString ip = address.toString();
     QString error;
     if (!m_deviceRegistry.merge(observation, error))
         return;
@@ -382,14 +370,6 @@ void MainWindow::addObservation(const DeviceObservation &observation)
     const Device *device = m_deviceRegistry.find(address);
     if (!device)
         return;
-
-    const QString status = device->reachability == DeviceReachability::Reachable
-        ? "Çevrimiçi" : "Bilinmiyor";
-    const QString hostname = device->hostname.isEmpty() ? "—" : device->hostname;
-    const QString macAddress = device->macAddress.isEmpty() ? "—" : device->macAddress;
-    const QString vendor = device->vendor.isEmpty() ? "—" : device->vendor;
-    const QString latency = device->latencyMs
-        ? QString("%1 ms").arg(*device->latencyMs, 0, 'f', 1) : "—";
 
     m_devicesPage->upsertDevice(*device);
     if (m_table->selectionModel()->currentIndex().isValid())
