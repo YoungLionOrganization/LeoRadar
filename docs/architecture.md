@@ -19,7 +19,8 @@ The source tree is organized by responsibility:
 - `MetricCard` owns its presentation and exposes its value label; the placeholder-page factory gives unfinished sections a consistent, explicit state.
 - `OverviewPage` owns its dashboard layout and local presentation state. It exposes narrow methods for target summary and device metrics, and emits a scan request rather than invoking the scan engine.
 - `ScannerPage` owns CIDR and timeout controls. It exposes those controls and emits explicit adapter-reset/scan requests; it does not perform scanning or discover interfaces itself.
-- These shell/widgets are independently testable. `MainWindow` still owns Devices page construction and the page stack; Devices is the next major page extraction boundary.
+- `DevicesPage` owns the device inventory UI, source/proxy models, search/status filters, empty states, column visibility, CSV export, and details presentation. It exposes device upsert/clear/count operations and a device-selection signal; it does not own the registry or scan lifecycle.
+- The shell and page components are independently testable. `MainWindow` composes the page stack and coordinates scan lifecycle; the next boundary is an application-level scan controller and discovery service.
 
 ## Current scan flow
 
