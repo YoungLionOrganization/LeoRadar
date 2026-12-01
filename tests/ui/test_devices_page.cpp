@@ -1,0 +1,46 @@
+#include "pages/devices_page.h"
+#include "device_filter_proxy_model.h"
+#include <QComboBox>
+#include <QLabel>
+#include <QLineEdit>
+#include <QStandardItemModel>
+#include <QtTest>
+class DevicesPageTests final : public QObject {
+    Q_OBJECT
+private slots:
+    void startsEmpty() {
+        DevicesPage page;
+        QCOMPARE(page.sourceModel()->rowCount(), 0);
+        QCOMPARE(page.proxyModel()->rowCount(), 0);
+        QCOMPARE(page.countLabel()->text(), "0 cihaz");
+    }
+    void filtersAndSortsDevices() {
+        DevicesPage page;
+        Device a; a.address=QHostAddress("192.168.1.10"); a.hostname="Printer"; a.reachability=DeviceReachability::Reachable;
+        Device b; b.address=QHostAddress("192.168.1.2"); b.hostname="Office-Laptop"; b.reachability=DeviceReachability::Unknown;
+        page.upsertDevice(a); page.upsertDevice(b);
+        QCOMPARE(page.sourceModel()->rowCount(),2);
+        page.proxyModel()->sort(1,Qt::AscendingOrder);
+        QCOMPARE(page.proxyModel()->index(0,1).data().toString(),"192.168.1.2");
+        page.statusFilter()->setCurrentIndex(2);
+        QCOMPARE(page.proxyModel()->rowCount(),1);
+        page.searchEdit()->setText("OFFICE");
+        QCOMPARE(page.proxyModel()->rowCount(),1);
+        page.searchEdit()->setText("missing");
+        QCOMPARE(page.proxyModel()->rowCount(),0);
+        QCOMPARE(page.countLabel()->text(),"0 / 2 cihaz");
+    }
+    void updatesExistingAndClears() {
+        DevicesPage page;
+        Device d; d.address=QHostAddress("192.168.1.25"); d.reachability=DeviceReachability::Unknown;
+        page.upsertDevice(d); d.hostname="updated-host"; d.reachability=DeviceReachability::Reachable; page.upsertDevice(d);
+        QCOMPARE(page.sourceModel()->rowCount(),1);
+        QCOMPARE(page.sourceModel()->item(0,0)->text(),"Çevrimiçi");
+        QCOMPARE(page.sourceModel()->item(0,2)->text(),"updated-host");
+        page.clearDevices();
+        QCOMPARE(page.sourceModel()->rowCount(),0);
+        QCOMPARE(page.countLabel()->text(),"0 cihaz");
+    }
+};
+QTEST_MAIN(DevicesPageTests)
+#include "test_devices_page.moc"
