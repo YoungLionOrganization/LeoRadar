@@ -88,6 +88,12 @@ MainWindow::MainWindow(QWidget *parent)
         m_devicesPage->setSelectedDevice(
             address.setAddress(ip) ? m_deviceRegistry.find(address) : nullptr);
     });
+    connect(m_devicesPage, &DevicesPage::deviceSelectionChanged, this,
+            [this](const QString &ip) {
+        QHostAddress address;
+        m_devicesPage->setSelectedDevice(
+            address.setAddress(ip) ? m_deviceRegistry.find(address) : nullptr);
+    });
 
     m_pages->addWidget(createPlaceholderPage("Ağ Haritası",
         "Cihaz topolojisi, gerçek keşif verisi ve doğrulanmış gateway bilgisi hazır olduğunda eklenecek."));
@@ -140,8 +146,6 @@ MainWindow::MainWindow(QWidget *parent)
     connect(scanShortcut, &QShortcut::activated, m_scanButton, &QPushButton::click);
     connect(m_scanButton, &QPushButton::clicked, this, &MainWindow::startScan);
     connect(m_stopButton, &QPushButton::clicked, this, &MainWindow::stopScan);
-    connect(m_table->selectionModel(), &QItemSelectionModel::currentRowChanged,
-            this, [this] { updateDeviceDetails(); });
     connect(m_watcher, &QFutureWatcher<ScanReport>::finished,
             this, &MainWindow::handleScanFinished);
     connect(m_interfaceCombo, &QComboBox::currentIndexChanged, this, [this] {
