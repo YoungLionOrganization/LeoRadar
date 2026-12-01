@@ -20,6 +20,7 @@ class QStackedWidget;
 class NavigationRail;
 class OverviewPage;
 class ScannerPage;
+class DevicesPage;
 class QLineEdit;
 class QSpinBox;
 
@@ -65,6 +66,7 @@ private:
     DeviceDetailsWidget *m_deviceDetailsWidget{};
     QStackedWidget *m_pages{};
     OverviewPage *m_overviewPage{};
+    DevicesPage *m_devicesPage{};
     NavigationRail *m_navigation{};
     QFutureWatcher<ScanReport> *m_watcher{};
     DeviceRegistry m_deviceRegistry;
