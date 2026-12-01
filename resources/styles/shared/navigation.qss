@@ -4,7 +4,6 @@ QListWidget#Navigation {
     border-radius: 8px;
     outline: none;
 }
-QListWidget#Navigation:focus { border-color: @FOCUS@; }
 QListWidget#Navigation::item {
     color: @SECONDARY_TEXT@;
     border: 1px solid transparent;
@@ -18,4 +17,4 @@ QListWidget#Navigation::item:selected {
     color: @ON_SELECTED@;
     border-color: @SELECTION_EDGE@;
 }
-QListWidget#Navigation::item:focus { border-color: @FOCUS@; }
+QListWidget#Navigation::item:focus { border-bottom: 2px solid @FOCUS@; }

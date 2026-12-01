@@ -35,6 +35,7 @@ private slots:
 
 private:
     void setScanning(bool scanning);
+    void setScanActionsEnabled(bool enabled);
     void addResult(const ScanResult &result,
                    DiscoveryMethod method = DiscoveryMethod::Icmp);
     void addObservation(const DeviceObservation &observation);
@@ -54,6 +55,7 @@ private:
     QProgressBar *m_progress{};
     QStackedWidget *m_pages{};
     OverviewPage *m_overviewPage{};
+    ScannerPage *m_scannerPage{};
     DevicesPage *m_devicesPage{};
     NavigationRail *m_navigation{};
     QFutureWatcher<ScanReport> *m_watcher{};

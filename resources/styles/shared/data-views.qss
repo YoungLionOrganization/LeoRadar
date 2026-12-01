@@ -41,7 +41,6 @@ QTabBar::tab:selected {
     border-bottom-color: @SELECTION_EDGE@;
 }
 QTabBar::tab:selected:focus { border-bottom-color: @FOCUS@; }
-QTabBar::scroller { width: 36px; }
 QTabBar QToolButton, QLineEdit QToolButton {
     min-height: 0;
     border: 0;

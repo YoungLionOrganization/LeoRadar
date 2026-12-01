@@ -144,7 +144,9 @@ DevicesPage::DevicesPage(QWidget *parent) : QWidget(parent)
     m_table->horizontalHeader()->setStretchLastSection(false);
     m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    auto *header = m_table->horizontalHeader();
+    header->setSectionResizeMode(2, QHeaderView::Interactive);
+    header->resizeSection(2, header->sectionSizeHint(2));
     for (int c=3; c<8; ++c) m_table->horizontalHeader()->setSectionResizeMode(c, QHeaderView::ResizeToContents);
     for (int c=0; c<m_model->columnCount(); ++c) {
         auto *action = columnsMenu->addAction(m_model->headerData(c, Qt::Horizontal).toString());

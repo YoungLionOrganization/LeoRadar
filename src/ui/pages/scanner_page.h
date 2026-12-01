@@ -2,6 +2,7 @@
 
 #include <QWidget>
 
+class QPushButton;
 class QLineEdit;
 class QSpinBox;
 
@@ -15,11 +16,14 @@ public:
     QLineEdit *targetEdit() noexcept;
     QSpinBox *timeoutSpinBox() noexcept;
 
+    void setScanEnabled(bool enabled);
+
 signals:
     void useAdapterRequested();
     void scanRequested();
 
 private:
+    QPushButton *m_scanButton{};
     QLineEdit *m_targetEdit{};
     QSpinBox *m_timeoutSpinBox{};
 };
