@@ -5,17 +5,12 @@
 
 #include <QMainWindow>
 #include <QFutureWatcher>
-#include <QStandardItemModel>
 #include <atomic>
 
 class QComboBox;
 class QLabel;
 class QPushButton;
 class QProgressBar;
-class QTableView;
-class DeviceFilterProxyModel;
-class DeviceDetailsWidget;
-class QSortFilterProxyModel;
 class QStackedWidget;
 class NavigationRail;
 class OverviewPage;
@@ -44,7 +39,6 @@ private:
                    DiscoveryMethod method = DiscoveryMethod::Icmp);
     void addObservation(const DeviceObservation &observation);
     void navigateTo(int page);
-    void updateDeviceDetails();
     void updateDeviceCount();
     void updateDeviceMetrics();
     QString selectedInterfaceCidr() const;
@@ -58,10 +52,6 @@ private:
     QPushButton *m_refreshButton{};
     QLabel *m_statusLabel{};
     QProgressBar *m_progress{};
-    QTableView *m_table{};
-    QStandardItemModel *m_model{};
-    DeviceFilterProxyModel *m_proxy{};
-    DeviceDetailsWidget *m_deviceDetailsWidget{};
     QStackedWidget *m_pages{};
     OverviewPage *m_overviewPage{};
     DevicesPage *m_devicesPage{};
