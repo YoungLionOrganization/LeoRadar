@@ -4,5 +4,7 @@
         <file>styles/dark/navigation.qss</file>
         <file>styles/dark/controls.qss</file>
         <file>styles/dark/data-views.qss</file>
+        <file>styles/icons/chevron-down.xpm</file>
+        <file>styles/icons/chevron-up.xpm</file>
     </qresource>
 </RCC>

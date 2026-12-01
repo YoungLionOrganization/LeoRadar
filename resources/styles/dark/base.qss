@@ -1,34 +1,52 @@
-/* Base palette, typography and application surfaces */
+/* The shell paints the canvas. Unstyled child widgets share their parent's surface. */
 QWidget {
-    background: @COLOR_00@;
-    color: @COLOR_45@;
-    font-family: @FONT_FAMILY@;
-    font-size: @PX_00@;
+    color: @TEXT@;
+    selection-background-color: @SELECTED@;
+    selection-color: @ON_SELECTED@;
 }
-QMainWindow, QWidget#qt_scrollarea_viewport { background: @COLOR_00@; }
-QFrame#Sidebar { background: @COLOR_03@; border: none; }
-QLabel#Brand { color: @COLOR_46@; font-size: @PX_01@; font-weight: 800; padding: @PX_02@ 0; }
-QLabel#BrandMark { color: @COLOR_48@; background: @COLOR_09@; border: @PX_03@ solid @COLOR_23@; border-radius: @PX_04@; font-size: @PX_05@; font-weight: 850; min-width: @PX_06@; min-height: @PX_06@; }
-QLabel#BrandAccent { color: @COLOR_35@; }
-QLabel#Section { color: @COLOR_39@; font-size: @PX_07@; font-weight: 750; letter-spacing: @PX_08@; }
-QLabel#PageTitle { color: @COLOR_46@; font-size: @PX_09@; font-weight: 750; }
-QLabel#Subtitle { color: @COLOR_41@; font-size: @PX_05@; }
-QLabel#MetricTitle { color: @COLOR_41@; font-size: @PX_07@; font-weight: 750; letter-spacing: .8px; }
-QLabel#MetricValue { color: @COLOR_47@; font-size: @PX_10@; font-weight: 750; }
-QLabel#MetricHint { color: @COLOR_38@; font-size: @PX_11@; }
-QLabel#ContextValue { color: @COLOR_45@; font-size: @PX_00@; font-weight: 650; }
-QLabel#ContextMode { color: @COLOR_43@; font-size: @PX_05@; font-weight: 600; }
-QLabel#StatusFooter { color: @COLOR_42@; background: @COLOR_03@; border: @PX_03@ solid @COLOR_21@; border-radius: @PX_12@; padding: @PX_04@ @PX_05@; }
-QLabel#EmptyStateEyebrow { color: @COLOR_35@; font-size: @PX_07@; font-weight: 800; letter-spacing: @PX_13@; }
-QLabel#EmptyStateTitle { color: @COLOR_46@; font-size: @PX_14@; font-weight: 750; }
-QLabel#ComingSoonTitle { color: @COLOR_46@; font-size: @PX_15@; font-weight: 750; }
-QLabel#ComingSoonDescription { color: @COLOR_41@; font-size: @PX_05@; }
-QFrame#SidebarDivider { background: @COLOR_21@; max-height: @PX_03@; border: none; }
-QFrame#Topbar { background: @COLOR_05@; border: @PX_03@ solid @COLOR_24@; border-radius: @PX_05@; }
-QFrame#Card { background: @COLOR_11@; border: @PX_03@ solid @COLOR_25@; border-radius: @PX_05@; }
-QFrame#Card:hover { border-color: @COLOR_29@; }
-QFrame#Panel { background: @COLOR_05@; border: @PX_03@ solid @COLOR_25@; border-radius: @PX_05@; }
-QFrame#EmptyState { background: @COLOR_07@; border: @PX_03@ solid @COLOR_26@; border-radius: @PX_16@; }
-QSplitter::handle:horizontal { background: @COLOR_21@; width: @PX_17@; margin: @PX_12@ 0; }
-QSplitter::handle:horizontal:hover { background: @COLOR_31@; }
-QFrame#MetricAccent { background: @COLOR_23@; border: none; border-radius: @PX_02@; max-height: @PX_18@; }
+QMainWindow, QDialog { background-color: @CANVAS@; }
+QLabel { background-color: transparent; }
+
+QWidget#Sidebar {
+    background-color: @SIDEBAR@;
+    border-right: 1px solid @BORDER@;
+}
+QLabel#Brand { font-size: 14pt; font-weight: bold; }
+QLabel#BrandMark {
+    color: @ACCENT_TEXT@;
+    background-color: @SELECTED@;
+    border: 1px solid @SELECTION_EDGE@;
+    border-radius: 8px;
+    font-weight: bold;
+    min-width: 34px;
+    min-height: 34px;
+}
+QLabel#Section, QLabel#MetricTitle, QLabel#EmptyStateEyebrow {
+    color: @SECONDARY_TEXT@;
+    font-size: 9pt;
+    font-weight: bold;
+}
+QLabel#PageTitle { font-size: 18pt; font-weight: bold; }
+QLabel#MetricValue { font-size: 21pt; font-weight: bold; }
+QLabel#EmptyStateTitle, QLabel#ComingSoonTitle { font-size: 14pt; font-weight: bold; }
+QLabel#ContextValue { font-weight: bold; }
+QLabel#Subtitle, QLabel#MetricHint, QLabel#ContextMode, QLabel#ComingSoonDescription {
+    color: @SECONDARY_TEXT@;
+}
+QLabel#StatusFooter {
+    color: @SECONDARY_TEXT@;
+    background-color: @SIDEBAR@;
+    border: 1px solid @BORDER@;
+    border-radius: 8px;
+    padding: 8px 12px;
+}
+
+QWidget#Topbar, QFrame#Card, QFrame#Panel, QFrame#EmptyState {
+    background-color: @SURFACE@;
+    border: 1px solid @BORDER@;
+    border-radius: 12px;
+}
+QFrame#EmptyState { background-color: @SIDEBAR@; }
+QFrame#SidebarDivider, QFrame#MetricAccent { background-color: @BORDER@; border: none; }
+QSplitter::handle:horizontal { background-color: @CONTROL_BORDER@; width: 5px; margin: 8px 0; }
+QSplitter::handle:horizontal:hover, QSplitter::handle:horizontal:pressed { background-color: @FOCUS@; }

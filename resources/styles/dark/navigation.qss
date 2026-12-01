@@ -1,11 +1,21 @@
-/* Sidebar navigation and page-shell states */
-QListWidget#Navigation { background: transparent; border: none; outline: none; padding: @PX_17@ 0; }
+QListWidget#Navigation {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    outline: none;
+}
+QListWidget#Navigation:focus { border-color: @FOCUS@; }
 QListWidget#Navigation::item {
-    color: @COLOR_41@; padding: @PX_11@ @PX_05@; margin: @PX_02@ 0;
-    border: @PX_03@ solid transparent; border-radius: @PX_12@; min-height: @PX_19@;
+    color: @SECONDARY_TEXT@;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    min-height: 24px;
+    padding: 5px 8px;
 }
-QListWidget#Navigation::item:hover { background: @COLOR_15@; color: @COLOR_45@; }
+QListWidget#Navigation::item:hover:!selected { background-color: @HOVER@; color: @TEXT@; }
 QListWidget#Navigation::item:selected {
-    background: @COLOR_12@; color: @COLOR_48@; border: @PX_03@ solid @COLOR_20@;
+    background-color: @SELECTED@;
+    color: @ON_SELECTED@;
+    border-color: @SELECTION_EDGE@;
 }
-QListWidget#Navigation:focus { outline: none; }
+QListWidget#Navigation::item:focus { border-color: @FOCUS@; }
