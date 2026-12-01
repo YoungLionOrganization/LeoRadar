@@ -88,12 +88,6 @@ MainWindow::MainWindow(QWidget *parent)
         m_devicesPage->setSelectedDevice(
             address.setAddress(ip) ? m_deviceRegistry.find(address) : nullptr);
     });
-    connect(m_devicesPage, &DevicesPage::deviceSelectionChanged, this,
-            [this](const QString &ip) {
-        QHostAddress address;
-        m_devicesPage->setSelectedDevice(
-            address.setAddress(ip) ? m_deviceRegistry.find(address) : nullptr);
-    });
 
     m_pages->addWidget(createPlaceholderPage("Ağ Haritası",
         "Cihaz topolojisi, gerçek keşif verisi ve doğrulanmış gateway bilgisi hazır olduğunda eklenecek."));
