@@ -1,5 +1,7 @@
 #include "pages/devices_page.h"
 #include "device_filter_proxy_model.h"
+#include "device_details_widget.h"
+#include <QSignalSpy>
 #include <QComboBox>
 #include <QLabel>
 #include <QLineEdit>
@@ -29,6 +31,17 @@ private slots:
         page.searchEdit()->setText("missing");
         QCOMPARE(page.proxyModel()->rowCount(),0);
         QCOMPARE(page.countLabel()->text(),"0 / 2 cihaz");
+    }
+    void emitsSelectionAndUpdatesDetails() {
+        DevicesPage page;
+        QSignalSpy spy(&page, &DevicesPage::deviceSelectionChanged);
+        Device d; d.address=QHostAddress("192.168.1.44"); d.hostname="selected-host";
+        d.reachability=DeviceReachability::Reachable;
+        page.upsertDevice(d);
+        QVERIFY(!spy.isEmpty());
+        QCOMPARE(spy.last().at(0).toString(), "192.168.1.44");
+        page.setSelectedDevice(&d);
+        QCOMPARE(page.detailsWidget()->ipAddress(), "192.168.1.44");
     }
     void updatesExistingAndClears() {
         DevicesPage page;
