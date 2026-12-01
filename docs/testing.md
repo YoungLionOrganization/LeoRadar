@@ -97,4 +97,4 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 
 ### Devices page UI tests
 
-`ui-devices-page-tests` verifies the initial empty state, search/status filtering, numeric IPv4 ordering, device upsert presentation and clear behavior. It runs with `QT_QPA_PLATFORM=offscreen`.
+`ui-devices-page-tests` verifies the initial empty state, search/status filtering, numeric IPv4 ordering, device upsert presentation, selection signaling, details updates and clear behavior. It runs with `QT_QPA_PLATFORM=offscreen`.
