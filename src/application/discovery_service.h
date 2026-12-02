@@ -18,7 +18,7 @@ public:
 
     using Completion = std::function<void(const QString &hostname, bool succeeded)>;
     // Resolver callbacks must run on the context thread and be suppressed when it is destroyed.
-    using Resolver = std::function<int(const QString &ip, const QObject *context,
+    using Resolver = std::function<int(const QString &ip, QObject *context,
                                        Completion completion)>;
     using Aborter = std::function<void(int lookupId)>;
 
