@@ -1,0 +1,125 @@
+#include "discovery_service.h"
+
+#include <QtTest>
+
+#include <QHash>
+#include <QVector>
+
+class DiscoveryServiceTests final : public QObject
+{
+    Q_OBJECT
+
+private:
+    struct PendingLookup
+    {
+        QString ip;
+        DiscoveryService::Completion completion;
+    };
+
+    static DiscoveryService::Resolver makeResolver(
+        QVector<PendingLookup> &pending, int &nextId)
+    {
+        return [&pending, &nextId](const QString &ip, const QObject *,
+                                   DiscoveryService::Completion completion) {
+            pending.push_back({ip, std::move(completion)});
+            return nextId++;
+        };
+    }
+
+private slots:
+    void boundsConcurrentLookupsAndDrainsQueue()
+    {
+        QVector<PendingLookup> pending;
+        int nextId = 1;
+        DiscoveryService service(nullptr, makeResolver(pending, nextId), [](int) {});
+        service.beginGeneration(1);
+
+        for (int i = 1; i <= 12; ++i)
+            service.requestReverseLookup(QStringLiteral("192.0.2.%1").arg(i), 1);
+
+        QCOMPARE(pending.size(), DiscoveryService::MaxConcurrentReverseLookups);
+        pending.at(0).completion(QStringLiteral("host-1.example"), true);
+        QCOMPARE(pending.size(), DiscoveryService::MaxConcurrentReverseLookups + 1);
+        QCOMPARE(pending.last().ip, QStringLiteral("192.0.2.9"));
+    }
+
+    void deduplicatesRequestsWithinGeneration()
+    {
+        QVector<PendingLookup> pending;
+        int nextId = 1;
+        DiscoveryService service(nullptr, makeResolver(pending, nextId), [](int) {});
+        service.beginGeneration(7);
+
+        service.requestReverseLookup(QStringLiteral("192.0.2.10"), 7);
+        service.requestReverseLookup(QStringLiteral("192.0.2.10"), 7);
+
+        QCOMPARE(pending.size(), 1);
+    }
+
+    void abortsOldGenerationAndIgnoresLateCompletion()
+    {
+        QVector<PendingLookup> pending;
+        QVector<int> aborted;
+        int nextId = 40;
+        DiscoveryService service(nullptr, makeResolver(pending, nextId),
+                                 [&aborted](int id) { aborted.push_back(id); });
+        QSignalSpy resolved(&service, &DiscoveryService::hostnameResolved);
+
+        service.beginGeneration(1);
+        service.requestReverseLookup(QStringLiteral("192.0.2.20"), 1);
+        QCOMPARE(pending.size(), 1);
+
+        const auto oldCompletion = pending.first().completion;
+        service.beginGeneration(2);
+
+        QCOMPARE(aborted, QVector<int>{40});
+        oldCompletion(QStringLiteral("stale.example"), true);
+        QCOMPARE(resolved.size(), 0);
+
+        service.requestReverseLookup(QStringLiteral("192.0.2.21"), 1);
+        QCOMPARE(pending.size(), 1);
+        service.requestReverseLookup(QStringLiteral("192.0.2.21"), 2);
+        QCOMPARE(pending.size(), 2);
+    }
+
+    void emitsOnlySuccessfulUsefulHostnames()
+    {
+        QVector<PendingLookup> pending;
+        int nextId = 1;
+        DiscoveryService service(nullptr, makeResolver(pending, nextId), [](int) {});
+        QSignalSpy resolved(&service, &DiscoveryService::hostnameResolved);
+        service.beginGeneration(3);
+
+        service.requestReverseLookup(QStringLiteral("192.0.2.30"), 3);
+        pending.at(0).completion(QStringLiteral("192.0.2.30"), true);
+        QCOMPARE(resolved.size(), 0);
+
+        service.requestReverseLookup(QStringLiteral("192.0.2.31"), 3);
+        pending.at(1).completion(QStringLiteral(""), false);
+        QCOMPARE(resolved.size(), 0);
+
+        service.requestReverseLookup(QStringLiteral("192.0.2.32"), 3);
+        pending.at(2).completion(QStringLiteral("  workstation.example  "), true);
+        QCOMPARE(resolved.size(), 1);
+        QCOMPARE(resolved.at(0).at(0).toString(), QStringLiteral("192.0.2.32"));
+        QCOMPARE(resolved.at(0).at(1).toString(), QStringLiteral("workstation.example"));
+    }
+
+    void rejectsInvalidAndStaleRequests()
+    {
+        QVector<PendingLookup> pending;
+        int nextId = 1;
+        DiscoveryService service(nullptr, makeResolver(pending, nextId), [](int) {});
+        service.beginGeneration(9);
+
+        service.requestReverseLookup(QStringLiteral("not-an-ip"), 9);
+        service.requestReverseLookup(QStringLiteral("127.0.0.1"), 9);
+        service.requestReverseLookup(QStringLiteral("224.0.0.1"), 9);
+        service.requestReverseLookup(QStringLiteral("192.0.2.40"), 8);
+
+        QCOMPARE(pending.size(), 0);
+    }
+};
+
+QTEST_GUILESS_MAIN(DiscoveryServiceTests)
+#include "test_discovery_service.moc"
