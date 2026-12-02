@@ -46,6 +46,8 @@ leoradar_enable_warnings(leoradar_core)
 
 qt_add_executable(leoradar
     src/app/main.cpp
+    src/ui/language_manager.cpp
+    src/ui/language_manager.h
     src/ui/mainwindow.cpp
     src/ui/mainwindow.h
     src/ui/shell/navigation_rail.cpp
