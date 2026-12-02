@@ -1,5 +1,6 @@
 #include "discovery_service.h"
 
+#include <QAbstractSocket>
 #include <QHostAddress>
 #include <QHostInfo>
 
@@ -24,17 +25,27 @@ DiscoveryService::DiscoveryService(QObject *parent, Resolver resolver, Aborter a
 {
 }
 
+DiscoveryService::~DiscoveryService()
+{
+    beginGeneration(m_generation + 1);
+}
+
 void DiscoveryService::beginGeneration(quint64 generation)
 {
+    QVector<int> lookupIds;
+    lookupIds.reserve(m_activeLookups.size());
     for (const ActiveLookup &lookup : std::as_const(m_activeLookups)) {
         if (lookup.lookupId >= 0)
-            m_aborter(lookup.lookupId);
+            lookupIds.push_back(lookup.lookupId);
     }
 
     m_activeLookups.clear();
     m_queue.clear();
     m_requestedIps.clear();
     m_generation = generation;
+
+    for (const int lookupId : lookupIds)
+        m_aborter(lookupId);
 }
 
 void DiscoveryService::requestReverseLookup(const QString &ip, quint64 generation)
@@ -51,8 +62,10 @@ void DiscoveryService::requestReverseLookup(const QString &ip, quint64 generatio
     }
 
     const QString normalizedIp = address.toString();
-    if (m_requestedIps.contains(normalizedIp))
+    if (m_requestedIps.contains(normalizedIp)
+        || m_requestedIps.size() >= MaxConcurrentReverseLookups + MaxQueuedReverseLookups) {
         return;
+    }
 
     m_requestedIps.insert(normalizedIp);
     m_queue.enqueue({normalizedIp, generation});
