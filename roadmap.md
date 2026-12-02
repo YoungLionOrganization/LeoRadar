@@ -647,6 +647,7 @@ The visual direction above is binding. The following stages are ordered to avoid
 - [ ] Distinguish unknown/unqueried values from confirmed negative results.
 
 ### UI-3 — Scanner experience
+- [ ] Extract scan lifecycle into `src/application/ScanController` (implementation and injected unit tests added; clean build/CTest verification pending).
 - [ ] Move adapter context and scan lifecycle into a clear Scanner workflow while retaining one-click Quick Scan.
 - [ ] Add scan profile model and explain each profile's methods and impact.
 - [ ] Add elapsed time, truthful progress, warnings, cancellation and completion summary.
