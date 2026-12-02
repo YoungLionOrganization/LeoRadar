@@ -8,11 +8,19 @@
 #include <exception>
 #include <utility>
 
-ScanController::ScanController(QObject *parent, ScanFunction scanFunction)
+ScanController::ScanController(QObject *parent, ScanFunction scanFunction,
+                               EnvironmentCheck environmentCheck)
     : QObject(parent),
       m_watcher(new QFutureWatcher<ScanReport>(this)),
-      m_scanFunction(std::move(scanFunction))
+      m_scanFunction(std::move(scanFunction)),
+      m_environmentCheck(std::move(environmentCheck))
 {
+    if (!m_environmentCheck) {
+        m_environmentCheck = [](QString &error) {
+            return NetworkScanner::validateEnvironment(error);
+        };
+    }
+
     if (!m_scanFunction) {
         m_scanFunction = [](const ScanRequest &request,
                             const NetworkScanner::CancelCheck &shouldCancel,
@@ -43,7 +51,7 @@ bool ScanController::start(const ScanRequest &request, QString &error)
     }
     if (!NetworkScanner::validateRequest(request, error))
         return false;
-    if (!NetworkScanner::validateEnvironment(error))
+    if (!m_environmentCheck(error))
         return false;
 
     m_cancelRequested.store(false);
