@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "application/scan_controller.h"
 #include "shell/navigation_rail.h"
 #include "widgets/placeholder_page.h"
 #include "shell/status_footer.h"
@@ -8,7 +9,6 @@
 #include "pages/devices_page.h"
 #include "theme_manager.h"
 #include "language_manager.h"
-#include "neighbor_table.h"
 #include "network_interface_discovery.h"
 
 #include <QAbstractSocket>
@@ -21,7 +21,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
-#include <QMetaObject>
 #include <QProgressBar>
 #include <QShortcut>
 #include <QKeySequence>
@@ -30,10 +29,9 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QWidget>
-#include <QtConcurrent/QtConcurrentRun>
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent), m_watcher(new QFutureWatcher<ScanReport>(this))
+    : QMainWindow(parent), m_scanController(new ScanController(this))
 {
     setWindowTitle("LeoRadar");
     resize(1280, 820);
@@ -188,7 +186,26 @@ MainWindow::MainWindow(QWidget *parent)
     connect(scanShortcut, &QShortcut::activated, m_scanButton, &QPushButton::click);
     connect(m_scanButton, &QPushButton::clicked, this, &MainWindow::startScan);
     connect(m_stopButton, &QPushButton::clicked, this, &MainWindow::stopScan);
-    connect(m_watcher, &QFutureWatcher<ScanReport>::finished,
+    connect(m_scanController, &ScanController::resultAvailable, this,
+            [this](const ScanResult &result) {
+        addResult(result);
+        updateDeviceCount();
+        const QString ip = result.ip;
+        QHostInfo::lookupHost(ip, this, [this, ip](const QHostInfo &info) {
+            if (info.error() != QHostInfo::NoError || info.hostName() == ip)
+                return;
+            addResult({ip, info.hostName(), "Çevrimiçi"}, DiscoveryMethod::ReverseDns);
+        });
+    });
+    connect(m_scanController, &ScanController::progressChanged, this,
+            [this](quint32 completed, quint32 total) {
+        m_progress->setRange(0, static_cast<int>(total));
+        m_progress->setValue(static_cast<int>(completed));
+        m_statusLabel->setText(
+            QString(QCoreApplication::translate("LeoRadar", "Tarama sürüyor · %1/%2 hedef kontrol edildi · %3 cihaz bulundu"))
+                .arg(completed).arg(total).arg(m_deviceRegistry.size()));
+    });
+    connect(m_scanController, &ScanController::scanFinished,
             this, &MainWindow::handleScanFinished);
     connect(m_interfaceCombo, &QComboBox::currentIndexChanged, this, [this] {
         if (m_interfaceCombo->currentIndex() >= 0) {
@@ -203,12 +220,7 @@ MainWindow::MainWindow(QWidget *parent)
     detectNetwork();
 }
 
-MainWindow::~MainWindow()
-{
-    m_cancelRequested = true;
-    if (m_watcher->isRunning())
-        m_watcher->waitForFinished();
-}
+MainWindow::~MainWindow() = default;
 
 QString MainWindow::selectedInterfaceCidr() const
 {
@@ -278,14 +290,9 @@ void MainWindow::startScan()
     if (m_timeoutSpinBox)
         request.timeoutMs = m_timeoutSpinBox->value();
     request.interfaceIndex = m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
-    if (!NetworkScanner::validateRequest(request, error)) {
-        QMessageBox::warning(this, QCoreApplication::translate("LeoRadar", "Geçersiz tarama ayarı"), error);
-        return;
-    }
-
-    if (!NetworkScanner::validateEnvironment(error)) {
-        QMessageBox::critical(this, QCoreApplication::translate("LeoRadar", "Tarama bileşeni bulunamadı"), error);
-        m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı: ping komutu bulunamadı."));
+    if (!m_scanController->start(request, error)) {
+        QMessageBox::critical(this, QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı"), error);
+        m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı: ") + error);
         return;
     }
 
@@ -293,67 +300,23 @@ void MainWindow::startScan()
     m_devicesPage->clearDevices();
     updateDeviceCount();
     m_overviewPage->resetOpenPorts();
-    m_cancelRequested = false;
-    const quint64 scanGeneration = ++m_scanGeneration;
     m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Ağ taranıyor: ") + targetCidr);
     m_progress->setRange(0, 0);
     m_progress->show();
     setScanning(true);
 
-    m_watcher->setFuture(QtConcurrent::run([this, request, scanGeneration] {
-        ScanReport report = NetworkScanner::scan(
-            request,
-            [this] { return m_cancelRequested.load(); },
-            [this, scanGeneration](const ScanResult &result) {
-                QMetaObject::invokeMethod(this, [this, result, scanGeneration] {
-                    if (scanGeneration != m_scanGeneration)
-                        return;
-                    addResult(result);
-                    updateDeviceCount();
-
-                    const QString ip = result.ip;
-                    QHostInfo::lookupHost(ip, this, [this, ip, scanGeneration](const QHostInfo &info) {
-                        if (scanGeneration != m_scanGeneration
-                            || info.error() != QHostInfo::NoError
-                            || info.hostName() == ip)
-                            return;
-                        addResult({ip, info.hostName(), "Çevrimiçi"},
-                                  DiscoveryMethod::ReverseDns);
-                    });
-                }, Qt::QueuedConnection);
-            },
-            {},
-            [this, scanGeneration](quint32 completed, quint32 total) {
-                QMetaObject::invokeMethod(this, [this, scanGeneration, completed, total] {
-                    if (scanGeneration != m_scanGeneration || m_cancelRequested.load())
-                        return;
-                    m_progress->setRange(0, static_cast<int>(total));
-                    m_progress->setValue(static_cast<int>(completed));
-                    m_statusLabel->setText(
-                        QString(QCoreApplication::translate("LeoRadar", "Tarama sürüyor · %1/%2 hedef kontrol edildi · %3 cihaz bulundu"))
-                            .arg(completed).arg(total).arg(m_deviceRegistry.size()));
-                }, Qt::QueuedConnection);
-            });
-        if (!report.cancelled && report.error.isEmpty()) {
-            const NeighborTableReport neighbors = NeighborTableReader::read(request);
-            report.neighborObservations = neighbors.observations;
-            report.neighborError = neighbors.error;
-        }
-        return report;
-    }));
     m_navigation->setCurrentPage(1);
 }
 
 void MainWindow::stopScan()
 {
-    m_cancelRequested = true;
+    m_scanController->cancel();
     m_stopButton->setEnabled(false);
     m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Tarama durduruluyor…"));
 }
 
-void MainWindow::handleScanFinished()
+void MainWindow::handleScanFinished(const ScanReport &report)
 {
-    const ScanReport report = m_watcher->result();
     for (const ScanResult &result : report.results) {
         QHostAddress address;
         if (address.setAddress(result.ip) && !m_deviceRegistry.find(address))
@@ -373,7 +336,7 @@ void MainWindow::handleScanFinished()
             ? QString(QCoreApplication::translate("LeoRadar", "Tarama kısmen tamamlandı · %1 cihaz bulundu · %2. %3"))
                   .arg(count).arg(progressSummary, report.error)
             : QString(QCoreApplication::translate("LeoRadar", "Tarama başarısız · %1. %2")).arg(progressSummary, report.error));
-    } else if (m_cancelRequested || report.cancelled) {
+    } else if (report.cancelled) {
         m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Tarama kullanıcı tarafından durduruldu · ") + progressSummary + ".");
     } else {
         m_statusLabel->setText(count == 0
