@@ -50,6 +50,8 @@ qt_add_executable(leoradar
     src/application/scan_controller.h
     src/application/discovery_service.cpp
     src/application/discovery_service.h
+    src/application/device_inventory_service.cpp
+    src/application/device_inventory_service.h
     src/ui/language_manager.cpp
     src/ui/language_manager.h
     src/ui/mainwindow.cpp
@@ -131,6 +133,19 @@ if(BUILD_TESTING)
     leoradar_enable_warnings(leoradar-discovery-service-tests)
     add_test(NAME discovery-service-unit-tests COMMAND leoradar-discovery-service-tests)
     set_tests_properties(discovery-service-unit-tests PROPERTIES TIMEOUT 20)
+
+    add_executable(leoradar-device-inventory-tests
+        tests/unit/test_device_inventory_service.cpp
+        src/application/device_inventory_service.cpp
+        src/application/device_inventory_service.h
+    )
+    target_include_directories(leoradar-device-inventory-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/application
+    )
+    target_link_libraries(leoradar-device-inventory-tests PRIVATE leoradar_core Qt6::Test)
+    leoradar_enable_warnings(leoradar-device-inventory-tests)
+    add_test(NAME device-inventory-service-tests COMMAND leoradar-device-inventory-tests)
+    set_tests_properties(device-inventory-service-tests PROPERTIES TIMEOUT 20)
 
     add_executable(leoradar-device-tests
         tests/unit/test_device.cpp
