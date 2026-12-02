@@ -1,4 +1,5 @@
 #include "devices_page.h"
+#include <QCoreApplication>
 #include "device_filter_proxy_model.h"
 #include "device_details_widget.h"
 #include "design_tokens.h"
@@ -82,45 +83,45 @@ DevicesPage::DevicesPage(QWidget *parent) : QWidget(parent)
     layout->setContentsMargins(4, 8, 4, 8);
     layout->setSpacing(14);
     auto *heading = new QHBoxLayout;
-    auto *title = new QLabel("Cihazlar", this);
+    auto *title = new QLabel(QCoreApplication::translate("LeoRadar", "Cihazlar"), this);
     title->setObjectName("PageTitle");
-    m_countLabel = new QLabel("0 cihaz", this);
+    m_countLabel = new QLabel(QCoreApplication::translate("LeoRadar", "0 cihaz"), this);
     m_countLabel->setObjectName("Subtitle");
     heading->addWidget(title); heading->addStretch(); heading->addWidget(m_countLabel);
     layout->addLayout(heading);
 
     auto *filters = new QHBoxLayout;
     m_searchEdit = new QLineEdit(this);
-    m_searchEdit->setPlaceholderText("IP, ana makine adı, MAC veya üretici ara…");
+    m_searchEdit->setPlaceholderText(QCoreApplication::translate("LeoRadar", "IP, ana makine adı, MAC veya üretici ara…"));
     m_searchEdit->setClearButtonEnabled(true);
     m_searchEdit->setMinimumHeight(40);
-    m_searchEdit->setAccessibleName("Cihazlarda ara");
-    m_searchEdit->setToolTip("IP adresi, ana makine adı, MAC veya üreticiye göre filtrele (Ctrl+F)");
+    m_searchEdit->setAccessibleName(QCoreApplication::translate("LeoRadar", "Cihazlarda ara"));
+    m_searchEdit->setToolTip(QCoreApplication::translate("LeoRadar", "IP adresi, ana makine adı, MAC veya üreticiye göre filtrele (Ctrl+F)"));
     filters->addWidget(m_searchEdit, 1);
     m_statusFilter = new QComboBox(this);
-    m_statusFilter->addItem("Tüm durumlar", "");
-    m_statusFilter->addItem("Çevrimiçi", "Çevrimiçi");
-    m_statusFilter->addItem("Bilinmiyor", "Bilinmiyor");
+    m_statusFilter->addItem(QCoreApplication::translate("LeoRadar", "Tüm durumlar"), "");
+    m_statusFilter->addItem(QCoreApplication::translate("LeoRadar", "Çevrimiçi"), QCoreApplication::translate("LeoRadar", "Çevrimiçi"));
+    m_statusFilter->addItem(QCoreApplication::translate("LeoRadar", "Bilinmiyor"), QCoreApplication::translate("LeoRadar", "Bilinmiyor"));
     m_statusFilter->setMinimumHeight(40);
     m_statusFilter->setMinimumWidth(150);
-    m_statusFilter->setAccessibleName("Cihaz durumuna göre filtrele");
+    m_statusFilter->setAccessibleName(QCoreApplication::translate("LeoRadar", "Cihaz durumuna göre filtrele"));
     filters->addWidget(m_statusFilter);
 
     auto *columnsButton = new QToolButton(this);
-    columnsButton->setText("Sütunlar");
-    columnsButton->setToolTip("Tabloda gösterilecek cihaz bilgilerini seç");
-    columnsButton->setAccessibleName("Tablo sütunlarını yönet");
+    columnsButton->setText(QCoreApplication::translate("LeoRadar", "Sütunlar"));
+    columnsButton->setToolTip(QCoreApplication::translate("LeoRadar", "Tabloda gösterilecek cihaz bilgilerini seç"));
+    columnsButton->setAccessibleName(QCoreApplication::translate("LeoRadar", "Tablo sütunlarını yönet"));
     columnsButton->setPopupMode(QToolButton::InstantPopup);
     auto *columnsMenu = new QMenu(columnsButton);
     columnsButton->setMenu(columnsMenu);
-    auto *exportButton = new QPushButton("Dışa aktar", this);
-    exportButton->setToolTip("Görünen cihaz listesini UTF-8 CSV olarak kaydet");
+    auto *exportButton = new QPushButton(QCoreApplication::translate("LeoRadar", "Dışa aktar"), this);
+    exportButton->setToolTip(QCoreApplication::translate("LeoRadar", "Görünen cihaz listesini UTF-8 CSV olarak kaydet"));
     exportButton->setEnabled(false);
     filters->addWidget(columnsButton); filters->addWidget(exportButton);
     layout->addLayout(filters);
 
     m_model = new QStandardItemModel(0, 8, this);
-    m_model->setHorizontalHeaderLabels({"DURUM", "IP ADRESİ", "ANA MAKİNE ADI", "MAC ADRESİ", "ÜRETİCİ", "GECİKME", "AÇIK PORTLAR", "SERVİSLER"});
+    m_model->setHorizontalHeaderLabels({QCoreApplication::translate("LeoRadar", "DURUM"), QCoreApplication::translate("LeoRadar", "IP ADRESİ"), QCoreApplication::translate("LeoRadar", "ANA MAKİNE ADI"), QCoreApplication::translate("LeoRadar", "MAC ADRESİ"), QCoreApplication::translate("LeoRadar", "ÜRETİCİ"), QCoreApplication::translate("LeoRadar", "GECİKME"), QCoreApplication::translate("LeoRadar", "AÇIK PORTLAR"), QCoreApplication::translate("LeoRadar", "SERVİSLER")});
     m_proxy = new DeviceFilterProxyModel(this);
     m_proxy->setSourceModel(m_model);
     m_table = new QTableView(this);
@@ -134,7 +135,7 @@ DevicesPage::DevicesPage(QWidget *parent) : QWidget(parent)
     m_table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_table->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_table->verticalHeader()->setDefaultSectionSize(42);
-    m_table->setAccessibleName("Bulunan ağ cihazları");
+    m_table->setAccessibleName(QCoreApplication::translate("LeoRadar", "Bulunan ağ cihazları"));
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -154,15 +155,15 @@ DevicesPage::DevicesPage(QWidget *parent) : QWidget(parent)
         connect(action, &QAction::toggled, m_table, [this,c](bool visible){m_table->setColumnHidden(c,!visible);});
     }
     columnsMenu->addSeparator();
-    auto *showAll = columnsMenu->addAction("Tüm sütunları göster");
+    auto *showAll = columnsMenu->addAction(QCoreApplication::translate("LeoRadar", "Tüm sütunları göster"));
     connect(showAll, &QAction::triggered, m_table, [this,columnsMenu]{
         for(int c=0;c<m_model->columnCount();++c){m_table->setColumnHidden(c,false); if(auto *a=columnsMenu->actions().value(c,nullptr)) a->setChecked(true);}
     });
 
     m_stack = new QStackedWidget(this);
     m_stack->addWidget(m_table);
-    m_empty = emptyState("Henüz cihaz bulunamadı","Seçili ağ adaptöründe taramayı başlatın. Bulunan cihazlar burada listelenecek.",m_stack);
-    m_noResults = emptyState("Eşleşen cihaz bulunamadı","Arama ifadesini veya durum filtresini değiştirmeyi deneyin.",m_stack);
+    m_empty = emptyState(QCoreApplication::translate("LeoRadar", "Henüz cihaz bulunamadı"),QCoreApplication::translate("LeoRadar", "Seçili ağ adaptöründe taramayı başlatın. Bulunan cihazlar burada listelenecek."),m_stack);
+    m_noResults = emptyState(QCoreApplication::translate("LeoRadar", "Eşleşen cihaz bulunamadı"),QCoreApplication::translate("LeoRadar", "Arama ifadesini veya durum filtresini değiştirmeyi deneyin."),m_stack);
     m_stack->addWidget(m_empty); m_stack->addWidget(m_noResults);
 
     auto *splitter = new QSplitter(Qt::Horizontal,this);
@@ -172,7 +173,7 @@ DevicesPage::DevicesPage(QWidget *parent) : QWidget(parent)
     panel->setObjectName("Panel"); panel->setMinimumWidth(280); panel->setMaximumWidth(360);
     auto *panelLayout = new QVBoxLayout(panel);
     panelLayout->setContentsMargins(18,18,18,18); panelLayout->setSpacing(8);
-    auto *detailsTitle = new QLabel("CİHAZ AYRINTILARI",panel);
+    auto *detailsTitle = new QLabel(QCoreApplication::translate("LeoRadar", "CİHAZ AYRINTILARI"),panel);
     detailsTitle->setObjectName("Section"); panelLayout->addWidget(detailsTitle);
     m_details = new DeviceDetailsWidget(panel); panelLayout->addWidget(m_details,1); panelLayout->addStretch();
     panel->hide(); splitter->addWidget(panel); splitter->setStretchFactor(0,4); splitter->setStretchFactor(1,1); splitter->setSizes({700,320});
@@ -186,26 +187,26 @@ DevicesPage::DevicesPage(QWidget *parent) : QWidget(parent)
         m_table->setCurrentIndex(proxyIndex);
         const int row=m_proxy->mapToSource(proxyIndex).row();
         QMenu menu(this);
-        auto *ip=menu.addAction("IP adresini kopyala");
-        auto *host=menu.addAction("Ana makine adını kopyala");
-        auto *all=menu.addAction("Satır bilgilerini kopyala");
+        auto *ip=menu.addAction(QCoreApplication::translate("LeoRadar", "IP adresini kopyala"));
+        auto *host=menu.addAction(QCoreApplication::translate("LeoRadar", "Ana makine adını kopyala"));
+        auto *all=menu.addAction(QCoreApplication::translate("LeoRadar", "Satır bilgilerini kopyala"));
         auto *chosen=menu.exec(m_table->viewport()->mapToGlobal(pos));
         if(chosen==ip) QApplication::clipboard()->setText(m_model->item(row,1)->text());
         else if(chosen==host) QApplication::clipboard()->setText(m_model->item(row,2)->text());
         else if(chosen==all){QStringList v; for(int c=0;c<m_model->columnCount();++c)v<<m_model->item(row,c)->text(); QApplication::clipboard()->setText(v.join("\t"));}
     });
     connect(exportButton,&QPushButton::clicked,this,[this]{
-        const QString path=QFileDialog::getSaveFileName(this,"Cihaz listesini dışa aktar","leoradar-devices.csv","CSV dosyası (*.csv)");
+        const QString path=QFileDialog::getSaveFileName(this,QCoreApplication::translate("LeoRadar", "Cihaz listesini dışa aktar"),"leoradar-devices.csv",QCoreApplication::translate("LeoRadar", "CSV dosyası (*.csv)"));
         if(path.isEmpty())return;
         QSaveFile file(path);
-        if(!file.open(QIODevice::WriteOnly|QIODevice::Text)){QMessageBox::warning(this,"Dışa aktarma başarısız",file.errorString());return;}
+        if(!file.open(QIODevice::WriteOnly|QIODevice::Text)){QMessageBox::warning(this,QCoreApplication::translate("LeoRadar", "Dışa aktarma başarısız"),file.errorString());return;}
         QTextStream stream(&file); stream.setEncoding(QStringConverter::Utf8); stream<<QChar(0xFEFF);
         QStringList headers; QList<int> visible;
         for(int c=0;c<m_model->columnCount();++c)if(!m_table->isColumnHidden(c)){visible<<c;headers<<csvField(m_model->headerData(c,Qt::Horizontal).toString());}
         stream<<headers.join(",")<<'\n';
         for(int r=0;r<m_proxy->rowCount();++r){const int sr=m_proxy->mapToSource(m_proxy->index(r,0)).row();QStringList fields;for(int c:visible)fields<<csvField(m_model->item(sr,c)->text());stream<<fields.join(",")<<'\n';}
-        stream.flush(); if(!file.commit()){QMessageBox::warning(this,"Dışa aktarma başarısız",file.errorString());return;}
-        emit statusMessageRequested(QString("%1 cihaz CSV dosyasına aktarıldı.").arg(m_proxy->rowCount()));
+        stream.flush(); if(!file.commit()){QMessageBox::warning(this,QCoreApplication::translate("LeoRadar", "Dışa aktarma başarısız"),file.errorString());return;}
+        emit statusMessageRequested(QString(QCoreApplication::translate("LeoRadar", "%1 cihaz CSV dosyasına aktarıldı.")).arg(m_proxy->rowCount()));
     });
     const auto refresh=[this,panel,exportButton]{
         if(m_model->rowCount()==0)m_stack->setCurrentWidget(m_empty);
@@ -247,7 +248,7 @@ void DevicesPage::clearDevices(){m_model->removeRows(0,m_model->rowCount());m_de
 void DevicesPage::upsertDevice(const Device &d)
 {
     const QString ip=d.address.toString(); if(ip.isEmpty())return;
-    const QString status=d.reachability==DeviceReachability::Reachable?"Çevrimiçi":"Bilinmiyor";
+    const QString status=d.reachability==DeviceReachability::Reachable?QCoreApplication::translate("LeoRadar", "Çevrimiçi"):QCoreApplication::translate("LeoRadar", "Bilinmiyor");
     const QString host=d.hostname.isEmpty()?"—":d.hostname;
     const QString mac=d.macAddress.isEmpty()?"—":d.macAddress;
     const QString vendor=d.vendor.isEmpty()?"—":d.vendor;
@@ -273,7 +274,7 @@ void DevicesPage::upsertDevice(const Device &d)
 void DevicesPage::updateCount()
 {
     const int total=m_model->rowCount(), visible=m_proxy->rowCount();
-    m_countLabel->setText(total==visible?QString("%1 cihaz").arg(total):QString("%1 / %2 cihaz").arg(visible).arg(total));
+    m_countLabel->setText(total==visible?QString(QCoreApplication::translate("LeoRadar", "%1 cihaz")).arg(total):QString(QCoreApplication::translate("LeoRadar", "%1 / %2 cihaz")).arg(visible).arg(total));
     if(!m_table->currentIndex().isValid()&&visible>0){const auto first=m_proxy->index(0,0);m_table->setCurrentIndex(first);m_table->selectRow(first.row());}
 }
 

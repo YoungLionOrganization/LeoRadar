@@ -1,4 +1,5 @@
 #include "device_details_widget.h"
+#include <QCoreApplication>
 
 #include <QFormLayout>
 #include <QLabel>
@@ -31,13 +32,13 @@ QString methodName(DiscoveryMethod method)
     case DiscoveryMethod::Arp:
         return QStringLiteral("ARP");
     case DiscoveryMethod::ReverseDns:
-        return QStringLiteral("Reverse DNS");
+        return QCoreApplication::translate("LeoRadar", "Reverse DNS");
     case DiscoveryMethod::TcpConnect:
-        return QStringLiteral("TCP Connect");
+        return QCoreApplication::translate("LeoRadar", "TCP Connect");
     case DiscoveryMethod::Udp:
         return QStringLiteral("UDP");
     }
-    return QStringLiteral("Bilinmeyen yöntem");
+    return QCoreApplication::translate("LeoRadar", "Bilinmeyen yöntem");
 }
 
 QWidget *placeholderPage(const QString &objectName, const QString &message)
@@ -79,19 +80,19 @@ DeviceDetailsWidget::DeviceDetailsWidget(QWidget *parent)
     m_status = valueLabel("detail-status");
     m_mac = valueLabel("detail-mac");
     m_vendor = valueLabel("detail-vendor");
-    overviewForm->addRow("IP ADRESİ", m_ip);
-    overviewForm->addRow("ANA MAKİNE ADI", m_hostname);
-    overviewForm->addRow("DURUM", m_status);
-    overviewForm->addRow("MAC ADRESİ", m_mac);
-    overviewForm->addRow("ÜRETİCİ", m_vendor);
+    overviewForm->addRow(QCoreApplication::translate("LeoRadar", "IP ADRESİ"), m_ip);
+    overviewForm->addRow(QCoreApplication::translate("LeoRadar", "ANA MAKİNE ADI"), m_hostname);
+    overviewForm->addRow(QCoreApplication::translate("LeoRadar", "DURUM"), m_status);
+    overviewForm->addRow(QCoreApplication::translate("LeoRadar", "MAC ADRESİ"), m_mac);
+    overviewForm->addRow(QCoreApplication::translate("LeoRadar", "ÜRETİCİ"), m_vendor);
     overviewLayout->addLayout(overviewForm);
-    m_copyIpButton = new QPushButton("IP adresini kopyala");
+    m_copyIpButton = new QPushButton(QCoreApplication::translate("LeoRadar", "IP adresini kopyala"));
     m_copyIpButton->setObjectName("copy-device-ip");
     m_copyIpButton->setEnabled(false);
-    m_copyIpButton->setToolTip("Seçili cihazın IP adresini panoya kopyala");
+    m_copyIpButton->setToolTip(QCoreApplication::translate("LeoRadar", "Seçili cihazın IP adresini panoya kopyala"));
     overviewLayout->addWidget(m_copyIpButton);
     overviewLayout->addStretch();
-    m_tabs->addTab(overview, "Özet");
+    m_tabs->addTab(overview, QCoreApplication::translate("LeoRadar", "Özet"));
 
     auto *connectivity = new QWidget;
     auto *connectivityLayout = new QVBoxLayout(connectivity);
@@ -101,24 +102,24 @@ DeviceDetailsWidget::DeviceDetailsWidget(QWidget *parent)
     connectivityForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
     m_methods = valueLabel("detail-methods");
     m_latency = valueLabel("detail-latency");
-    connectivityForm->addRow("KEŞİF YÖNTEMLERİ", m_methods);
-    connectivityForm->addRow("GECİKME", m_latency);
+    connectivityForm->addRow(QCoreApplication::translate("LeoRadar", "KEŞİF YÖNTEMLERİ"), m_methods);
+    connectivityForm->addRow(QCoreApplication::translate("LeoRadar", "GECİKME"), m_latency);
     connectivityLayout->addLayout(connectivityForm);
     connectivityLayout->addStretch();
-    m_tabs->addTab(connectivity, "Bağlantı");
+    m_tabs->addTab(connectivity, QCoreApplication::translate("LeoRadar", "Bağlantı"));
 
     m_tabs->addTab(placeholderPage(
         "ports-empty-state",
-        "Bu taramada port keşfi yapılmadı. Port bilgileri TCP/UDP taraması eklendiğinde burada gösterilecek."),
-        "Portlar");
+        QCoreApplication::translate("LeoRadar", "Bu taramada port keşfi yapılmadı. Port bilgileri TCP/UDP taraması eklendiğinde burada gösterilecek.")),
+        QCoreApplication::translate("LeoRadar", "Portlar"));
     m_tabs->addTab(placeholderPage(
         "services-empty-state",
-        "Henüz servis keşfi yapılmadı. Servis bilgileri ilgili keşif yöntemi çalıştırıldığında gösterilecek."),
-        "Servisler");
+        QCoreApplication::translate("LeoRadar", "Henüz servis keşfi yapılmadı. Servis bilgileri ilgili keşif yöntemi çalıştırıldığında gösterilecek.")),
+        QCoreApplication::translate("LeoRadar", "Servisler"));
     m_tabs->addTab(placeholderPage(
         "history-empty-state",
-        "Cihaz geçmişi henüz kaydedilmiyor. Geçmiş özelliği eklendiğinde önceki tarama kayıtları burada gösterilecek."),
-        "Geçmiş");
+        QCoreApplication::translate("LeoRadar", "Cihaz geçmişi henüz kaydedilmiyor. Geçmiş özelliği eklendiğinde önceki tarama kayıtları burada gösterilecek.")),
+        QCoreApplication::translate("LeoRadar", "Geçmiş"));
 
     clear();
 }
@@ -131,11 +132,11 @@ void DeviceDetailsWidget::setDevice(const Device *device)
     }
 
     m_ip->setText(device->address.toString());
-    m_hostname->setText(displayValue(device->hostname, "Çözülmedi"));
+    m_hostname->setText(displayValue(device->hostname, QCoreApplication::translate("LeoRadar", "Çözülmedi")));
     m_status->setText(device->reachability == DeviceReachability::Reachable
-        ? "Çevrimiçi" : "Bilinmiyor · erişilebilirlik doğrulanmadı");
-    m_mac->setText(displayValue(device->macAddress, "Bulunamadı"));
-    m_vendor->setText(displayValue(device->vendor, "Tanımlanmadı"));
+        ? QCoreApplication::translate("LeoRadar", "Çevrimiçi") : QCoreApplication::translate("LeoRadar", "Bilinmiyor · erişilebilirlik doğrulanmadı"));
+    m_mac->setText(displayValue(device->macAddress, QCoreApplication::translate("LeoRadar", "Bulunamadı")));
+    m_vendor->setText(displayValue(device->vendor, QCoreApplication::translate("LeoRadar", "Tanımlanmadı")));
 
     QStringList methods;
     for (const DiscoveryMethod method : device->discoveryMethods)
@@ -144,7 +145,7 @@ void DeviceDetailsWidget::setDevice(const Device *device)
 
     m_latency->setText(device->latencyMs
         ? QString("%1 ms").arg(*device->latencyMs, 0, 'f', 2)
-        : "Ölçülmedi");
+        : QCoreApplication::translate("LeoRadar", "Ölçülmedi"));
     m_copyIpButton->setEnabled(!device->address.isNull());
 }
 
