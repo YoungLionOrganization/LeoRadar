@@ -59,4 +59,5 @@ private:
     NavigationRail *m_navigation{};
     ScanController *m_scanController{};
     DeviceRegistry m_deviceRegistry;
+    quint64 m_scanGeneration{0};
 };
