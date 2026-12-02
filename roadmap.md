@@ -646,6 +646,10 @@ The visual direction above is binding. The following stages are ordered to avoid
 - [ ] Add right-side device details panel and selection synchronization.
 - [ ] Distinguish unknown/unqueried values from confirmed negative results.
 
+### APP-1 — Device inventory application boundary
+
+- [ ] Move device inventory ownership and observation use cases behind `DeviceInventoryService`; keep `DeviceRegistry` as the core data structure (implementation now delegates validated merges, value-based lookup/snapshots and reset; tests cover merge semantics and signal publication; full build/CTest verification pending).
+
 ### UI-3 — Scanner experience
 - [ ] Extract scan lifecycle into `src/application/ScanController` (implementation and injected tests cover validation, environment errors, result/progress delivery, completion, concurrent starts, exceptions and cancellation; clean build/CTest verification pending).
 - [ ] Move reverse-DNS lookup behind a bounded application discovery service; preserve scan-generation cancellation and avoid unbounded resolver work (implementation and injected tests now cover an eight-lookup cap, 4096-entry queue ceiling, queue draining, deduplication, active lookup abortion and stale-result rejection; clean build/CTest verification pending).
