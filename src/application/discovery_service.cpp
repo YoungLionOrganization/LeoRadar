@@ -3,6 +3,7 @@
 #include <QAbstractSocket>
 #include <QHostAddress>
 #include <QHostInfo>
+#include <QVector>
 
 #include <utility>
 
