@@ -106,4 +106,4 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 
 ### Application discovery service tests
 
-`discovery-service-unit-tests` uses a deterministic injected resolver to verify bounded concurrency (eight active requests), queue draining, duplicate suppression, generation changes, active lookup abortion, stale callback rejection, successful hostname filtering and invalid input handling. It does not query public DNS servers.
+`discovery-service-unit-tests` uses a deterministic injected resolver to verify bounded concurrency (eight active requests), a 4096-request queue ceiling, queue draining, duplicate suppression, generation changes, active lookup abortion (including service shutdown), stale callback rejection, successful hostname filtering and invalid input handling. It does not query public DNS servers.
