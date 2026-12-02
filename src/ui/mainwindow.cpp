@@ -13,6 +13,7 @@
 #include "network_interface_discovery.h"
 
 #include <QAbstractSocket>
+#include <QHostAddress>
 #include <QComboBox>
 #include <QFrame>
 #include <QApplication>
