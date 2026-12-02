@@ -2,6 +2,7 @@
 
 #include <QtTest>
 
+#include <QPointer>
 #include <QVector>
 
 #include <utility>
@@ -20,9 +21,16 @@ private:
     static DiscoveryService::Resolver makeResolver(
         QVector<PendingLookup> &pending, int &nextId)
     {
-        return [&pending, &nextId](const QString &ip, const QObject *,
+        return [&pending, &nextId](const QString &ip, const QObject *context,
                                    DiscoveryService::Completion completion) {
-            pending.push_back({ip, std::move(completion)});
+            QPointer<QObject> guard(const_cast<QObject *>(context));
+            auto guardedCompletion =
+                [guard, completion = std::move(completion)](const QString &hostname,
+                                                            bool succeeded) {
+                    if (guard)
+                        completion(hostname, succeeded);
+                };
+            pending.push_back({ip, std::move(guardedCompletion)});
             return nextId++;
         };
     }
@@ -146,7 +154,9 @@ private slots:
             service->beginGeneration(12);
             service->requestReverseLookup(QStringLiteral("192.0.2.50"), 12);
             service->requestReverseLookup(QStringLiteral("192.0.2.51"), 12);
+            const auto lateCompletion = pending.first().completion;
             delete service;
+            lateCompletion(QStringLiteral("late.example"), true);
         }
 
         QCOMPARE(aborted.size(), 2);
