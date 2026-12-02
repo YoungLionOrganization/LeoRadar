@@ -15,6 +15,7 @@ class OverviewPage;
 class ScannerPage;
 class DevicesPage;
 class ScanController;
+class DiscoveryService;
 class QLineEdit;
 class QSpinBox;
 
@@ -58,6 +59,7 @@ private:
     DevicesPage *m_devicesPage{};
     NavigationRail *m_navigation{};
     ScanController *m_scanController{};
+    DiscoveryService *m_discoveryService{};
     DeviceRegistry m_deviceRegistry;
     quint64 m_scanGeneration{0};
 };
