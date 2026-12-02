@@ -45,10 +45,10 @@ The source tree is organized by responsibility:
 
 - The GUI thread owns all widgets and the visible table model.
 - Scan coordination and process probes run off the GUI thread.
-- Result callbacks may be invoked concurrently; progress notifications are serialized but still run on a worker thread.
-- UI mutations are queued to the GUI thread.
-- Cancellation is propagated to active probes. A cancelled scan skips the post-scan neighbor-table read.
-- The main window waits for the worker to finish during shutdown.
+- `NetworkScanner` callbacks may originate on worker threads; `ScanController` marshals result and progress notifications to its GUI-thread affinity before emitting application signals.
+- `MainWindow` receives application signals on the GUI thread; widget and model mutations never run in discovery workers.
+- Cancellation is propagated through the controller's atomic token to active probes. A cancelled scan skips the post-scan neighbor-table read.
+- `ScanController` cancels and waits for its worker during destruction, so closing the main window cannot leave a worker using a destroyed controller.
 
 ## Deliberate limitations and next boundaries
 
