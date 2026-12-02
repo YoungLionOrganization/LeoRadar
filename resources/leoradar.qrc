@@ -6,5 +6,7 @@
         <file>styles/shared/data-views.qss</file>
         <file>styles/icons/chevron-down.xpm</file>
         <file>styles/icons/chevron-up.xpm</file>
+        <file>i18n/en.json</file>
+        <file>i18n/az.json</file>
     </qresource>
 </RCC>
