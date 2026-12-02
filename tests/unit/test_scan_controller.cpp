@@ -2,6 +2,7 @@
 
 #include <QtTest>
 #include <QThread>
+#include <stdexcept>
 
 class ScanControllerTests final : public QObject
 {
@@ -89,6 +90,54 @@ private slots:
         QTRY_COMPARE(resultCount, 1);
         QTRY_COMPARE(progressCount, 1);
         QVERIFY(!controller.isRunning());
+    }
+
+    void rejectsConcurrentStart()
+    {
+        ScanController::ScanFunction blockingScan =
+            [](const ScanRequest &,
+               const NetworkScanner::CancelCheck &shouldCancel,
+               const NetworkScanner::ResultCallback &,
+               const NetworkScanner::ProgressCallback &) {
+                while (!shouldCancel())
+                    QThread::msleep(1);
+                ScanReport report;
+                report.cancelled = true;
+                return report;
+            };
+        ScanController controller(nullptr, blockingScan, [](QString &) { return true; });
+        QString error;
+
+        QVERIFY(controller.start(validRequest(), error));
+        QVERIFY(controller.isRunning());
+        QVERIFY(!controller.start(validRequest(), error));
+        QVERIFY(error.contains(QStringLiteral("zaten çalışıyor")));
+        controller.cancel();
+        QTRY_VERIFY(!controller.isRunning());
+    }
+
+    void convertsWorkerExceptionsToStructuredErrors()
+    {
+        ScanController::ScanFunction throwingScan =
+            [](const ScanRequest &,
+               const NetworkScanner::CancelCheck &,
+               const NetworkScanner::ResultCallback &,
+               const NetworkScanner::ProgressCallback &) -> ScanReport {
+                throw std::runtime_error("injected scan failure");
+            };
+        ScanController controller(nullptr, throwingScan, [](QString &) { return true; });
+        bool finished = false;
+        QString reportedError;
+        connect(&controller, &ScanController::scanFinished, this,
+                [&finished, &reportedError](const ScanReport &report) {
+                    reportedError = report.error;
+                    finished = true;
+                });
+
+        QString error;
+        QVERIFY(controller.start(validRequest(), error));
+        QTRY_VERIFY(finished);
+        QVERIFY(reportedError.contains(QStringLiteral("injected scan failure")));
     }
 
     void cancellationReachesRunningScan()
