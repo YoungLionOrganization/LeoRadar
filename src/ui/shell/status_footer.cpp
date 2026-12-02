@@ -1,4 +1,5 @@
 #include "status_footer.h"
+#include <QCoreApplication>
 
 #include <QLabel>
 #include <QProgressBar>
@@ -17,9 +18,9 @@ StatusFooter::StatusFooter(QWidget *parent)
     m_progress->hide();
 
     m_statusLabel = new QLabel(
-        "Hazır · Yalnızca seçtiğiniz IPv4 ağı taranır.", this);
+        QCoreApplication::translate("LeoRadar", "Hazır · Yalnızca seçtiğiniz IPv4 ağı taranır."), this);
     m_statusLabel->setObjectName("StatusFooter");
-    m_statusLabel->setAccessibleName("Tarama durumu");
+    m_statusLabel->setAccessibleName(QCoreApplication::translate("LeoRadar", "Tarama durumu"));
 
     layout->addWidget(m_progress);
     layout->addWidget(m_statusLabel);

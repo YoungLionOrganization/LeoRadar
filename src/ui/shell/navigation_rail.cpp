@@ -1,4 +1,5 @@
 #include "navigation_rail.h"
+#include <QCoreApplication>
 
 #include <QHBoxLayout>
 #include <QList>
@@ -38,7 +39,7 @@ NavigationRail::NavigationRail(QWidget *parent)
     brandLayout->addStretch();
     sideLayout->addWidget(brandRow);
 
-    auto *navCaption = new QLabel("ÇALIŞMA ALANI", this);
+    auto *navCaption = new QLabel(QCoreApplication::translate("LeoRadar", "ÇALIŞMA ALANI"), this);
     navCaption->setObjectName("Section");
     sideLayout->addWidget(navCaption);
 
@@ -47,7 +48,7 @@ NavigationRail::NavigationRail(QWidget *parent)
     m_navigation->setIconSize(QSize(18, 18));
     m_navigation->setSpacing(4);
     m_navigation->setUniformItemSizes(true);
-    m_navigation->setAccessibleName("Ana gezinme");
+    m_navigation->setAccessibleName(QCoreApplication::translate("LeoRadar", "Ana gezinme"));
 
     const QList<QStyle::StandardPixmap> navIcons = {
         QStyle::SP_ComputerIcon, QStyle::SP_FileDialogListView,
@@ -55,8 +56,8 @@ NavigationRail::NavigationRail(QWidget *parent)
         QStyle::SP_FileDialogContentsView, QStyle::SP_FileDialogInfoView
     };
     const QStringList sections = {
-        "Genel Bakış", "Cihazlar", "Ağ Haritası",
-        "Tarayıcı", "Geçmiş", "Ayarlar"
+        QCoreApplication::translate("LeoRadar", "Genel Bakış"), QCoreApplication::translate("LeoRadar", "Cihazlar"), QCoreApplication::translate("LeoRadar", "Ağ Haritası"),
+        QCoreApplication::translate("LeoRadar", "Tarayıcı"), QCoreApplication::translate("LeoRadar", "Geçmiş"), QCoreApplication::translate("LeoRadar", "Ayarlar")
     };
 
     for (qsizetype i = 0; i < sections.size(); ++i) {
@@ -66,9 +67,9 @@ NavigationRail::NavigationRail(QWidget *parent)
         m_navigation->addItem(item);
     }
 
-    m_navigation->setToolTip("Bölümler arasında gezin");
+    m_navigation->setToolTip(QCoreApplication::translate("LeoRadar", "Bölümler arasında gezin"));
     m_navigation->setAccessibleDescription(
-        "Ok tuşlarıyla bölümler arasında gezinebilirsiniz.");
+        QCoreApplication::translate("LeoRadar", "Ok tuşlarıyla bölümler arasında gezinebilirsiniz."));
     sideLayout->addWidget(m_navigation, 1);
 
     auto *version = new QLabel("LEORADAR  ·  0.1.0", this);

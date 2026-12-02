@@ -1,4 +1,5 @@
 #include "theme_manager.h"
+#include <QCoreApplication>
 
 #include "design_tokens.h"
 
@@ -89,7 +90,7 @@ QString ThemeManager::themeName(ThemeId theme)
     switch (theme) {
     case ThemeId::DarkGold: return QStringLiteral("Dark Gold");
     case ThemeId::LightGold: return QStringLiteral("Light Gold");
-    case ThemeId::System: return QCoreApplication::translate("ThemeManager", "Sistem");
+    case ThemeId::System: return QCoreApplication::translate("LeoRadar", QCoreApplication::translate("LeoRadar", "Sistem"));
     }
     return {};
 }

@@ -1,4 +1,5 @@
 #include "placeholder_page.h"
+#include <QCoreApplication>
 
 #include <QFrame>
 #include <QLabel>
@@ -25,11 +26,11 @@ QWidget *createPlaceholderPage(const QString &title,
     panelLayout->setSpacing(12);
     panelLayout->addStretch();
 
-    auto *eyebrow = new QLabel("YOL HARİTASI", panel);
+    auto *eyebrow = new QLabel(QCoreApplication::translate("LeoRadar", "YOL HARİTASI"), panel);
     eyebrow->setObjectName("EmptyStateEyebrow");
     eyebrow->setAlignment(Qt::AlignCenter);
 
-    auto *state = new QLabel("Bu bölüm geliştirme aşamasında", panel);
+    auto *state = new QLabel(QCoreApplication::translate("LeoRadar", "Bu bölüm geliştirme aşamasında"), panel);
     state->setObjectName("ComingSoonTitle");
     state->setAlignment(Qt::AlignCenter);
 

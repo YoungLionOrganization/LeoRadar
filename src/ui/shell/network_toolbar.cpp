@@ -1,4 +1,5 @@
 #include "network_toolbar.h"
+#include <QCoreApplication>
 
 #include <QComboBox>
 #include <QHBoxLayout>
@@ -17,13 +18,13 @@ NetworkToolbar::NetworkToolbar(QWidget *parent)
     layout->setContentsMargins(16, 12, 16, 12);
     layout->setSpacing(10);
 
-    auto *networkLabel = new QLabel("AĞ", this);
+    auto *networkLabel = new QLabel(QCoreApplication::translate("LeoRadar", "AĞ"), this);
     networkLabel->setObjectName("Section");
 
     m_interfaceCombo = new QComboBox(this);
     m_interfaceCombo->setMinimumWidth(190);
     m_interfaceCombo->setMinimumHeight(40);
-    m_interfaceCombo->setAccessibleName("Taranacak ağ adaptörü");
+    m_interfaceCombo->setAccessibleName(QCoreApplication::translate("LeoRadar", "Taranacak ağ adaptörü"));
     m_interfaceCombo->setSizeAdjustPolicy(
         QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_interfaceCombo->setMinimumContentsLength(16);
@@ -32,17 +33,17 @@ NetworkToolbar::NetworkToolbar(QWidget *parent)
     m_refreshButton->setIcon(style()->standardIcon(QStyle::SP_BrowserReload));
     m_refreshButton->setIconSize(QSize(16, 16));
     m_refreshButton->setFixedSize(40, 40);
-    m_refreshButton->setAccessibleName("Ağ arayüzlerini yenile");
-    m_refreshButton->setToolTip("Ağ arayüzlerini yenile (F5)");
+    m_refreshButton->setAccessibleName(QCoreApplication::translate("LeoRadar", "Ağ arayüzlerini yenile"));
+    m_refreshButton->setToolTip(QCoreApplication::translate("LeoRadar", "Ağ arayüzlerini yenile (F5)"));
 
-    m_scanButton = new QPushButton("Taramayı başlat", this);
+    m_scanButton = new QPushButton(QCoreApplication::translate("LeoRadar", "Taramayı başlat"), this);
     m_scanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
     m_scanButton->setIconSize(QSize(15, 15));
     m_scanButton->setToolTip(
-        "Tarayıcı bölümünde belirlediğiniz IPv4 hedefini tara (Ctrl+Enter)");
+        QCoreApplication::translate("LeoRadar", "Tarayıcı bölümünde belirlediğiniz IPv4 hedefini tara (Ctrl+Enter)"));
     m_scanButton->setObjectName("Primary");
 
-    m_stopButton = new QPushButton("Durdur", this);
+    m_stopButton = new QPushButton(QCoreApplication::translate("LeoRadar", "Durdur"), this);
     m_stopButton->setIcon(style()->standardIcon(QStyle::SP_MediaStop));
     m_stopButton->setEnabled(false);
 

@@ -1,4 +1,5 @@
 #include "overview_page.h"
+#include <QCoreApplication>
 
 #include "widgets/metric_card.h"
 
@@ -17,10 +18,10 @@ OverviewPage::OverviewPage(QWidget *parent)
     layout->setContentsMargins(4, 8, 4, 8);
     layout->setSpacing(12);
 
-    auto *title = new QLabel("Genel Bakış", this);
+    auto *title = new QLabel(QCoreApplication::translate("LeoRadar", "Genel Bakış"), this);
     title->setObjectName("PageTitle");
     auto *subtitle = new QLabel(
-        "Yerel ağınızın genel durumu ve son keşif özeti.", this);
+        QCoreApplication::translate("LeoRadar", "Yerel ağınızın genel durumu ve son keşif özeti."), this);
     subtitle->setObjectName("Subtitle");
     layout->addWidget(title);
     layout->addWidget(subtitle);
@@ -29,13 +30,13 @@ OverviewPage::OverviewPage(QWidget *parent)
     metrics->setSpacing(14);
 
     auto *discoveredCard = new MetricCard(
-        "BULUNAN CİHAZLAR", "Bu taramada bulunan cihazlar", this);
+        QCoreApplication::translate("LeoRadar", "BULUNAN CİHAZLAR"), QCoreApplication::translate("LeoRadar", "Bu taramada bulunan cihazlar"), this);
     auto *onlineCard = new MetricCard(
-        "ÇEVRİMİÇİ", "ICMP yanıtı alınan cihazlar", this);
+        QCoreApplication::translate("LeoRadar", "ÇEVRİMİÇİ"), QCoreApplication::translate("LeoRadar", "ICMP yanıtı alınan cihazlar"), this);
     auto *unknownCard = new MetricCard(
-        "BİLİNMEYEN", "Diğer keşif yöntemleri eklenecek", this);
+        QCoreApplication::translate("LeoRadar", "BİLİNMEYEN"), QCoreApplication::translate("LeoRadar", "Diğer keşif yöntemleri eklenecek"), this);
     auto *portsCard = new MetricCard(
-        "AÇIK PORTLAR", "Port taraması henüz etkin değil", this);
+        QCoreApplication::translate("LeoRadar", "AÇIK PORTLAR"), QCoreApplication::translate("LeoRadar", "Port taraması henüz etkin değil"), this);
 
     m_discoveredValue = discoveredCard->valueLabel();
     m_onlineValue = onlineCard->valueLabel();
@@ -57,15 +58,14 @@ OverviewPage::OverviewPage(QWidget *parent)
     auto *welcomeCopy = new QVBoxLayout;
     welcomeCopy->setSpacing(8);
 
-    auto *eyebrow = new QLabel("HIZLI KEŞİF", welcome);
+    auto *eyebrow = new QLabel(QCoreApplication::translate("LeoRadar", "HIZLI KEŞİF"), welcome);
     eyebrow->setObjectName("EmptyStateEyebrow");
     auto *welcomeTitle = new QLabel(
-        "Ağınızı keşfetmeye hazır mısınız?", welcome);
+        QCoreApplication::translate("LeoRadar", "Ağınızı keşfetmeye hazır mısınız?"), welcome);
     welcomeTitle->setObjectName("EmptyStateTitle");
     welcomeTitle->setWordWrap(true);
     auto *welcomeText = new QLabel(
-        "Wi-Fi veya Ethernet adaptörünüzü seçin. LeoRadar yerel IPv4 ağınızı "
-        "otomatik algılar ve tek tıklamayla taramayı başlatır.", welcome);
+        QCoreApplication::translate("LeoRadar", "Wi-Fi veya Ethernet adaptörünüzü seçin. LeoRadar yerel IPv4 ağınızı otomatik algılar ve tek tıklamayla taramayı başlatır."), welcome);
     welcomeText->setObjectName("Subtitle");
     welcomeText->setWordWrap(true);
 
@@ -73,7 +73,7 @@ OverviewPage::OverviewPage(QWidget *parent)
     welcomeCopy->addWidget(welcomeTitle);
     welcomeCopy->addWidget(welcomeText);
 
-    m_scanButton = new QPushButton("Taramayı başlat", welcome);
+    m_scanButton = new QPushButton(QCoreApplication::translate("LeoRadar", "Taramayı başlat"), welcome);
     m_scanButton->setObjectName("Primary");
     m_scanButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
     m_scanButton->setMinimumWidth(150);
@@ -96,26 +96,26 @@ OverviewPage::OverviewPage(QWidget *parent)
     contextLayout->setContentsMargins(16, 16, 16, 16);
     contextLayout->setSpacing(6);
 
-    auto *contextHeading = new QLabel("TARAMA BAĞLAMI", contextCard);
+    auto *contextHeading = new QLabel(QCoreApplication::translate("LeoRadar", "TARAMA BAĞLAMI"), contextCard);
     contextHeading->setObjectName("Section");
-    auto *targetCaption = new QLabel("TARAMA HEDEFİ", contextCard);
+    auto *targetCaption = new QLabel(QCoreApplication::translate("LeoRadar", "TARAMA HEDEFİ"), contextCard);
     targetCaption->setObjectName("MetricHint");
 
-    m_targetSummary = new QLabel("Etkin IPv4 adaptörü bekleniyor", contextCard);
+    m_targetSummary = new QLabel(QCoreApplication::translate("LeoRadar", "Etkin IPv4 adaptörü bekleniyor"), contextCard);
     m_targetSummary->setObjectName("ContextValue");
     m_targetSummary->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     m_targetSummary->setWordWrap(true);
 
-    auto *modeCaption = new QLabel("TARAMA MODU", contextCard);
+    auto *modeCaption = new QLabel(QCoreApplication::translate("LeoRadar", "TARAMA MODU"), contextCard);
     modeCaption->setObjectName("MetricHint");
-    auto *modeValue = new QLabel("Hızlı tarama · ICMP keşfi", contextCard);
+    auto *modeValue = new QLabel(QCoreApplication::translate("LeoRadar", "Hızlı tarama · ICMP keşfi"), contextCard);
     modeValue->setObjectName("ContextMode");
 
     auto *divider = new QFrame(contextCard);
     divider->setObjectName("SidebarDivider");
     divider->setFixedHeight(1);
 
-    auto *contextHint = new QLabel(tr("Hedefi Tarayıcı’da düzenleyin."), contextCard);
+    auto *contextHint = new QLabel(QCoreApplication::translate("LeoRadar", "Hedefi Tarayıcı’da düzenleyin."), contextCard);
     contextHint->setObjectName("MetricHint");
     contextHint->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     contextHint->setWordWrap(true);
