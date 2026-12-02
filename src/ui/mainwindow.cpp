@@ -191,8 +191,10 @@ MainWindow::MainWindow(QWidget *parent)
         addResult(result);
         updateDeviceCount();
         const QString ip = result.ip;
-        QHostInfo::lookupHost(ip, this, [this, ip](const QHostInfo &info) {
-            if (info.error() != QHostInfo::NoError || info.hostName() == ip)
+        const quint64 scanGeneration = m_scanGeneration;
+        QHostInfo::lookupHost(ip, this, [this, ip, scanGeneration](const QHostInfo &info) {
+            if (scanGeneration != m_scanGeneration
+                || info.error() != QHostInfo::NoError || info.hostName() == ip)
                 return;
             addResult({ip, info.hostName(), "Çevrimiçi"}, DiscoveryMethod::ReverseDns);
         });
@@ -296,6 +298,7 @@ void MainWindow::startScan()
         return;
     }
 
+    ++m_scanGeneration;
     m_deviceRegistry.clear();
     m_devicesPage->clearDevices();
     updateDeviceCount();
