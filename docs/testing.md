@@ -55,7 +55,7 @@ ctest --test-dir build-quality --output-on-failure
 
 The scanner returns a structured report containing discovered hosts, an error (when execution fails) and an explicit cancellation state. A no-response result is not conflated with an invalid request or missing runtime dependency.
 
-The scanner runs synchronously and must only be called from a background thread. The neighbor-table reader also runs in that worker after ICMP probing; it reads existing operating-system cache entries and does not transmit raw ARP packets or require elevated privileges. A cached MAC address is evidence of a link-layer mapping, not proof that a device is currently online. Its cancellation predicate, optional injected probe and result callback may be invoked concurrently. Callbacks must be thread-safe; UI updates must be queued to the GUI thread. Injected probes are intended for deterministic unit tests and future discovery backends; production calls without an injected probe use the platform ping executable. Discovered results are sorted by numeric IPv4 address before the final report is returned.
+`NetworkScanner::scan` remains synchronous and must only be called from a background thread. `ScanController` owns that worker lifecycle, cancellation, queued result/progress delivery and the post-scan neighbor-table read. The neighbor-table reader reads existing operating-system cache entries and does not transmit raw ARP packets or require elevated privileges. A cached MAC address is evidence of a link-layer mapping, not proof that a device is currently online. Its cancellation predicate, optional injected probe and result callback may be invoked concurrently. Callbacks must be thread-safe; UI updates must be queued to the GUI thread. Injected probes are intended for deterministic unit tests and future discovery backends; production calls without an injected probe use the platform ping executable. Discovered results are sorted by numeric IPv4 address before the final report is returned.
 
 ## Still required before calling the scanner production-ready
 
@@ -98,3 +98,8 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 ### Devices page UI tests
 
 `ui-devices-page-tests` verifies the initial empty state, search/status filtering, numeric IPv4 ordering, device upsert presentation, selection signaling, details updates and clear behavior. It runs with `QT_QPA_PLATFORM=offscreen`.
+
+
+### Application scan controller tests
+
+`scan-controller-unit-tests` uses injected scan and environment functions to verify request/environment rejection, result and progress forwarding, completion reporting, and cancellation without depending on a live network or the system `ping` executable.
