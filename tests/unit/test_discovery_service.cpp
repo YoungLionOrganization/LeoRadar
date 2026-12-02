@@ -109,6 +109,49 @@ private slots:
         QCOMPARE(resolved.at(0).at(1).toString(), QStringLiteral("workstation.example"));
     }
 
+    void capsQueuedRequests()
+    {
+        QVector<PendingLookup> pending;
+        int nextId = 1;
+        DiscoveryService service(nullptr, makeResolver(pending, nextId), [](int) {});
+        service.beginGeneration(11);
+
+        const int requestLimit = DiscoveryService::MaxConcurrentReverseLookups
+            + DiscoveryService::MaxQueuedReverseLookups;
+        for (int i = 0; i < requestLimit + 1; ++i) {
+            const int second = 1 + ((i >> 16) & 0xff);
+            const int third = (i >> 8) & 0xff;
+            const int fourth = i & 0xff;
+            service.requestReverseLookup(
+                QStringLiteral("10.%1.%2.%3").arg(second).arg(third).arg(fourth), 11);
+        }
+
+        QCOMPARE(pending.size(), DiscoveryService::MaxConcurrentReverseLookups);
+        for (int i = 0; i < DiscoveryService::MaxConcurrentReverseLookups; ++i) {
+            const auto completion = pending.at(i).completion;
+            completion(QStringLiteral("node-%1.example").arg(i), true);
+        }
+        QCOMPARE(pending.size(), requestLimit);
+    }
+
+    void abortsActiveLookupsOnDestruction()
+    {
+        QVector<PendingLookup> pending;
+        QVector<int> aborted;
+        int nextId = 70;
+        {
+            auto *service = new DiscoveryService(
+                nullptr, makeResolver(pending, nextId),
+                [&aborted](int id) { aborted.push_back(id); });
+            service->beginGeneration(12);
+            service->requestReverseLookup(QStringLiteral("192.0.2.50"), 12);
+            service->requestReverseLookup(QStringLiteral("192.0.2.51"), 12);
+            delete service;
+        }
+
+        QCOMPARE(aborted, (QVector<int>{70, 71}));
+    }
+
     void rejectsInvalidAndStaleRequests()
     {
         QVector<PendingLookup> pending;
