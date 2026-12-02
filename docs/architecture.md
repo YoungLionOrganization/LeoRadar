@@ -6,7 +6,7 @@ The source tree is organized by responsibility:
 
 - `src/app/`: application entry point and process setup.
 - `src/ui/`: Qt Widgets presentation, centralized theme tokens and `ThemeManager` (application-wide QSS application, saved theme ID and fallback), the reusable `shell/NavigationRail`, `shell/NetworkToolbar` and `shell/StatusFooter` components, the data-driven `pages/OverviewPage`, `pages/ScannerPage` and `pages/DevicesPage`, reusable widgets, numeric device filtering/sorting, and the tabbed device details widget.
-- `src/application/`: `ScanController` owns scan execution lifecycle, cancellation, worker scheduling, progress/result delivery and post-scan neighbor-cache enrichment. It exposes signals and an injectable scan/environment boundary for deterministic tests.
+- `src/application/`: `ScanController` owns scan execution lifecycle, cancellation, worker scheduling, progress/result delivery and post-scan neighbor-cache enrichment. `DiscoveryService` owns bounded asynchronous reverse-DNS scheduling, request deduplication and generation-scoped cancellation. Both expose injectable boundaries for deterministic tests.
 - `src/core/`: scan request/report types, bounded ICMP coordination, and the shared device model/registry.
 - `src/discovery/`: discovery-method adapters. The ICMP adapter validates its executable, IPv4 unicast target and bounded timeout before running the platform ping executable through QProcess. The active ARP adapter currently sends one interface-scoped Linux Ethernet/ARP request per target; other platforms return an explicit unsupported result.
 - `src/platform/`: operating-system-specific integrations. Interface discovery enumerates supported active IPv4 adapters; the neighbor-table reader obtains existing IPv4 link-layer mappings without sending raw ARP frames.
@@ -30,7 +30,7 @@ The source tree is organized by responsibility:
 3. `ScanController` owns the worker lifecycle and cancellation token. `NetworkScanner` schedules bounded concurrent ICMP probes; the ICMP adapter owns process startup, timeout, exit-code classification and termination.
 4. Scan results and progress are marshalled onto the controller's GUI-thread affinity and emitted as application signals. `MainWindow` merges observations into `DeviceRegistry` and updates the view.
 5. After a successful, non-cancelled ICMP pass, `ScanController` invokes the read-only platform neighbor-table adapter and includes those observations in the final report.
-6. Reverse-DNS lookups remain asynchronous in the UI for now; stale responses from an earlier scan generation are ignored. Moving this behavior behind a bounded discovery service is the next application boundary.
+6. `MainWindow` submits discovered IPv4 addresses to the application `DiscoveryService`. The service queues unique reverse-DNS requests, runs at most eight lookups concurrently and emits successful hostnames; the UI merges those observations into the existing device registry.
 
 ## Data and correctness rules
 
@@ -56,7 +56,7 @@ The source tree is organized by responsibility:
 
 - The neighbor-table integration is cache enrichment and remains separate from active ARP. Linux active ARP sends only to a validated host inside the selected interface's scan subnet, requires CAP_NET_RAW (or equivalent privileges), validates the reply against the selected interface and local MAC, and never treats a timeout as proof that a host is offline. Windows and macOS active ARP backends are not implemented yet.
 - `ScanController` now owns worker scheduling, cancellation and post-scan neighbor-cache enrichment. The ICMP probe scheduler remains in `NetworkScanner`; extracting discovery behind a stable port and introducing explicit scan profiles are future refactors.
-- `MainWindow` still owns `DeviceRegistry` and reverse-DNS presentation. The next application boundary is a bounded discovery service for reverse DNS, followed by a registry/use-case boundary. Avoid wholesale directory moves before those boundaries exist.
-- Reverse DNS is currently initiated by the UI after an ICMP result; it should move behind a discovery service boundary with bounded concurrency and tests.
+- `MainWindow` still owns `DeviceRegistry` and applies resolved hostname observations to the presentation. Reverse-DNS scheduling and generation-scoped cancellation now live in `DiscoveryService`; the next application boundary is a registry/use-case boundary. Avoid wholesale directory moves before that boundary exists.
+- Reverse DNS uses Qt's asynchronous `QHostInfo::lookupHost()` API. A new scan generation aborts active lookup IDs with `QHostInfo::abortHostLookup()`, clears queued work and rejects late callbacks. Resolver concurrency is capped at eight; failed and unchanged hostnames remain silent as before.
 - Vendor lookup, TCP/UDP scanning, persistence, exports and network-map presentation are not part of the current implementation.
 - Further decomposition should follow real feature boundaries; empty placeholder directories and speculative abstractions are intentionally avoided.
