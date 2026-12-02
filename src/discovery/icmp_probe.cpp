@@ -1,4 +1,5 @@
 #include "icmp_probe.h"
+#include <QCoreApplication>
 
 #include <QAbstractSocket>
 #include <QElapsedTimer>
@@ -90,7 +91,7 @@ NetworkScanner::ProbeResult classifyExitCode(int exitCode, const QByteArray &out
         return {Outcome::NoResponse, {}};
 #endif
     return {Outcome::Failed,
-            QString("ping işlemi beklenmeyen çıkış koduyla sonlandı: %1").arg(exitCode)};
+            QString(QCoreApplication::translate("LeoRadar", "ping işlemi beklenmeyen çıkış koduyla sonlandı: %1")).arg(exitCode)};
 #endif
 }
 }
@@ -107,15 +108,15 @@ NetworkScanner::ProbeResult IcmpProbe::run(
         return {Outcome::Cancelled, {}};
 
     if (executable.trimmed().isEmpty())
-        return {Outcome::Failed, "ping çalıştırılabilir dosyasının yolu boş olamaz."};
+        return {Outcome::Failed, QCoreApplication::translate("LeoRadar", "ping çalıştırılabilir dosyasının yolu boş olamaz.")};
 
     if (!isValidTarget(ip))
-        return {Outcome::Failed, "ICMP keşfi için tek noktaya yayın yapan geçerli bir IPv4 adresi gerekir."};
+        return {Outcome::Failed, QCoreApplication::translate("LeoRadar", "ICMP keşfi için tek noktaya yayın yapan geçerli bir IPv4 adresi gerekir.")};
 
     if (timeoutMs < NetworkScanner::MinimumTimeoutMs
         || timeoutMs > NetworkScanner::MaximumTimeoutMs) {
         return {Outcome::Failed,
-                QString("ICMP zaman aşımı %1–%2 ms arasında olmalıdır.")
+                QString(QCoreApplication::translate("LeoRadar", "ICMP zaman aşımı %1–%2 ms arasında olmalıdır."))
                     .arg(NetworkScanner::MinimumTimeoutMs)
                     .arg(NetworkScanner::MaximumTimeoutMs)};
     }
@@ -130,10 +131,10 @@ NetworkScanner::ProbeResult IcmpProbe::run(
             process.waitForFinished();
         }
         return {Outcome::Failed,
-                QString("ping işlemi başlatılamadı veya zamanında başlatılamadı: %1")
+                QString(QCoreApplication::translate("LeoRadar", "ping işlemi başlatılamadı veya zamanında başlatılamadı: %1"))
                     .arg(processError == QProcess::FailedToStart
                              ? process.errorString()
-                             : QString("başlatma zaman aşımı"))};
+                             : QString(QCoreApplication::translate("LeoRadar", "başlatma zaman aşımı")))};
     }
 
     QElapsedTimer elapsed;
@@ -151,7 +152,7 @@ NetworkScanner::ProbeResult IcmpProbe::run(
             process.kill();
             process.waitForFinished();
             return {Outcome::Failed,
-                    "ping işlemi beklenen süre içinde tamamlanmadı."};
+                    QCoreApplication::translate("LeoRadar", "ping işlemi beklenen süre içinde tamamlanmadı.")};
         }
 
         const int remainingMs = processTimeoutMs - static_cast<int>(elapsed.elapsed());
@@ -160,7 +161,7 @@ NetworkScanner::ProbeResult IcmpProbe::run(
 
     if (process.exitStatus() != QProcess::NormalExit) {
         return {Outcome::Failed,
-                QString("ping işlemi beklenmedik biçimde sonlandı: %1").arg(process.errorString())};
+                QString(QCoreApplication::translate("LeoRadar", "ping işlemi beklenmedik biçimde sonlandı: %1")).arg(process.errorString())};
     }
 
     const QByteArray output = process.readAllStandardOutput() + process.readAllStandardError();

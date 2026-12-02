@@ -1,4 +1,5 @@
 #include "active_arp_probe.h"
+#include <QCoreApplication>
 
 #include <QAbstractSocket>
 #include <QElapsedTimer>
@@ -115,10 +116,10 @@ ArpProbeResult ActiveArpProbe::run(
         return {Outcome::Failed, {}, validationError};
 
     if (request.interfaceIndex <= 0)
-        return {Outcome::Failed, {}, "Aktif ARP keşfi için belirli bir ağ arayüzü seçilmelidir."};
+        return {Outcome::Failed, {}, QCoreApplication::translate("LeoRadar", "Aktif ARP keşfi için belirli bir ağ arayüzü seçilmelidir.")};
 
     if (timeoutMs < NetworkScanner::MinimumTimeoutMs || timeoutMs > kMaximumTimeoutMs)
-        return {Outcome::Failed, {}, "ARP zaman aşımı 100–10000 ms arasında olmalıdır."};
+        return {Outcome::Failed, {}, QCoreApplication::translate("LeoRadar", "ARP zaman aşımı 100–10000 ms arasında olmalıdır.")};
 
     QHostAddress targetAddress;
     if (!targetAddress.setAddress(targetIp.trimmed())
@@ -126,7 +127,7 @@ ArpProbeResult ActiveArpProbe::run(
         || targetAddress.isNull() || targetAddress.isLoopback()
         || targetAddress.isMulticast() || targetAddress == QHostAddress::AnyIPv4
         || targetAddress == QHostAddress::Broadcast) {
-        return {Outcome::Failed, {}, "ARP hedefi geçerli bir tek noktaya yayın IPv4 adresi olmalıdır."};
+        return {Outcome::Failed, {}, QCoreApplication::translate("LeoRadar", "ARP hedefi geçerli bir tek noktaya yayın IPv4 adresi olmalıdır.")};
     }
 
     const quint32 mask = prefixMask(request.prefixLength);
@@ -134,7 +135,7 @@ ArpProbeResult ActiveArpProbe::run(
     const quint32 target = targetAddress.toIPv4Address();
     const quint32 broadcast = network | ~mask;
     if ((target & mask) != network || target == network || target == broadcast)
-        return {Outcome::Failed, {}, "ARP hedefi seçilen tarama ağının kullanılabilir bir host adresi olmalıdır."};
+        return {Outcome::Failed, {}, QCoreApplication::translate("LeoRadar", "ARP hedefi seçilen tarama ağının kullanılabilir bir host adresi olmalıdır.")};
 
     const QNetworkInterface interface =
         QNetworkInterface::interfaceFromIndex(request.interfaceIndex);
@@ -142,7 +143,7 @@ ArpProbeResult ActiveArpProbe::run(
         || !interface.flags().testFlag(QNetworkInterface::IsUp)
         || !interface.flags().testFlag(QNetworkInterface::IsRunning)
         || interface.flags().testFlag(QNetworkInterface::IsLoopBack)) {
-        return {Outcome::Failed, {}, "Seçilen ağ arayüzü etkin ve kullanılabilir değil."};
+        return {Outcome::Failed, {}, QCoreApplication::translate("LeoRadar", "Seçilen ağ arayüzü etkin ve kullanılabilir değil.")};
     }
 
     const auto addressEntries = interface.addressEntries();
@@ -156,29 +157,29 @@ ArpProbeResult ActiveArpProbe::run(
         }
     }
     if (!localAddressFound)
-        return {Outcome::Failed, {}, "Seçilen arayüzün IPv4 adresi hedef tarama ağıyla eşleşmiyor."};
+        return {Outcome::Failed, {}, QCoreApplication::translate("LeoRadar", "Seçilen arayüzün IPv4 adresi hedef tarama ağıyla eşleşmiyor.")};
 
     if (std::any_of(addressEntries.cbegin(), addressEntries.cend(),
                     [&target](const QNetworkAddressEntry &entry) {
                         return entry.ip().protocol() == QAbstractSocket::IPv4Protocol
                             && entry.ip().toIPv4Address() == target;
                     })) {
-        return {Outcome::Failed, {}, "Yerel arayüzün kendi IPv4 adresine ARP sorgusu gönderilemez."};
+        return {Outcome::Failed, {}, QCoreApplication::translate("LeoRadar", "Yerel arayüzün kendi IPv4 adresine ARP sorgusu gönderilemez.")};
     }
 
 #ifndef Q_OS_LINUX
     Q_UNUSED(target);
     return {Outcome::Failed, {},
-            "Aktif ARP keşfi bu platformda henüz desteklenmiyor; mevcut komşu tablosu okunabilir."};
+            QCoreApplication::translate("LeoRadar", "Aktif ARP keşfi bu platformda henüz desteklenmiyor; mevcut komşu tablosu okunabilir.")};
 #else
     std::array<unsigned char, 6> localMac{};
     if (!parseMac(interface.hardwareAddress(), localMac))
-        return {Outcome::Failed, {}, "Seçilen arayüzün geçerli bir unicast MAC adresi yok."};
+        return {Outcome::Failed, {}, QCoreApplication::translate("LeoRadar", "Seçilen arayüzün geçerli bir unicast MAC adresi yok.")};
 
     const int socketFd = ::socket(AF_PACKET, SOCK_RAW | SOCK_CLOEXEC, htons(ETH_P_ARP));
     if (socketFd < 0) {
         return {Outcome::Failed, {},
-                QString("Aktif ARP soketi açılamadı (CAP_NET_RAW gerekebilir): %1")
+                QString(QCoreApplication::translate("LeoRadar", "Aktif ARP soketi açılamadı (CAP_NET_RAW gerekebilir): %1"))
                     .arg(QString::fromLocal8Bit(std::strerror(errno)))};
     }
 
@@ -188,7 +189,7 @@ ArpProbeResult ActiveArpProbe::run(
     localSocketAddress.sll_ifindex = request.interfaceIndex;
     if (::bind(socketFd, reinterpret_cast<const sockaddr *>(&localSocketAddress),
                sizeof(localSocketAddress)) < 0) {
-        const QString error = QString("ARP soketi arayüze bağlanamadı: %1")
+        const QString error = QString(QCoreApplication::translate("LeoRadar", "ARP soketi arayüze bağlanamadı: %1"))
                                   .arg(QString::fromLocal8Bit(std::strerror(errno)));
         ::close(socketFd);
         return {Outcome::Failed, {}, error};
@@ -229,7 +230,7 @@ ArpProbeResult ActiveArpProbe::run(
                                   reinterpret_cast<const sockaddr *>(&destination),
                                   sizeof(destination));
     if (sent != static_cast<ssize_t>(sizeof(requestFrame))) {
-        const QString error = QString("ARP isteği gönderilemedi: %1")
+        const QString error = QString(QCoreApplication::translate("LeoRadar", "ARP isteği gönderilemedi: %1"))
                                   .arg(QString::fromLocal8Bit(std::strerror(errno)));
         ::close(socketFd);
         return {Outcome::Failed, {}, error};
@@ -250,7 +251,7 @@ ArpProbeResult ActiveArpProbe::run(
         if (pollResult < 0) {
             if (errno == EINTR)
                 continue;
-            const QString error = QString("ARP yanıtı beklenirken soket hatası oluştu: %1")
+            const QString error = QString(QCoreApplication::translate("LeoRadar", "ARP yanıtı beklenirken soket hatası oluştu: %1"))
                                       .arg(QString::fromLocal8Bit(std::strerror(errno)));
             ::close(socketFd);
             return {Outcome::Failed, {}, error};
@@ -259,7 +260,7 @@ ArpProbeResult ActiveArpProbe::run(
             continue;
         if ((descriptor.revents & (POLLERR | POLLHUP | POLLNVAL)) != 0) {
             ::close(socketFd);
-            return {Outcome::Failed, {}, "ARP soketi beklenmedik biçimde kapandı."};
+            return {Outcome::Failed, {}, QCoreApplication::translate("LeoRadar", "ARP soketi beklenmedik biçimde kapandı.")};
         }
         if ((descriptor.revents & POLLIN) == 0)
             continue;
@@ -273,7 +274,7 @@ ArpProbeResult ActiveArpProbe::run(
         if (received < 0) {
             if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)
                 continue;
-            const QString error = QString("ARP yanıtı okunamadı: %1")
+            const QString error = QString(QCoreApplication::translate("LeoRadar", "ARP yanıtı okunamadı: %1"))
                                       .arg(QString::fromLocal8Bit(std::strerror(errno)));
             ::close(socketFd);
             return {Outcome::Failed, {}, error};

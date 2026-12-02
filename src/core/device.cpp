@@ -1,4 +1,5 @@
 #include "device.h"
+#include <QCoreApplication>
 
 #include <QAbstractSocket>
 #include <QStringList>
@@ -62,24 +63,24 @@ bool DeviceRegistry::merge(const DeviceObservation &observation, QString &error)
     if (address.protocol() != QAbstractSocket::IPv4Protocol
         || address.isNull() || address.isLoopback() || address.isMulticast()
         || address == QHostAddress::AnyIPv4 || address == QHostAddress::Broadcast) {
-        error = "Cihaz kaydı için geçerli bir tek noktaya yayın IPv4 adresi gerekir.";
+        error = QCoreApplication::translate("LeoRadar", "Cihaz kaydı için geçerli bir tek noktaya yayın IPv4 adresi gerekir.");
         return false;
     }
 
     if (!isValidDiscoveryMethod(observation.method)) {
-        error = "Cihaz kaydı için geçerli bir keşif yöntemi belirtilmelidir.";
+        error = QCoreApplication::translate("LeoRadar", "Cihaz kaydı için geçerli bir keşif yöntemi belirtilmelidir.");
         return false;
     }
 
     const QString mac = normalizedMacAddress(observation.macAddress);
     if (!mac.isEmpty() && !isValidMacAddress(mac)) {
-        error = "MAC adresi geçersiz. Altı oktetli hexadecimal biçim kullanın.";
+        error = QCoreApplication::translate("LeoRadar", "MAC adresi geçersiz. Altı oktetli hexadecimal biçim kullanın.");
         return false;
     }
 
     if (observation.latencyMs
         && (!std::isfinite(*observation.latencyMs) || *observation.latencyMs < 0.0)) {
-        error = "Gecikme değeri sonlu ve sıfırdan küçük olmayan bir sayı olmalıdır.";
+        error = QCoreApplication::translate("LeoRadar", "Gecikme değeri sonlu ve sıfırdan küçük olmayan bir sayı olmalıdır.");
         return false;
     }
 

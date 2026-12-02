@@ -14,6 +14,7 @@
 #endif
 
 #include "neighbor_table.h"
+#include <QCoreApplication>
 
 #include <QAbstractSocket>
 #include <QByteArray>
@@ -90,14 +91,14 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
         || request.network.isNull()
         || request.prefixLength < 20 || request.prefixLength > 30
         || request.interfaceIndex < 0) {
-        report.error = QStringLiteral("Komşu tablosu için geçerli bir IPv4 tarama isteği gerekir.");
+        report.error = QCoreApplication::translate("LeoRadar", "Komşu tablosu için geçerli bir IPv4 tarama isteği gerekir.");
         return report;
     }
 
 #ifdef Q_OS_LINUX
     const int socketFd = ::socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
     if (socketFd < 0) {
-        report.error = QStringLiteral("Linux komşu tablosu açılamadı: %1")
+        report.error = QCoreApplication::translate("LeoRadar", "Linux komşu tablosu açılamadı: %1")
                            .arg(QString::fromLocal8Bit(std::strerror(errno)));
         return report;
     }
@@ -106,7 +107,7 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
     receiveTimeout.tv_sec = 2;
     if (::setsockopt(socketFd, SOL_SOCKET, SO_RCVTIMEO,
                      &receiveTimeout, sizeof(receiveTimeout)) < 0) {
-        report.error = QStringLiteral("Linux komşu tablosu zaman aşımı ayarlanamadı: %1")
+        report.error = QCoreApplication::translate("LeoRadar", "Linux komşu tablosu zaman aşımı ayarlanamadı: %1")
                            .arg(QString::fromLocal8Bit(std::strerror(errno)));
         ::close(socketFd);
         return report;
@@ -116,7 +117,7 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
     localAddress.nl_family = AF_NETLINK;
     if (::bind(socketFd, reinterpret_cast<sockaddr *>(&localAddress),
                sizeof(localAddress)) < 0) {
-        report.error = QStringLiteral("Linux komşu tablosu soketi bağlanamadı: %1")
+        report.error = QCoreApplication::translate("LeoRadar", "Linux komşu tablosu soketi bağlanamadı: %1")
                            .arg(QString::fromLocal8Bit(std::strerror(errno)));
         ::close(socketFd);
         return report;
@@ -140,7 +141,7 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
                                   reinterpret_cast<sockaddr *>(&kernelAddress),
                                   sizeof(kernelAddress));
     if (sent != static_cast<ssize_t>(requestMessage.header.nlmsg_len)) {
-        report.error = QStringLiteral("Linux komşu tablosu isteği gönderilemedi: %1")
+        report.error = QCoreApplication::translate("LeoRadar", "Linux komşu tablosu isteği gönderilemedi: %1")
                            .arg(QString::fromLocal8Bit(std::strerror(errno)));
         ::close(socketFd);
         return report;
@@ -151,12 +152,12 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
         alignas(nlmsghdr) char buffer[32768];
         const ssize_t received = ::recv(socketFd, buffer, sizeof(buffer), 0);
         if (received < 0) {
-            report.error = QStringLiteral("Linux komşu tablosu okunamadı: %1")
+            report.error = QCoreApplication::translate("LeoRadar", "Linux komşu tablosu okunamadı: %1")
                                .arg(QString::fromLocal8Bit(std::strerror(errno)));
             break;
         }
         if (received == 0) {
-            report.error = QStringLiteral("Linux komşu tablosu beklenmedik biçimde sonlandı.");
+            report.error = QCoreApplication::translate("LeoRadar", "Linux komşu tablosu beklenmedik biçimde sonlandı.");
             break;
         }
 
@@ -169,7 +170,7 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
 
             if (header->nlmsg_type == NLMSG_DONE) {
                 if (header->nlmsg_flags & NLM_F_DUMP_INTR)
-                    report.error = QStringLiteral("Linux komşu tablosu dökümü kesintiye uğradı.");
+                    report.error = QCoreApplication::translate("LeoRadar", "Linux komşu tablosu dökümü kesintiye uğradı.");
                 finished = true;
                 break;
             }
@@ -178,7 +179,7 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
                     const auto *netlinkError =
                         reinterpret_cast<const nlmsgerr *>(NLMSG_DATA(header));
                     if (netlinkError->error != 0) {
-                        report.error = QStringLiteral("Linux komşu tablosu isteği başarısız: %1")
+                        report.error = QCoreApplication::translate("LeoRadar", "Linux komşu tablosu isteği başarısız: %1")
                                            .arg(QString::fromLocal8Bit(
                                                std::strerror(-netlinkError->error)));
                     }
@@ -233,7 +234,7 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
     if (result == ERROR_NO_DATA)
         return report;
     if (result != ERROR_INSUFFICIENT_BUFFER && result != NO_ERROR) {
-        report.error = QStringLiteral("Windows ARP tablosu boyutu alınamadı (hata %1).")
+        report.error = QCoreApplication::translate("LeoRadar", "Windows ARP tablosu boyutu alınamadı (hata %1).")
                            .arg(result);
         return report;
     }
@@ -247,7 +248,7 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
     if (result == ERROR_NO_DATA)
         return report;
     if (result != NO_ERROR) {
-        report.error = QStringLiteral("Windows ARP tablosu okunamadı (hata %1).")
+        report.error = QCoreApplication::translate("LeoRadar", "Windows ARP tablosu okunamadı (hata %1).")
                            .arg(result);
         return report;
     }
@@ -272,7 +273,7 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
     int mib[6] = {CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_FLAGS, RTF_LLINFO};
     size_t bufferLength = 0;
     if (::sysctl(mib, 6, nullptr, &bufferLength, nullptr, 0) < 0) {
-        report.error = QStringLiteral("macOS ARP tablosu boyutu alınamadı: %1")
+        report.error = QCoreApplication::translate("LeoRadar", "macOS ARP tablosu boyutu alınamadı: %1")
                            .arg(QString::fromLocal8Bit(std::strerror(errno)));
         return report;
     }
@@ -290,17 +291,17 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
             break;
         }
         if (errno != ENOMEM || attempt == 2) {
-            report.error = QStringLiteral("macOS ARP tablosu okunamadı: %1")
+            report.error = QCoreApplication::translate("LeoRadar", "macOS ARP tablosu okunamadı: %1")
                                .arg(QString::fromLocal8Bit(std::strerror(errno)));
             return report;
         }
         if (::sysctl(mib, 6, nullptr, &bufferLength, nullptr, 0) < 0) {
-            report.error = QStringLiteral("macOS ARP tablosu yeniden boyutlandırılamadı.");
+            report.error = QCoreApplication::translate("LeoRadar", "macOS ARP tablosu yeniden boyutlandırılamadı.");
             return report;
         }
     }
     if (!readSucceeded) {
-        report.error = QStringLiteral("macOS ARP tablosu tutarlı biçimde okunamadı.");
+        report.error = QCoreApplication::translate("LeoRadar", "macOS ARP tablosu tutarlı biçimde okunamadı.");
         return report;
     }
 
@@ -368,7 +369,7 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
     }
 #else
     Q_UNUSED(request);
-    report.error = QStringLiteral("Bu platformda IPv4 komşu tablosu desteği bulunmuyor.");
+    report.error = QCoreApplication::translate("LeoRadar", "Bu platformda IPv4 komşu tablosu desteği bulunmuyor.");
 #endif
 
     return report;

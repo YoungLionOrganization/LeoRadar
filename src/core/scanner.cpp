@@ -1,4 +1,5 @@
 #include "scanner.h"
+#include <QCoreApplication>
 #include "icmp_probe.h"
 
 #include <QMutex>
@@ -35,22 +36,22 @@ bool NetworkScanner::validateRequest(const ScanRequest &request, QString &error)
         || request.network.isNull() || request.network.isLoopback()
         || request.network.isMulticast() || request.network == QHostAddress::AnyIPv4
         || request.network == QHostAddress::Broadcast) {
-        error = "Geçerli bir IPv4 hedef ağı belirtilmelidir.";
+        error = QCoreApplication::translate("LeoRadar", "Geçerli bir IPv4 hedef ağı belirtilmelidir.");
         return false;
     }
 
     if (request.prefixLength < 20 || request.prefixLength > 30) {
-        error = "Desteklenen ağ maskesi /20 ile /30 arasındadır.";
+        error = QCoreApplication::translate("LeoRadar", "Desteklenen ağ maskesi /20 ile /30 arasındadır.");
         return false;
     }
 
     if (request.interfaceIndex < 0) {
-        error = "Ağ arayüzü indeksi negatif olamaz.";
+        error = QCoreApplication::translate("LeoRadar", "Ağ arayüzü indeksi negatif olamaz.");
         return false;
     }
 
     if (request.timeoutMs < MinimumTimeoutMs || request.timeoutMs > MaximumTimeoutMs) {
-        error = QString("Zaman aşımı %1–%2 ms arasında olmalıdır.")
+        error = QString(QCoreApplication::translate("LeoRadar", "Zaman aşımı %1–%2 ms arasında olmalıdır."))
                     .arg(MinimumTimeoutMs)
                     .arg(MaximumTimeoutMs);
         return false;
@@ -64,13 +65,13 @@ bool NetworkScanner::validateEnvironment(QString &error, const QStringList &sear
     error.clear();
     if (QStandardPaths::findExecutable("ping", searchPaths).isEmpty()) {
 #ifdef Q_OS_LINUX
-        error = "ping komutu bulunamadı. iputils paketini kurun.";
+        error = QCoreApplication::translate("LeoRadar", "ping komutu bulunamadı. iputils paketini kurun.");
 #elif defined(Q_OS_WIN)
-        error = "Windows ping aracı bulunamadı. Sistem PATH ayarını kontrol edin.";
+        error = QCoreApplication::translate("LeoRadar", "Windows ping aracı bulunamadı. Sistem PATH ayarını kontrol edin.");
 #elif defined(Q_OS_MACOS)
-        error = "macOS ping aracı bulunamadı. Sistem PATH ayarını kontrol edin.";
+        error = QCoreApplication::translate("LeoRadar", "macOS ping aracı bulunamadı. Sistem PATH ayarını kontrol edin.");
 #else
-        error = "Bu platformda ping komutu bulunamadı.";
+        error = QCoreApplication::translate("LeoRadar", "Bu platformda ping komutu bulunamadı.");
 #endif
         return false;
     }
@@ -83,7 +84,7 @@ bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QStrin
     const QStringList parts = cidr.trimmed().split('/');
     if (parts.size() != 2 || parts.at(0).trimmed().isEmpty()
         || parts.at(1).trimmed().isEmpty()) {
-        error = "CIDR biçimi geçersiz. Örnek: 192.168.1.0/24";
+        error = QCoreApplication::translate("LeoRadar", "CIDR biçimi geçersiz. Örnek: 192.168.1.0/24");
         return false;
     }
 
@@ -95,7 +96,7 @@ bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QStrin
         || address.isLoopback() || address.isMulticast()
         || address == QHostAddress::AnyIPv4 || address == QHostAddress::Broadcast
         || !prefixOk || prefix < 20 || prefix > 30) {
-        error = "Tek noktaya yayın yapan bir IPv4 CIDR kullanın; desteklenen maske /20 ile /30 arasındadır.";
+        error = QCoreApplication::translate("LeoRadar", "Tek noktaya yayın yapan bir IPv4 CIDR kullanın; desteklenen maske /20 ile /30 arasındadır.");
         return false;
     }
 
@@ -192,11 +193,11 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
                         : IcmpProbe::run(pingExecutable, ip, request.timeoutMs, shouldStop);
                 } catch (const std::exception &exception) {
                     probeResult = {ProbeOutcome::Failed,
-                                   QString("Keşif sağlayıcısı hata verdi: %1")
+                                   QString(QCoreApplication::translate("LeoRadar", "Keşif sağlayıcısı hata verdi: %1"))
                                        .arg(QString::fromUtf8(exception.what()))};
                 } catch (...) {
                     probeResult = {ProbeOutcome::Failed,
-                                   "Keşif sağlayıcısı bilinmeyen bir hata verdi."};
+                                   QCoreApplication::translate("LeoRadar", "Keşif sağlayıcısı bilinmeyen bir hata verdi.")};
                 }
 
                 if (probeResult.outcome == ProbeOutcome::Cancelled)
@@ -211,7 +212,7 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
                         QMutexLocker lock(&resultMutex);
                         if (firstError.isEmpty())
                             firstError = probeResult.error.isEmpty()
-                                ? "Keşif sağlayıcısı başarısız oldu."
+                                ? QCoreApplication::translate("LeoRadar", "Keşif sağlayıcısı başarısız oldu.")
                                 : probeResult.error;
                     }
                     abortForError.store(true, std::memory_order_relaxed);
