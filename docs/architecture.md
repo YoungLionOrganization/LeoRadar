@@ -30,7 +30,7 @@ The source tree is organized by responsibility:
 3. `ScanController` owns the worker lifecycle and cancellation token. `NetworkScanner` schedules bounded concurrent ICMP probes; the ICMP adapter owns process startup, timeout, exit-code classification and termination.
 4. Scan results and progress are marshalled onto the controller's GUI-thread affinity and emitted as application signals. `MainWindow` forwards observations to `DeviceInventoryService`, which merges them into `DeviceRegistry` and emits an updated device; the UI updates from that signal.
 5. After a successful, non-cancelled ICMP pass, `ScanController` invokes the read-only platform neighbor-table adapter and includes those observations in the final report.
-6. `MainWindow` submits discovered IPv4 addresses to the application `DiscoveryService`. The service queues unique reverse-DNS requests, runs at most eight lookups concurrently with a 4096-entry pending-queue ceiling and emits successful hostnames; the UI merges those observations into the existing device registry.
+6. `MainWindow` submits discovered IPv4 addresses to the application `DiscoveryService`. The service queues unique reverse-DNS requests, runs at most eight lookups concurrently with a 4096-entry pending-queue ceiling and emits successful hostnames; `MainWindow` forwards those hostname observations to `DeviceInventoryService`.
 
 ## Data and correctness rules
 
@@ -46,7 +46,7 @@ The source tree is organized by responsibility:
 - The GUI thread owns all widgets and the visible table model.
 - Scan coordination and process probes run off the GUI thread.
 - `NetworkScanner` callbacks may originate on worker threads; `ScanController` marshals result and progress notifications to its GUI-thread affinity before emitting application signals.
-- `MainWindow` receives application signals on the GUI thread; widget and model mutations never run in discovery workers.
+- `MainWindow`, `DiscoveryService` and `DeviceInventoryService` are owned by the GUI thread. Inventory mutations and their signals update the visible model on that thread; discovery workers never mutate widgets or models.
 - Cancellation is propagated through the controller's atomic token to active probes. A cancelled scan skips the post-scan neighbor-table read.
 - `ScanController` cancels and waits for its worker during destruction, so closing the main window cannot leave a worker using a destroyed controller.
 
