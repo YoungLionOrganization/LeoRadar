@@ -4,8 +4,6 @@
 #include "device.h"
 
 #include <QMainWindow>
-#include <QFutureWatcher>
-#include <atomic>
 
 class QComboBox;
 class QLabel;
@@ -16,6 +14,7 @@ class NavigationRail;
 class OverviewPage;
 class ScannerPage;
 class DevicesPage;
+class ScanController;
 class QLineEdit;
 class QSpinBox;
 
@@ -31,7 +30,7 @@ private slots:
     void detectNetwork();
     void startScan();
     void stopScan();
-    void handleScanFinished();
+    void handleScanFinished(const ScanReport &report);
 
 private:
     void setScanning(bool scanning);
@@ -58,8 +57,6 @@ private:
     ScannerPage *m_scannerPage{};
     DevicesPage *m_devicesPage{};
     NavigationRail *m_navigation{};
-    QFutureWatcher<ScanReport> *m_watcher{};
+    ScanController *m_scanController{};
     DeviceRegistry m_deviceRegistry;
-    std::atomic_bool m_cancelRequested{false};
-    quint64 m_scanGeneration{0};
 };
