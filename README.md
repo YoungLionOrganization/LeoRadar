@@ -118,3 +118,5 @@ The approved visual direction, page specifications, interaction rules and implem
 ## License
 
 LeoRadar is licensed under the **GNU General Public License v3.0 only (GPL-3.0-only)**. See [LICENSE](LICENSE) for the complete license text.
+
+Linux release ZIPs are checked for the expected x86-64 or AArch64 ELF executable before the artifact is uploaded. The normal Qt and application tests run separately.
