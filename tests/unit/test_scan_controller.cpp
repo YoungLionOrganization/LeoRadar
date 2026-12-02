@@ -85,9 +85,9 @@ private slots:
 
         QString error;
         QVERIFY(controller.start(validRequest(), error));
-        QTRY_VERIFY_WITH_TIMEOUT(finished, 2000);
-        QTRY_COMPARE_WITH_TIMEOUT(resultCount, 1, 2000);
-        QTRY_COMPARE_WITH_TIMEOUT(progressCount, 1, 2000);
+        QTRY_VERIFY(finished);
+        QTRY_COMPARE(resultCount, 1);
+        QTRY_COMPARE(progressCount, 1);
         QVERIFY(!controller.isRunning());
     }
 
