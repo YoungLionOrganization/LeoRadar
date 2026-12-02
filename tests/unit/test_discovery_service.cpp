@@ -2,8 +2,9 @@
 
 #include <QtTest>
 
-#include <QHash>
 #include <QVector>
+
+#include <utility>
 
 class DiscoveryServiceTests final : public QObject
 {
@@ -38,9 +39,12 @@ private slots:
             service.requestReverseLookup(QStringLiteral("192.0.2.%1").arg(i), 1);
 
         QCOMPARE(pending.size(), DiscoveryService::MaxConcurrentReverseLookups);
-        pending.at(0).completion(QStringLiteral("host-1.example"), true);
-        QCOMPARE(pending.size(), DiscoveryService::MaxConcurrentReverseLookups + 1);
-        QCOMPARE(pending.last().ip, QStringLiteral("192.0.2.9"));
+        for (int i = 0; i < 12; ++i) {
+            const auto completion = pending.at(i).completion;
+            completion(QStringLiteral("host-%1.example").arg(i + 1), true);
+        }
+        QCOMPARE(pending.size(), 12);
+        QCOMPARE(pending.last().ip, QStringLiteral("192.0.2.12"));
     }
 
     void deduplicatesRequestsWithinGeneration()
