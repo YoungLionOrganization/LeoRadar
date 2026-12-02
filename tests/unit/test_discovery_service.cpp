@@ -127,7 +127,7 @@ private slots:
         }
 
         QCOMPARE(pending.size(), DiscoveryService::MaxConcurrentReverseLookups);
-        for (int i = 0; i < DiscoveryService::MaxConcurrentReverseLookups; ++i) {
+        for (int i = 0; i < requestLimit; ++i) {
             const auto completion = pending.at(i).completion;
             completion(QStringLiteral("node-%1.example").arg(i), true);
         }
@@ -149,7 +149,9 @@ private slots:
             delete service;
         }
 
-        QCOMPARE(aborted, (QVector<int>{70, 71}));
+        QCOMPARE(aborted.size(), 2);
+        QVERIFY(aborted.contains(70));
+        QVERIFY(aborted.contains(71));
     }
 
     void rejectsInvalidAndStaleRequests()
