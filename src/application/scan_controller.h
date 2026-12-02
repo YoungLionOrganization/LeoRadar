@@ -19,7 +19,11 @@ public:
         const NetworkScanner::ResultCallback &,
         const NetworkScanner::ProgressCallback &)>;
 
-    explicit ScanController(QObject *parent = nullptr, ScanFunction scanFunction = {});
+    using EnvironmentCheck = std::function<bool(QString &error)>;
+
+    explicit ScanController(QObject *parent = nullptr,
+                            ScanFunction scanFunction = {},
+                            EnvironmentCheck environmentCheck = {});
     ~ScanController() override;
 
     bool start(const ScanRequest &request, QString &error);
@@ -34,6 +38,7 @@ signals:
 private:
     QFutureWatcher<ScanReport> *m_watcher{};
     ScanFunction m_scanFunction;
+    EnvironmentCheck m_environmentCheck;
     std::atomic_bool m_cancelRequested{false};
     quint64 m_generation{0};
 };
