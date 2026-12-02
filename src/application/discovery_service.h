@@ -14,6 +14,7 @@ class DiscoveryService final : public QObject
 
 public:
     static constexpr int MaxConcurrentReverseLookups = 8;
+    static constexpr int MaxQueuedReverseLookups = 4096;
 
     using Completion = std::function<void(const QString &hostname, bool succeeded)>;
     using Resolver = std::function<int(const QString &ip, const QObject *context,
@@ -23,6 +24,7 @@ public:
     explicit DiscoveryService(QObject *parent = nullptr,
                               Resolver resolver = {},
                               Aborter aborter = {});
+    ~DiscoveryService() override;
 
     void beginGeneration(quint64 generation);
     void requestReverseLookup(const QString &ip, quint64 generation);
