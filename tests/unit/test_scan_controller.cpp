@@ -1,0 +1,123 @@
+#include "scan_controller.h"
+
+#include <QtTest>
+#include <QThread>
+
+class ScanControllerTests final : public QObject
+{
+    Q_OBJECT
+
+private:
+    static ScanRequest validRequest()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.0.2.0");
+        request.prefixLength = 24;
+        request.timeoutMs = NetworkScanner::MinimumTimeoutMs;
+        request.interfaceIndex = 0;
+        return request;
+    }
+
+private slots:
+    void rejectsInvalidRequestsBeforeStarting()
+    {
+        ScanController controller(nullptr, {}, [](QString &) { return true; });
+        ScanRequest request = validRequest();
+        request.prefixLength = 19;
+        QString error;
+
+        QVERIFY(!controller.start(request, error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(!controller.isRunning());
+    }
+
+    void reportsEnvironmentErrors()
+    {
+        ScanController controller(nullptr, {},
+            [](QString &error) {
+                error = QStringLiteral("test environment unavailable");
+                return false;
+            });
+        QString error;
+
+        QVERIFY(!controller.start(validRequest(), error));
+        QCOMPARE(error, QStringLiteral("test environment unavailable"));
+    }
+
+    void forwardsResultsProgressAndCompletion()
+    {
+        ScanController::ScanFunction fakeScan =
+            [](const ScanRequest &,
+               const NetworkScanner::CancelCheck &,
+               const NetworkScanner::ResultCallback &onResult,
+               const NetworkScanner::ProgressCallback &onProgress) {
+                onResult({"192.0.2.10", "test-host", "Çevrimiçi", 1.5});
+                onProgress(2, 4);
+                ScanReport report;
+                report.cancelled = true; // Avoid the real OS neighbor-cache lookup.
+                report.completedTargets = 2;
+                report.totalTargets = 4;
+                return report;
+            };
+        ScanController controller(nullptr, fakeScan, [](QString &) { return true; });
+
+        int resultCount = 0;
+        int progressCount = 0;
+        bool finished = false;
+        connect(&controller, &ScanController::resultAvailable, this,
+                [&resultCount](const ScanResult &result) {
+                    QCOMPARE(result.ip, QStringLiteral("192.0.2.10"));
+                    ++resultCount;
+                });
+        connect(&controller, &ScanController::progressChanged, this,
+                [&progressCount](quint32 completed, quint32 total) {
+                    QCOMPARE(completed, quint32(2));
+                    QCOMPARE(total, quint32(4));
+                    ++progressCount;
+                });
+        connect(&controller, &ScanController::scanFinished, this,
+                [&finished](const ScanReport &report) {
+                    QCOMPARE(report.completedTargets, quint32(2));
+                    QCOMPARE(report.totalTargets, quint32(4));
+                    QVERIFY(report.cancelled);
+                    finished = true;
+                });
+
+        QString error;
+        QVERIFY(controller.start(validRequest(), error));
+        QTRY_VERIFY_WITH_TIMEOUT(finished, 2000);
+        QTRY_COMPARE_WITH_TIMEOUT(resultCount, 1, 2000);
+        QTRY_COMPARE_WITH_TIMEOUT(progressCount, 1, 2000);
+        QVERIFY(!controller.isRunning());
+    }
+
+    void cancellationReachesRunningScan()
+    {
+        ScanController::ScanFunction fakeScan =
+            [](const ScanRequest &,
+               const NetworkScanner::CancelCheck &shouldCancel,
+               const NetworkScanner::ResultCallback &,
+               const NetworkScanner::ProgressCallback &) {
+                while (!shouldCancel())
+                    QThread::msleep(1);
+                ScanReport report;
+                report.cancelled = true;
+                return report;
+            };
+        ScanController controller(nullptr, fakeScan, [](QString &) { return true; });
+        bool finished = false;
+        connect(&controller, &ScanController::scanFinished, this,
+                [&finished](const ScanReport &report) {
+                    QVERIFY(report.cancelled);
+                    finished = true;
+                });
+
+        QString error;
+        QVERIFY(controller.start(validRequest(), error));
+        controller.cancel();
+        QTRY_VERIFY_WITH_TIMEOUT(finished, 2000);
+    }
+};
+
+QTEST_GUILESS_MAIN(ScanControllerTests)
+#include "test_scan_controller.moc"
