@@ -195,7 +195,6 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_scanController, &ScanController::resultAvailable, this,
             [this](const ScanResult &result) {
         addResult(result);
-        updateDeviceCount();
         m_discoveryService->requestReverseLookup(result.ip, m_scanGeneration);
     });
     connect(m_discoveryService, &DiscoveryService::hostnameResolved, this,
@@ -206,6 +205,8 @@ MainWindow::MainWindow(QWidget *parent)
             m_devicesPage, &DevicesPage::upsertDevice);
     connect(m_deviceInventory, &DeviceInventoryService::inventoryCleared,
             m_devicesPage, &DevicesPage::clearDevices);
+    connect(m_deviceInventory, &DeviceInventoryService::inventoryChanged, this,
+            [this](qsizetype) { updateDeviceCount(); });
     connect(m_scanController, &ScanController::progressChanged, this,
             [this](quint32 completed, quint32 total) {
         m_progress->setRange(0, static_cast<int>(total));
@@ -308,7 +309,6 @@ void MainWindow::startScan()
     ++m_scanGeneration;
     m_discoveryService->beginGeneration(m_scanGeneration);
     m_deviceInventory->clear();
-    updateDeviceCount();
     m_overviewPage->resetOpenPorts();
     m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Ağ taranıyor: ") + targetCidr);
     m_progress->setRange(0, 0);
@@ -337,7 +337,6 @@ void MainWindow::handleScanFinished(const ScanReport &report)
         addObservation(observation);
 
     const int count = static_cast<int>(m_deviceInventory->size());
-    updateDeviceCount();
     const QString progressSummary = QString(QCoreApplication::translate("LeoRadar", "%1/%2 hedef kontrol edildi"))
         .arg(report.completedTargets).arg(report.totalTargets);
 
