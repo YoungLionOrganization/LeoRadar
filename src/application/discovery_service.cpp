@@ -10,7 +10,7 @@
 DiscoveryService::DiscoveryService(QObject *parent, Resolver resolver, Aborter aborter)
     : QObject(parent),
       m_resolver(resolver ? std::move(resolver)
-                          : Resolver([](const QString &ip, const QObject *context,
+                          : Resolver([](const QString &ip, QObject *context,
                                         Completion completion) {
                                 return QHostInfo::lookupHost(
                                     ip, context,
