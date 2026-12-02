@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "application/scan_controller.h"
 #include "application/discovery_service.h"
+#include "application/device_inventory_service.h"
 #include "shell/navigation_rail.h"
 #include "widgets/placeholder_page.h"
 #include "shell/status_footer.h"
@@ -34,7 +35,8 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
       m_scanController(new ScanController(this)),
-      m_discoveryService(new DiscoveryService(this))
+      m_discoveryService(new DiscoveryService(this)),
+      m_deviceInventory(new DeviceInventoryService(this))
 {
     setWindowTitle("LeoRadar");
     resize(1280, 820);
@@ -77,8 +79,9 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_devicesPage, &DevicesPage::deviceSelectionChanged, this,
             [this](const QString &ip) {
         QHostAddress address;
-        m_devicesPage->setSelectedDevice(
-            address.setAddress(ip) ? m_deviceRegistry.find(address) : nullptr);
+        const auto device = address.setAddress(ip) ? m_deviceInventory->find(address)
+                                                    : std::optional<Device>{};
+        m_devicesPage->setSelectedDevice(device ? &*device : nullptr);
     });
 
     m_pages->addWidget(createPlaceholderPage(QCoreApplication::translate("LeoRadar", "Ağ Haritası"),
@@ -199,13 +202,17 @@ MainWindow::MainWindow(QWidget *parent)
             [this](const QString &ip, const QString &hostname) {
         addResult({ip, hostname, "Çevrimiçi"}, DiscoveryMethod::ReverseDns);
     });
+    connect(m_deviceInventory, &DeviceInventoryService::deviceUpdated,
+            m_devicesPage, &DevicesPage::upsertDevice);
+    connect(m_deviceInventory, &DeviceInventoryService::inventoryCleared,
+            m_devicesPage, &DevicesPage::clearDevices);
     connect(m_scanController, &ScanController::progressChanged, this,
             [this](quint32 completed, quint32 total) {
         m_progress->setRange(0, static_cast<int>(total));
         m_progress->setValue(static_cast<int>(completed));
         m_statusLabel->setText(
             QString(QCoreApplication::translate("LeoRadar", "Tarama sürüyor · %1/%2 hedef kontrol edildi · %3 cihaz bulundu"))
-                .arg(completed).arg(total).arg(m_deviceRegistry.size()));
+                .arg(completed).arg(total).arg(m_deviceInventory->size()));
     });
     connect(m_scanController, &ScanController::scanFinished,
             this, &MainWindow::handleScanFinished);
@@ -300,8 +307,7 @@ void MainWindow::startScan()
 
     ++m_scanGeneration;
     m_discoveryService->beginGeneration(m_scanGeneration);
-    m_deviceRegistry.clear();
-    m_devicesPage->clearDevices();
+    m_deviceInventory->clear();
     updateDeviceCount();
     m_overviewPage->resetOpenPorts();
     m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Ağ taranıyor: ") + targetCidr);
@@ -323,14 +329,14 @@ void MainWindow::handleScanFinished(const ScanReport &report)
 {
     for (const ScanResult &result : report.results) {
         QHostAddress address;
-        if (address.setAddress(result.ip) && !m_deviceRegistry.find(address))
+        if (address.setAddress(result.ip) && !m_deviceInventory->find(address).has_value())
             addResult(result);
     }
 
     for (const DeviceObservation &observation : report.neighborObservations)
         addObservation(observation);
 
-    const int count = static_cast<int>(m_deviceRegistry.size());
+    const int count = static_cast<int>(m_deviceInventory->size());
     updateDeviceCount();
     const QString progressSummary = QString(QCoreApplication::translate("LeoRadar", "%1/%2 hedef kontrol edildi"))
         .arg(report.completedTargets).arg(report.totalTargets);
@@ -378,14 +384,7 @@ void MainWindow::addObservation(const DeviceObservation &observation)
         return;
 
     QString error;
-    if (!m_deviceRegistry.merge(observation, error))
-        return;
-
-    const Device *device = m_deviceRegistry.find(address);
-    if (!device)
-        return;
-
-    m_devicesPage->upsertDevice(*device);
+    m_deviceInventory->mergeObservation(observation, error);
 }
 
 void MainWindow::updateDeviceCount()
@@ -396,7 +395,7 @@ void MainWindow::updateDeviceCount()
 
 void MainWindow::updateDeviceMetrics()
 {
-    const QVector<Device> devices = m_deviceRegistry.snapshot();
+    const QVector<Device> devices = m_deviceInventory->snapshot();
     int online = 0;
     int unknown = 0;
     for (const Device &device : devices) {
