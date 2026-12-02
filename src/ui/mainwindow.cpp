@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "application/scan_controller.h"
+#include "application/discovery_service.h"
 #include "shell/navigation_rail.h"
 #include "widgets/placeholder_page.h"
 #include "shell/status_footer.h"
@@ -17,7 +18,6 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QSpinBox>
-#include <QHostInfo>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -31,7 +31,9 @@
 #include <QWidget>
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent), m_scanController(new ScanController(this))
+    : QMainWindow(parent),
+      m_scanController(new ScanController(this)),
+      m_discoveryService(new DiscoveryService(this))
 {
     setWindowTitle("LeoRadar");
     resize(1280, 820);
@@ -190,14 +192,11 @@ MainWindow::MainWindow(QWidget *parent)
             [this](const ScanResult &result) {
         addResult(result);
         updateDeviceCount();
-        const QString ip = result.ip;
-        const quint64 scanGeneration = m_scanGeneration;
-        QHostInfo::lookupHost(ip, this, [this, ip, scanGeneration](const QHostInfo &info) {
-            if (scanGeneration != m_scanGeneration
-                || info.error() != QHostInfo::NoError || info.hostName() == ip)
-                return;
-            addResult({ip, info.hostName(), "Çevrimiçi"}, DiscoveryMethod::ReverseDns);
-        });
+        m_discoveryService->requestReverseLookup(result.ip, m_scanGeneration);
+    });
+    connect(m_discoveryService, &DiscoveryService::hostnameResolved, this,
+            [this](const QString &ip, const QString &hostname) {
+        addResult({ip, hostname, "Çevrimiçi"}, DiscoveryMethod::ReverseDns);
     });
     connect(m_scanController, &ScanController::progressChanged, this,
             [this](quint32 completed, quint32 total) {
@@ -299,6 +298,7 @@ void MainWindow::startScan()
     }
 
     ++m_scanGeneration;
+    m_discoveryService->beginGeneration(m_scanGeneration);
     m_deviceRegistry.clear();
     m_devicesPage->clearDevices();
     updateDeviceCount();
