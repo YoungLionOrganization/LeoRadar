@@ -1,0 +1,22 @@
+#pragma once
+#include "physical_map.h"
+#include <QByteArray>
+#include <QDateTime>
+
+struct PhysicalEstimate {
+    QString floorId;
+    QPointF position;
+    double residualMeters{};
+    int anchors{};
+};
+
+class PhysicalLocation final
+{
+public:
+    // Input is calibrated ranges from external ranging hardware, never ping RTT.
+    // An estimate is accepted only from fresh, distinct, non-collinear anchors.
+    static QMap<QString, PhysicalEstimate> estimates(const QJsonObject &feed,
+        const PhysicalMap &layout, const QDateTime &now);
+    // Linux iw station dump: only real driver-reported peer RSSI.
+    static QMap<QString, int> stationSignals(const QByteArray &output);
+};

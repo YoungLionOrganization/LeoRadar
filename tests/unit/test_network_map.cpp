@@ -1,12 +1,41 @@
 #include "network_map.h"
 #include "physical_map.h"
+#include "physical_location.h"
+#include <QJsonArray>
 #include <QtTest>
+#include <cmath>
 #include <QTimeZone>
 
 class NetworkMapTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void automaticLocationRequiresFreshNonCollinearRanges()
+    {
+        PhysicalMap layout;
+        const auto floor=layout.addFloor("Office");
+        const auto now=QDateTime::currentDateTimeUtc();
+        const QString mac="aa:bb:cc:11:22:33";
+        QJsonObject feed{{"schema",1},{"floor",floor},{"measuredUtc",now.toString(Qt::ISODateWithMs)},
+            {"widthMeters",10},{"heightMeters",10},
+            {"anchors",QJsonArray{QJsonObject{{"id","a"},{"xMeters",0},{"yMeters",0}},
+                QJsonObject{{"id","b"},{"xMeters",10},{"yMeters",0}},
+                QJsonObject{{"id","c"},{"xMeters",0},{"yMeters",10}}}},
+            {"observations",QJsonArray{QJsonObject{{"mac",mac},{"anchor","a"},{"distanceMeters",5.0}},
+                QJsonObject{{"mac",mac},{"anchor","b"},{"distanceMeters",std::sqrt(65.0)}},
+                QJsonObject{{"mac",mac},{"anchor","c"},{"distanceMeters",std::sqrt(45.0)}}}}};
+        const auto estimates=PhysicalLocation::estimates(feed,layout,now);
+        QVERIFY(estimates.contains(mac));
+        QVERIFY(qAbs(estimates.value(mac).position.x()-0.3)<0.001);
+        QVERIFY(qAbs(estimates.value(mac).position.y()-0.4)<0.001);
+        QVERIFY(PhysicalLocation::estimates(feed,layout,now.addSecs(60)).isEmpty());
+        auto anchors=feed.value("anchors").toArray(); anchors[2]=QJsonObject{{"id","c"},{"xMeters",5},{"yMeters",0}};
+        feed["anchors"]=anchors;
+        QVERIFY(PhysicalLocation::estimates(feed,layout,now).isEmpty());
+        const auto signals=PhysicalLocation::stationSignals("Station aa:bb:cc:11:22:33 (on wlan0)\n\tsignal: -54 [-54] dBm\n\tsignal avg: -60 dBm\n");
+        QCOMPARE(signals.value(mac),-54);
+    }
+
     void physicalMapPersistsOnlyExplicitMacPlacement()
     {
         PhysicalMap map;

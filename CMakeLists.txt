@@ -32,6 +32,8 @@ add_library(leoradar_core STATIC
     src/core/network_map.h
     src/core/physical_map.cpp
     src/core/physical_map.h
+    src/core/physical_location.cpp
+    src/core/physical_location.h
     src/core/scan_history.cpp
     src/core/scan_history.h
     src/platform/neighbor_table.cpp
