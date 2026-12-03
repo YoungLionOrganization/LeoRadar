@@ -14,7 +14,6 @@
 #include <utility>
 
 namespace {
-constexpr int kMaximumConcurrentPings = 32;
 
 using ProbeOutcome = NetworkScanner::ProbeOutcome;
 using ProbeResult = NetworkScanner::ProbeResult;
@@ -47,6 +46,11 @@ bool NetworkScanner::validateRequest(const ScanRequest &request, QString &error)
 
     if (request.interfaceIndex < 0) {
         error = QCoreApplication::translate("LeoRadar", "Ağ arayüzü indeksi negatif olamaz.");
+        return false;
+    }
+
+    if (request.concurrency < MinimumConcurrency || request.concurrency > MaximumConcurrency) {
+        error = QCoreApplication::translate("LeoRadar", "Eşzamanlı işçi sayısı 1–32 arasında olmalıdır.");
         return false;
     }
 
@@ -161,7 +165,7 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
     std::atomic<quint32> nextAddress{first};
     std::atomic<quint32> completedTargets{0};
     QThreadPool pool;
-    pool.setMaxThreadCount(kMaximumConcurrentPings);
+    pool.setMaxThreadCount(request.concurrency);
 
     const quint32 progressInterval = qMax<quint32>(1u, totalTargets / 100u);
     const auto shouldStop = [&] {
@@ -185,7 +189,7 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
     };
 
     // Keep only a fixed number of workers alive; do not enqueue thousands of per-host tasks.
-    const int workerCount = qMin(kMaximumConcurrentPings, static_cast<int>(totalTargets));
+    const int workerCount = qMin(request.concurrency, static_cast<int>(totalTargets));
     for (int worker = 0; worker < workerCount; ++worker) {
         pool.start(QRunnable::create([&] {
             while (!shouldStop()) {

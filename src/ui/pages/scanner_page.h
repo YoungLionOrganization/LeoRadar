@@ -5,6 +5,8 @@
 class QPushButton;
 class QLineEdit;
 class QSpinBox;
+class QComboBox;
+class QCheckBox;
 
 class ScannerPage final : public QWidget
 {
@@ -16,6 +18,10 @@ public:
     QLineEdit *targetEdit() noexcept;
     QSpinBox *timeoutSpinBox() noexcept;
 
+    int concurrency() const;
+    bool resolveHostnames() const;
+    bool readNeighborTable() const;
+    void setConfigurationEnabled(bool enabled);
     void setScanEnabled(bool enabled);
 
 signals:
@@ -26,4 +32,9 @@ private:
     QPushButton *m_scanButton{};
     QLineEdit *m_targetEdit{};
     QSpinBox *m_timeoutSpinBox{};
+    QSpinBox *m_concurrency{};
+    QComboBox *m_profile{};
+    QCheckBox *m_dns{};
+    QCheckBox *m_neighbors{};
+    QPushButton *m_useAdapter{};
 };

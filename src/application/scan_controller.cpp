@@ -95,7 +95,7 @@ bool ScanController::start(const ScanRequest &request, QString &error)
 
         try {
             report = m_scanFunction(request, shouldCancel, onResult, onProgress);
-            if (!report.cancelled && report.error.isEmpty()) {
+            if (request.readNeighborTable && !report.cancelled && report.error.isEmpty()) {
                 const NeighborTableReport neighbors = NeighborTableReader::read(request);
                 report.neighborObservations = neighbors.observations;
                 report.neighborError = neighbors.error;

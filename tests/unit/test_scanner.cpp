@@ -148,6 +148,19 @@ private slots:
             QHostAddress("224.0.0.1")).has_value());
     }
 
+    void validatesWorkerLimit()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.168.1.0");
+        QString error;
+        request.concurrency = 0;
+        QVERIFY(!NetworkScanner::validateRequest(request, error));
+        request.concurrency = NetworkScanner::MaximumConcurrency + 1;
+        QVERIFY(!NetworkScanner::validateRequest(request, error));
+        request.concurrency = 1;
+        QVERIFY(NetworkScanner::validateRequest(request, error));
+    }
+
     void parsesAndNormalizesIpv4Cidr()
     {
         ScanRequest request;

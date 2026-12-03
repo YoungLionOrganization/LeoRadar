@@ -187,5 +187,14 @@
   "ARP isteği gönderilemedi: %1": "ARP sorğusu göndərilmədi: %1",
   "ARP yanıtı beklenirken soket hatası oluştu: %1": "ARP cavabı gözlənilərkən soket xətası baş verdi: %1",
   "ARP soketi beklenmedik biçimde kapandı.": "ARP soketi gözlənilmədən bağlandı.",
-  "ARP yanıtı okunamadı: %1": "ARP cavabı oxunmadı: %1"
+  "ARP yanıtı okunamadı: %1": "ARP cavabı oxunmadı: %1",
+  "Tarama profili": "Skan profili",
+  "Dengeli": "Balanslı",
+  "Hızlı": "Sürətli",
+  "Düşük yük": "Aşağı yük",
+  "Özel": "Fərdi",
+  "Eşzamanlı işçiler": "Paralel işçilər",
+  "Ana makine adlarını çöz (DNS)": "Host adlarını müəyyən et (DNS)",
+  "Komşu tablosundan MAC bilgisi al": "Qonşu cədvəlindən MAC ünvanlarını oxu",
+  "Eşzamanlı işçi sayısı 1–32 arasında olmalıdır.": "Paralel işçilərin sayı 1–32 arasında olmalıdır."
 }

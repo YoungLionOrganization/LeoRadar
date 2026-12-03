@@ -195,7 +195,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_scanController, &ScanController::resultAvailable, this,
             [this](const ScanResult &result) {
         addResult(result);
-        m_discoveryService->requestReverseLookup(result.ip, m_scanGeneration);
+        if (m_scannerPage->resolveHostnames())
+            m_discoveryService->requestReverseLookup(result.ip, m_scanGeneration);
     });
     connect(m_discoveryService, &DiscoveryService::hostnameResolved, this,
             [this](const QString &ip, const QString &hostname) {
@@ -299,6 +300,9 @@ void MainWindow::startScan()
     }
     if (m_timeoutSpinBox)
         request.timeoutMs = m_timeoutSpinBox->value();
+    request.concurrency = m_scannerPage->concurrency();
+    request.readNeighborTable = m_scannerPage->readNeighborTable();
+    request.resolveHostnames = m_scannerPage->resolveHostnames();
     const bool customTarget = m_targetEdit
         && m_targetEdit->property("customTarget").toBool();
     // For manual CIDRs, let the neighbor-table reader resolve the actual
@@ -427,6 +431,7 @@ void MainWindow::setScanning(bool scanning)
         m_targetEdit->setEnabled(!scanning);
     if (m_timeoutSpinBox)
         m_timeoutSpinBox->setEnabled(!scanning);
+    m_scannerPage->setConfigurationEnabled(!scanning);
 }
 
 void MainWindow::setScanActionsEnabled(bool enabled)

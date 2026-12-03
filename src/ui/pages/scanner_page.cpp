@@ -4,6 +4,8 @@
 #include "scanner.h"
 
 #include <QFrame>
+#include <QComboBox>
+#include <QCheckBox>
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -80,12 +82,51 @@ ScannerPage::ScannerPage(QWidget *parent)
     form->addWidget(timeoutLabel, 2, 0);
     form->addWidget(m_timeoutSpinBox, 2, 1);
     form->addWidget(timeoutHint, 3, 1);
+    auto *profileLabel = new QLabel(QCoreApplication::translate("LeoRadar", "Tarama profili"), card);
+    m_profile = new QComboBox(card);
+    m_profile->addItem(QCoreApplication::translate("LeoRadar", "Dengeli"));
+    m_profile->addItem(QCoreApplication::translate("LeoRadar", "Hızlı"));
+    m_profile->addItem(QCoreApplication::translate("LeoRadar", "Düşük yük"));
+    m_profile->addItem(QCoreApplication::translate("LeoRadar", "Özel"));
+    profileLabel->setBuddy(m_profile);
+    form->addWidget(profileLabel, 4, 0);
+    form->addWidget(m_profile, 4, 1);
+
+    auto *workersLabel = new QLabel(QCoreApplication::translate("LeoRadar", "Eşzamanlı işçiler"), card);
+    m_concurrency = new QSpinBox(card);
+    m_concurrency->setRange(NetworkScanner::MinimumConcurrency, NetworkScanner::MaximumConcurrency);
+    m_concurrency->setValue(32);
+    workersLabel->setBuddy(m_concurrency);
+    form->addWidget(workersLabel, 5, 0);
+    form->addWidget(m_concurrency, 5, 1);
+
+    m_dns = new QCheckBox(QCoreApplication::translate("LeoRadar", "Ana makine adlarını çöz (DNS)"), card);
+    m_neighbors = new QCheckBox(QCoreApplication::translate("LeoRadar", "Komşu tablosundan MAC bilgisi al"), card);
+    m_dns->setChecked(true);
+    m_neighbors->setChecked(true);
+    form->addWidget(m_dns, 6, 1);
+    form->addWidget(m_neighbors, 7, 1);
+    connect(m_profile, &QComboBox::activated, this, [this](int index) {
+        if (index == 3)
+            return;
+        m_timeoutSpinBox->setValue(index == 1 ? 400 : index == 2 ? 1500 : 1000);
+        m_concurrency->setValue(index == 2 ? 8 : 32);
+        m_dns->setChecked(index != 1);
+        m_neighbors->setChecked(true);
+        m_profile->setCurrentIndex(index);
+    });
+    const auto custom = [this] { m_profile->setCurrentIndex(3); };
+    connect(m_timeoutSpinBox, &QSpinBox::valueChanged, this, custom);
+    connect(m_concurrency, &QSpinBox::valueChanged, this, custom);
+    connect(m_dns, &QCheckBox::toggled, this, custom);
+    connect(m_neighbors, &QCheckBox::toggled, this, custom);
     form->setColumnStretch(1, 1);
     cardLayout->addLayout(form);
 
     auto *actions = new QHBoxLayout;
     auto *useAdapterButton = new QPushButton(
         QCoreApplication::translate("LeoRadar", "Etkin adaptörün ağını kullan"), card);
+    m_useAdapter = useAdapterButton;
     useAdapterButton->setObjectName("UseAdapterButton");
     useAdapterButton->setToolTip(
         QCoreApplication::translate("LeoRadar", "Hedef alanını seçili ağ adaptörünün IPv4 ağına geri döndür"));
@@ -120,4 +161,17 @@ QSpinBox *ScannerPage::timeoutSpinBox() noexcept
 void ScannerPage::setScanEnabled(bool enabled)
 {
     m_scanButton->setEnabled(enabled);
+}
+
+int ScannerPage::concurrency() const { return m_concurrency->value(); }
+bool ScannerPage::resolveHostnames() const { return m_dns->isChecked(); }
+bool ScannerPage::readNeighborTable() const { return m_neighbors->isChecked(); }
+
+void ScannerPage::setConfigurationEnabled(bool enabled)
+{
+    m_profile->setEnabled(enabled);
+    m_concurrency->setEnabled(enabled);
+    m_dns->setEnabled(enabled);
+    m_neighbors->setEnabled(enabled);
+    m_useAdapter->setEnabled(enabled);
 }

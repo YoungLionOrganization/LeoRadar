@@ -24,6 +24,9 @@ struct ScanRequest
     int prefixLength{24};
     int timeoutMs{1000};
     int interfaceIndex{0};
+    int concurrency{32};
+    bool readNeighborTable{true};
+    bool resolveHostnames{true};
 };
 
 struct ScanReport
@@ -40,6 +43,8 @@ struct ScanReport
 class NetworkScanner
 {
 public:
+    static constexpr int MinimumConcurrency = 1;
+    static constexpr int MaximumConcurrency = 32;
     static constexpr int MinimumTimeoutMs = 100;
     static constexpr int MaximumTimeoutMs = 10000;
 

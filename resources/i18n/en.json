@@ -187,5 +187,14 @@
   "ARP isteği gönderilemedi: %1": "Could not send ARP request: %1",
   "ARP yanıtı beklenirken soket hatası oluştu: %1": "Socket error while waiting for ARP reply: %1",
   "ARP soketi beklenmedik biçimde kapandı.": "ARP socket closed unexpectedly.",
-  "ARP yanıtı okunamadı: %1": "Could not read ARP reply: %1"
+  "ARP yanıtı okunamadı: %1": "Could not read ARP reply: %1",
+  "Tarama profili": "Scan profile",
+  "Dengeli": "Balanced",
+  "Hızlı": "Fast",
+  "Düşük yük": "Low load",
+  "Özel": "Custom",
+  "Eşzamanlı işçiler": "Concurrent workers",
+  "Ana makine adlarını çöz (DNS)": "Resolve hostnames (DNS)",
+  "Komşu tablosundan MAC bilgisi al": "Read MAC addresses from neighbor table",
+  "Eşzamanlı işçi sayısı 1–32 arasında olmalıdır.": "Concurrent worker count must be between 1 and 32."
 }

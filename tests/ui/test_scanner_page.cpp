@@ -26,6 +26,9 @@ private slots:
         QCOMPARE(page.timeoutSpinBox()->maximum(), NetworkScanner::MaximumTimeoutMs);
         QCOMPARE(page.timeoutSpinBox()->value(), 1000);
         QCOMPARE(page.timeoutSpinBox()->suffix(), QStringLiteral(" ms"));
+        QCOMPARE(page.concurrency(), 32);
+        QVERIFY(page.resolveHostnames());
+        QVERIFY(page.readNeighborTable());
     }
 
     void emitsExplicitUserActions()
