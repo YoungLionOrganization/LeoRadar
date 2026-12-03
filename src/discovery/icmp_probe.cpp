@@ -29,9 +29,11 @@
 #endif
 
 namespace {
+#if !defined(Q_OS_WIN)
 constexpr int kProcessStartupTimeoutMs = 1000;
 constexpr int kProcessShutdownGraceMs = 1500;
 constexpr int kCancellationPollIntervalMs = 50;
+#endif
 
 bool cancellationRequested(const NetworkScanner::CancelCheck &shouldStop)
 {
@@ -59,9 +61,7 @@ bool isValidTarget(const QString &ip)
 #if !defined(Q_OS_WIN)
 QStringList pingArguments(const QString &ip, int timeoutMs)
 {
-#ifdef Q_OS_WIN
-    return {"-n", "1", "-w", QString::number(timeoutMs), ip};
-#elif defined(Q_OS_MACOS)
+#if defined(Q_OS_MACOS)
     return {"-n", "-c", "1", "-W", QString::number(timeoutMs), ip};
 #else
     // iputils accepts fractional seconds; preserve the UI's millisecond timeout.
@@ -95,13 +95,6 @@ NetworkScanner::ProbeResult classifyExitCode(int exitCode, const QByteArray &out
     if (exitCode == 0)
         return {Outcome::Reachable, {}, parseLatency(output)};
 
-#if defined(Q_OS_WIN)
-    Q_UNUSED(exitCode);
-    // Windows ping.exe does not document a stable exit-code contract.
-    // Preserve its established non-zero-as-no-reply behavior until the
-    // native ICMP API replaces this process backend.
-    return {Outcome::NoResponse, {}};
-#else
 #if defined(Q_OS_LINUX)
     if (exitCode == 1)
         return {Outcome::NoResponse, {}};
@@ -111,7 +104,6 @@ NetworkScanner::ProbeResult classifyExitCode(int exitCode, const QByteArray &out
 #endif
     return {Outcome::Failed,
             QString(QCoreApplication::translate("LeoRadar", "ping işlemi beklenmeyen çıkış koduyla sonlandı: %1")).arg(exitCode)};
-#endif
 }
 }
 #endif
