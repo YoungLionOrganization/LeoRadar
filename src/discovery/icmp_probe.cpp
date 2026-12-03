@@ -1,4 +1,4 @@
-#if defined(Q_OS_WIN)
+#if defined(_WIN32)
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
 #  endif
@@ -154,7 +154,7 @@ NetworkScanner::ProbeResult runWindowsIcmp(
 #endif
     const DWORD replyBufferSize = static_cast<DWORD>(
         sizeof(IcmpReply) + payload.size() + 8);
-    QByteArray replyBuffer(static_cast<qsizetype>(replyBufferSize), '\\0');
+    QByteArray replyBuffer(static_cast<qsizetype>(replyBufferSize), '\0');
 
     // IcmpSendEcho is synchronous, but the timeout is strictly bounded by
     // NetworkScanner::MaximumTimeoutMs. Cancellation is checked immediately
