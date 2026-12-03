@@ -67,3 +67,7 @@ The source tree is organized by responsibility:
 - `NetworkMapPage` receives device upserts and resets from the same inventory service as DevicesPage. MainWindow freezes the successfully submitted CIDR and locally assigned addresses for that scan. Changing the target controls does not relabel previous results.
 - The Qt Graphics View canvas uses native lightweight graphics items, theme tokens, and a coalescing timer. Hidden pages defer rendering; updates preserve zoom and viewport center unless a new scope/filter or explicit selection requires repositioning. Address groups are visual partitions, not physical topology.
 - The map links to the actual device row by IP; explicit navigation reveals the row if a table filter would hide it. Table selection is forwarded to the map. PNG export captures the visible viewport only, bounding memory use by viewport dimensions.
+
+## Scan history
+
+`core/ScanHistory` owns schema-versioned local JSON persistence, validation, a 50-entry retention limit and IP-keyed comparison. It atomically writes through QSaveFile and retains the previous file on failed writes. MainWindow captures scan parameters after successful submission and snapshots the inventory in the scan-finished handler. This deliberately excludes later asynchronous DNS callbacks. HistoryPage renders independent snapshots; it does not replace or modify live inventory or map state. No cloud transfer occurs.

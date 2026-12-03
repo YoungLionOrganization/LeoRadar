@@ -19,8 +19,16 @@
 - Return structured scan reports that distinguish cancellation and execution errors from hosts that simply do not respond.
 - Cancel an active scan.
 - Modern dark Qt Widgets dashboard with a persistent sidebar, adapter selector, overview metrics, searchable device table and contextual device details.
-- Overview, Devices, Network Map, Scanner and Settings navigation; History remains an explicit placeholder.
+- Overview, Devices, Network Map, Scanner, History and Settings navigation.
 - Interactive logical network map with live device observations, address-group and status filters, search, zoom/pan, selection, device navigation, and viewport PNG export.
+
+## Scan History
+
+The History page stores the latest 50 completed, cancelled or failed scan attempts on the local device, under Qt's application-local data directory in `scan-history.json`. Records include the canonical CIDR, selected adapter (when applicable), scan parameters, UTC start time, duration, progress, errors and device observations at scan completion. Reverse-DNS callbacks received later may enrich the live inventory but do not change the saved snapshot.
+
+Search by target, adapter or device identity; filter by completion state; inspect the selected snapshot; compare with the previous scan of the same target and adapter; export JSON or delete records with confirmation. Comparison uses IP addresses, not permanent device identity; a missing observation does not establish that a device disconnected. Timing differences can count as changes.
+
+The file uses a versioned JSON schema and atomic replacement, with a 64 MiB size ceiling. An unreadable or unsupported file is not silently overwritten. History is local and not encrypted; device identifiers may be sensitive. The current version is intended for one running instance per user; concurrent writers are not coordinated.
 
 ## Network Map
 
