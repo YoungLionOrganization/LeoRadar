@@ -267,6 +267,27 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     project->setOpenExternalLinks(true);
     aboutLayout->addWidget(project);
     settingsLayout->addWidget(about);
+#ifdef Q_OS_LINUX
+    auto *desktopPanel=new QFrame(settings);
+    desktopPanel->setObjectName("Panel");
+    auto *desktopLayout=new QVBoxLayout(desktopPanel);
+    m_desktopSharing=new QCheckBox(QCoreApplication::translate("LeoRadar","Masaüstü widget'larıyla özet paylaş"),desktopPanel);
+    m_desktopSharing->setChecked(QSettings().value("widgets/shareSummary",false).toBool());
+    desktopLayout->addWidget(m_desktopSharing);
+    auto *desktopHint=new QLabel(QCoreApplication::translate("LeoRadar","Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz."),desktopPanel);
+    desktopHint->setWordWrap(true);
+    desktopLayout->addWidget(desktopHint);
+    settingsLayout->addWidget(desktopPanel);
+    m_desktopStatus=std::make_unique<DesktopStatus>(DesktopStatus::runtimeDirectory());
+    m_desktopTimer=new QTimer(this);
+    m_desktopTimer->setInterval(2000);
+    connect(m_desktopTimer,&QTimer::timeout,this,&MainWindow::publishDesktopStatus);
+    connect(m_desktopSharing,&QCheckBox::toggled,this,[this](bool enabled) {
+        QSettings().setValue("widgets/shareSummary",enabled);
+        if (enabled) { publishDesktopStatus();m_desktopTimer->start(); }
+        else {m_desktopTimer->stop();m_desktopStatus->clear();}
+    });
+#endif
     settingsLayout->addStretch();
     m_pages->addWidget(settings);
 
@@ -345,10 +366,13 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
 
     detectNetwork();
     updateLiveControls();
+    if (m_desktopSharing && m_desktopSharing->isChecked()) {publishDesktopStatus();m_desktopTimer->start();}
 }
 
 MainWindow::~MainWindow()
 {
+    if (m_desktopTimer) m_desktopTimer->stop();
+    if (m_desktopStatus) m_desktopStatus->clear();
     m_liveMonitoring=false;
     m_liveTimer->stop();
     m_liveClock->stop();
@@ -739,4 +763,14 @@ void MainWindow::updateLiveControls()
     if (m_liveCompleted>0) status+=QStringLiteral(" · ")+tr("%1 tamamlanan tur").arg(m_liveCompleted);
     if (m_liveLastComplete.isValid()) status+=QStringLiteral(" · ")+tr("Son: %1").arg(QLocale().toString(m_liveLastComplete.toLocalTime().time(),QLocale::ShortFormat));
     m_liveStatus->setText(status);
+}
+
+void MainWindow::publishDesktopStatus()
+{
+    if (!m_desktopStatus || !m_desktopSharing || !m_desktopSharing->isChecked()) return;
+    const bool scanning=m_pendingHistory.has_value();
+    const int next=m_liveMonitoring && !scanning && m_liveTimer->isActive()
+        ? qMax(0,(m_liveTimer->remainingTime()+999)/1000) : -1;
+    m_desktopStatus->publish(m_deviceInventory->snapshot(),m_liveMonitoring,scanning,
+        m_liveCompleted,m_liveLastComplete,next);
 }

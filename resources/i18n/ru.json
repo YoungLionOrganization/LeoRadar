@@ -413,5 +413,7 @@
   "%1 tamamlanan tur": "Циклов завершено: %1",
   "Son: %1": "Последний: %1",
   "Son turda görülmedi": "Не обнаружено в последнем цикле",
-  "Son gözlem: %1": "Последнее наблюдение: %1"
+  "Son gözlem: %1": "Последнее наблюдение: %1",
+  "Masaüstü widget'larıyla özet paylaş": "Делиться сводкой с виджетами рабочего стола",
+  "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Передаются только количество устройств и статус мониторинга. IP, MAC и имена устройств не передаются."
 }

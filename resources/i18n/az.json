@@ -413,5 +413,7 @@
   "%1 tamamlanan tur": "%1 tamamlanmış tur",
   "Son: %1": "Son: %1",
   "Son turda görülmedi": "Son turda görünmədi",
-  "Son gözlem: %1": "Son müşahidə: %1"
+  "Son gözlem: %1": "Son müşahidə: %1",
+  "Masaüstü widget'larıyla özet paylaş": "Masaüstü vidcetləri ilə xülasəni paylaş",
+  "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Yalnız yerli cihaz sayı və izləmə vəziyyəti paylaşılır. IP, MAC və cihaz adları paylaşılmır."
 }

@@ -413,5 +413,7 @@
   "%1 tamamlanan tur": "%1 abgeschlossene Runden",
   "Son: %1": "Zuletzt: %1",
   "Son turda görülmedi": "In letzter Runde nicht gesehen",
-  "Son gözlem: %1": "Letzte Beobachtung: %1"
+  "Son gözlem: %1": "Letzte Beobachtung: %1",
+  "Masaüstü widget'larıyla özet paylaş": "Zusammenfassung mit Desktop-Widgets teilen",
+  "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Nur lokale Geräteanzahl und Überwachungsstatus werden geteilt. IPs, MACs und Gerätenamen bleiben privat."
 }

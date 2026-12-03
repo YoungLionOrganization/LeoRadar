@@ -5,6 +5,7 @@
 #include "scan_history.h"
 #include "oui_database.h"
 #include "live_scan_cycle.h"
+#include "desktop_status.h"
 #include <QElapsedTimer>
 #include <memory>
 
@@ -61,6 +62,10 @@ private:
     void updateDeviceMetrics();
     QString selectedInterfaceCidr() const;
 
+    void publishDesktopStatus();
+    std::unique_ptr<DesktopStatus> m_desktopStatus;
+    QTimer *m_desktopTimer{};
+    QCheckBox *m_desktopSharing{};
     QTimer *m_liveTimer{};
     QTimer *m_liveClock{};
     QPushButton *m_liveButton{};

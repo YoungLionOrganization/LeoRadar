@@ -413,5 +413,7 @@
   "%1 tamamlanan tur": "%1 completed rounds",
   "Son: %1": "Last: %1",
   "Son turda görülmedi": "Not seen in last round",
-  "Son gözlem: %1": "Last observation: %1"
+  "Son gözlem: %1": "Last observation: %1",
+  "Masaüstü widget'larıyla özet paylaş": "Share summary with desktop widgets",
+  "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Only local device counts and monitoring status are shared. IPs, MACs and device names are not shared."
 }
