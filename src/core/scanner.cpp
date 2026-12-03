@@ -157,6 +157,7 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
     QString firstError;
     quint32 lastReportedProgress = 0;
     std::atomic_bool abortForError{false};
+    std::atomic_bool probeCancelled{false};
     std::atomic<quint32> nextAddress{first};
     std::atomic<quint32> completedTargets{0};
     QThreadPool pool;
@@ -164,7 +165,8 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
 
     const quint32 progressInterval = qMax<quint32>(1u, totalTargets / 100u);
     const auto shouldStop = [&] {
-        return cancelled() || abortForError.load(std::memory_order_relaxed);
+        return cancelled() || abortForError.load(std::memory_order_relaxed)
+            || probeCancelled.load(std::memory_order_relaxed);
     };
     const auto reportProgress = [&](quint32 completed) {
         if (!onProgress
@@ -206,8 +208,10 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
                                    QCoreApplication::translate("LeoRadar", "Keşif sağlayıcısı bilinmeyen bir hata verdi.")};
                 }
 
-                if (probeResult.outcome == ProbeOutcome::Cancelled)
+                if (probeResult.outcome == ProbeOutcome::Cancelled) {
+                    probeCancelled.store(true, std::memory_order_relaxed);
                     return;
+                }
 
                 const quint32 completed =
                     completedTargets.fetch_add(1, std::memory_order_relaxed) + 1;
@@ -254,6 +258,7 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
     });
     report.results = std::move(found);
     report.error = std::move(firstError);
-    report.cancelled = report.error.isEmpty() && cancelled();
+    report.cancelled = report.error.isEmpty()
+        && (cancelled() || probeCancelled.load(std::memory_order_relaxed));
     return report;
 }
