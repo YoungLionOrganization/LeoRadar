@@ -339,5 +339,16 @@
   "Otomatik tahmin": "Автоматическая оценка",
   "%1 referans · Ölçüm uyumsuzluğu %2 m": "%1 опорных точек · Невязка %2 м",
   "Yerel Wi-Fi eş sinyali: %1 dBm": "Сигнал локального Wi-Fi: %1 dBm",
-  "Tek sinyalden koordinat hesaplanamaz.": "Одного сигнала недостаточно для координат."
+  "Tek sinyalden koordinat hesaplanamaz.": "Одного сигнала недостаточно для координат.",
+  "Router ölçüm kaynağı": "Источник измерений роутера",
+  "Router ölçümü yapılandırılmadı": "Измерения роутера не настроены",
+  "Kat seçeneklerinden ölçüm kaynağı ekleyin.": "Добавьте источник в параметрах этажа.",
+  "%1 ölçüm noktası": "%1 точек измерения",
+  "Sinyal bilgisi fiziksel konum değildir.": "Сигнал не является физическим расположением.",
+  "Router: %1 dBm": "Роутер: %1 дБм",
+  "Yetkili OpenWrt/Linux SSH adresi (kullanıcı@sunucu). Anahtar ve bilinen sunucu gerekli. Kapatmak için boş bırakın.": "Авторизованный SSH-адрес OpenWrt/Linux (пользователь@хост). Нужен ключ и известный хост. Оставьте пустым для отключения.",
+  "Geçersiz SSH adresi.": "Неверный SSH-адрес.",
+  "SSH istemcisi bulunamadı": "SSH-клиент не найден",
+  "Router ölçümü: %1": "Измерения роутера: %1",
+  "Router ölçümü başarısız · SSH ve iw kontrol edin": "Ошибка измерения роутера · Проверьте SSH и iw"
 }

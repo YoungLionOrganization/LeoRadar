@@ -339,5 +339,16 @@
   "Otomatik tahmin": "Automatic estimate",
   "%1 referans · Ölçüm uyumsuzluğu %2 m": "%1 anchors · Range residual %2 m",
   "Yerel Wi-Fi eş sinyali: %1 dBm": "Local Wi-Fi peer signal: %1 dBm",
-  "Tek sinyalden koordinat hesaplanamaz.": "One signal cannot determine coordinates."
+  "Tek sinyalden koordinat hesaplanamaz.": "One signal cannot determine coordinates.",
+  "Router ölçüm kaynağı": "Router measurement source",
+  "Router ölçümü yapılandırılmadı": "Router measurements not configured",
+  "Kat seçeneklerinden ölçüm kaynağı ekleyin.": "Add a measurement source in floor options.",
+  "%1 ölçüm noktası": "%1 measurement points",
+  "Sinyal bilgisi fiziksel konum değildir.": "Signal evidence is not a physical position.",
+  "Router: %1 dBm": "Router: %1 dBm",
+  "Yetkili OpenWrt/Linux SSH adresi (kullanıcı@sunucu). Anahtar ve bilinen sunucu gerekli. Kapatmak için boş bırakın.": "Authorized OpenWrt/Linux SSH address (user@host). Key and known host required. Leave blank to disable.",
+  "Geçersiz SSH adresi.": "Invalid SSH address.",
+  "SSH istemcisi bulunamadı": "SSH client not found",
+  "Router ölçümü: %1": "Router measurements: %1",
+  "Router ölçümü başarısız · SSH ve iw kontrol edin": "Router measurement failed · Check SSH and iw"
 }

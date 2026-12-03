@@ -339,5 +339,16 @@
   "Otomatik tahmin": "Automatische Schätzung",
   "%1 referans · Ölçüm uyumsuzluğu %2 m": "%1 Anker · Messresiduum %2 m",
   "Yerel Wi-Fi eş sinyali: %1 dBm": "Lokales WLAN-Peersignal: %1 dBm",
-  "Tek sinyalden koordinat hesaplanamaz.": "Ein Signal reicht nicht für Koordinaten."
+  "Tek sinyalden koordinat hesaplanamaz.": "Ein Signal reicht nicht für Koordinaten.",
+  "Router ölçüm kaynağı": "Router-Messquelle",
+  "Router ölçümü yapılandırılmadı": "Router-Messung nicht konfiguriert",
+  "Kat seçeneklerinden ölçüm kaynağı ekleyin.": "Messquelle in Etagenoptionen hinzufügen.",
+  "%1 ölçüm noktası": "%1 Messpunkte",
+  "Sinyal bilgisi fiziksel konum değildir.": "Signalinformation ist kein Standort.",
+  "Router: %1 dBm": "Router: %1 dBm",
+  "Yetkili OpenWrt/Linux SSH adresi (kullanıcı@sunucu). Anahtar ve bilinen sunucu gerekli. Kapatmak için boş bırakın.": "Autorisierte OpenWrt/Linux-SSH-Adresse (Benutzer@Host). Schlüssel und bekannter Host nötig. Zum Deaktivieren leer lassen.",
+  "Geçersiz SSH adresi.": "Ungültige SSH-Adresse.",
+  "SSH istemcisi bulunamadı": "SSH-Client nicht gefunden",
+  "Router ölçümü: %1": "Router-Messungen: %1",
+  "Router ölçümü başarısız · SSH ve iw kontrol edin": "Router-Messung fehlgeschlagen · SSH und iw prüfen"
 }

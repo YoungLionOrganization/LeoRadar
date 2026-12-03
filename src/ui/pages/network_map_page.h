@@ -57,6 +57,10 @@ private:
     bool physicalMode() const;
     void loadPhysicalMap();
     void refreshAutomaticLocation();
+    void configureRouterLocation();
+    void readRouterLocation();
+    void finishRouterLocation(QProcess *process, bool success);
+    QString locationSignalText(const QString &mac) const;
     void nextWirelessInterface();
     void finishWirelessRead(QProcess *process, bool success);
     bool savePhysicalMap(const PhysicalMap &map);
@@ -97,6 +101,12 @@ private:
     QString m_physicalStoragePath;
     PhysicalMap m_physical;
     QMap<QString, PhysicalEstimate> m_autoLocations;
+    QMap<QString, PhysicalSignal> m_anchorSignals;
+    QMap<QString, int> m_routerSignals;
+    QString m_routerTarget;
+    QString m_routerStatus;
+    QProcess *m_routerProcess{};
+    quint64 m_routerGeneration{0};
     QMap<QString, int> m_stationSignals;
     QMap<QString, int> m_pendingSignals;
     QStringList m_wirelessInterfaces;
