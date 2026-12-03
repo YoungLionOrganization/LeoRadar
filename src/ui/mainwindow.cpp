@@ -90,7 +90,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
         const auto device = address.setAddress(ip) ? m_deviceInventory->find(address)
                                                     : std::optional<Device>{};
         m_devicesPage->setSelectedDevice(device ? &*device : nullptr);
-        if (m_mapPage && !ip.isEmpty()) m_mapPage->selectAddress(ip);
+        if (m_mapPage && !ip.isEmpty()) m_mapPage->selectLiveAddress(ip);
     });
 
     m_mapPage = new NetworkMapPage;

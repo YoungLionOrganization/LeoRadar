@@ -490,9 +490,11 @@ void NetworkMapPage::setScope(const QHostAddress &network, int prefix, const QSe
     m_interfaceIndex = interfaceIndex;
     m_detectionHistory = NetworkPerformanceModel::detectionHistory(m_historyEntries, m_scope, m_prefix, m_interfaceIndex);
     updatePerformanceLegend();
-    m_needsFit = true;
-    const QSignalBlocker block(m_group);
-    m_group->setCurrentIndex(0);
+    if (!isReplay()) {
+        m_needsFit = true;
+        const QSignalBlocker block(m_group);
+        m_group->setCurrentIndex(0);
+    }
     scheduleUpdate();
 }
 
@@ -531,6 +533,7 @@ void NetworkMapPage::applyReplay()
     const bool historical = isReplay();
     const QString previousId = m_replayId;
     m_replayDevices.clear();
+    m_replayAdded.clear();
     m_replayFrame = {};
     m_replayId.clear();
     m_replayDetection = {};
@@ -539,6 +542,7 @@ void NetworkMapPage::applyReplay()
         const auto &entry = m_timeline.at(index);
         m_replayId = entry.id;
         m_replayFrame = NetworkTimeMachine::frame(m_timeline, index);
+        for (const auto &d : m_replayFrame.added) m_replayAdded.insert(d.address.toIPv4Address());
         if (!m_replayFrame.comparable) {
             const QSignalBlocker block(m_replayFilter);
             m_replayFilter->setCurrentIndex(0);
@@ -666,6 +670,11 @@ void NetworkMapPage::retranslate()
     updateDetails();
 }
 
+void NetworkMapPage::selectLiveAddress(const QString &ip)
+{
+    if (!isReplay()) selectAddress(ip);
+}
+
 void NetworkMapPage::selectAddress(const QString &ip)
 {
     if (m_selected != ip) m_focusSelection = true;
@@ -762,8 +771,7 @@ void NetworkMapPage::rebuild()
                 if (missing) { replayStatus = trMap("Artık görülmeyen"); replayColor = palette.critical; }
                 else if (m_replayFrame.changed.contains(device.address.toIPv4Address())) {
                     replayStatus = trMap("Değişen"); replayColor = palette.warning;
-                } else if (filter == MapReplayFilter::Added || std::any_of(m_replayFrame.added.cbegin(), m_replayFrame.added.cend(),
-                    [&device](const Device &d) { return d.address == device.address; })) {
+                } else if (filter == MapReplayFilter::Added || m_replayAdded.contains(device.address.toIPv4Address())) {
                     replayStatus = trMap("Yeni görülen"); replayColor = palette.online;
                 }
             }

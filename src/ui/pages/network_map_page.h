@@ -29,6 +29,7 @@ public:
     void setScanEnabled(bool enabled);
     void retranslate();
     void selectAddress(const QString &ip);
+    void selectLiveAddress(const QString &ip);
     QString selectedAddress() const { return m_selected; }
     int visibleDeviceCount() const { return m_visibleCount; }
 
@@ -65,6 +66,7 @@ private:
     QVector<HistoryEntry> m_timeline;
     MapReplayFrame m_replayFrame;
     QMap<quint32, Device> m_replayDevices;
+    QSet<quint32> m_replayAdded;
     QString m_replayId;
     QTimer *m_playback{};
     QSlider *m_timeSlider{};

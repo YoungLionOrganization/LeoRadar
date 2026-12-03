@@ -75,3 +75,7 @@ The source tree is organized by responsibility:
 ## Network performance layers
 
 `NetworkPerformanceModel` classifies measured latency and observed reachability independently of the UI. Historical detection counts are cached per exact scan network, prefix and interface index when scope or history changes; the map page renders readings for the current filtered inventory. Only complete non-cancelled error-free saved scans enter the denominator, with a minimum of two samples. Missing data stays unknown. Traffic, throughput, packet loss, radio signal and physical link quality are not inferred from ICMP discovery; their layer options communicate the missing measurement source. Logical address membership edges retain their original semantics.
+
+## Network Time Machine
+
+The replay model orders saved scan attempts by UTC timestamp and compares complete attempts with the nearest preceding complete scan of the same scope and adapter. Unique MAC matches are reserved before IP fallbacks to avoid false DHCP changes when addresses are reused. Replay filters and change records are derived, never persisted separately. The map maintains distinct live and replay inventories; historical selection cannot navigate to current device details. The timeline uses stable history IDs during updates and historical heatmap calculations only include scans up to the selected timestamp. Playback advances snapshots locally and stops at the newest saved record; it does not schedule network activity.

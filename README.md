@@ -44,6 +44,31 @@ Open **Network Map** and start a scan (or open the map after scanning). The disp
 This is a logical discovery map, not a physical topology or routing graph. Address grouping is not evidence of switches, links, actual subnet boundaries, gateway identity or internet connectivity. No synthetic devices or guessed gateway nodes are created.
 
 
+### Network Time Machine
+
+The timeline below the map replays the latest 50 locally saved scan attempts, from oldest
+to newest, followed by a separate live position. Drag the slider, use previous/next,
+or play the saved snapshots in order (1.2 seconds per frame). Return to **Live map**
+to see the active inventory. Playback does not schedule new scans or access the network.
+
+Historical views retain their original CIDR and device observations, even when the live
+inventory changes. Select observed, newly observed, no longer observed, or changed devices.
+The summary reports observed device count, additions, disappearances, changes and count delta.
+A comparison uses the closest earlier successful complete scan of the same CIDR and adapter
+(interface index and saved adapter label). Incomplete attempts remain viewable without
+change classifications. Unique MAC addresses take precedence over IP matching; if a MAC
+is unavailable, a matching IP is a heuristic, not proof of identity. Conflicting known
+MAC addresses at the same IP are treated as different observations. Hostname, IP,
+reachability and absolute latency changes of at least 1 ms are tracked; smaller latency
+differences are not independently classified. Missing observations do not prove disconnection.
+
+The performance heatmap can show historical values; the detection-rate calculation excludes
+future snapshots. Missing devices have no current measurement. The device details panel
+shows historical values and changes without opening the live device page. Physical
+link changes cannot be derived from address grouping. IP/MAC reuse and randomized MACs
+can affect identity matching. History deletion updates the timeline and returns to live
+if the selected record is removed.
+
 ### Network Performance Heatmap
 
 Choose a performance layer above the map. The default is off; switching layers preserves
