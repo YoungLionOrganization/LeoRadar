@@ -14,6 +14,7 @@
 #endif
 
 #include "neighbor_table.h"
+#include "network_interface_discovery.h"
 #include <QCoreApplication>
 
 #include <QAbstractSocket>
@@ -58,6 +59,22 @@ bool belongsToRequest(quint32 address, const ScanRequest &request)
     return (address & mask) == (request.network.toIPv4Address() & mask);
 }
 
+bool matchesNeighborInterface(
+    quint32 address, int neighborInterfaceIndex, const ScanRequest &request,
+    bool &routeLookupFailed)
+{
+    if (request.interfaceIndex > 0)
+        return neighborInterfaceIndex == request.interfaceIndex;
+
+    const auto routeIndex = NetworkInterfaceDiscovery::routeInterfaceIndex(
+        QHostAddress(address));
+    if (!routeIndex.has_value()) {
+        routeLookupFailed = true;
+        return false;
+    }
+    return *routeIndex == neighborInterfaceIndex;
+}
+
 QString macAddress(const unsigned char *bytes, size_t length)
 {
     if (!bytes || length != 6)
@@ -87,6 +104,7 @@ DeviceObservation observationFor(quint32 address, const QString &mac, bool reach
 NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
 {
     NeighborTableReport report;
+    bool routeLookupFailed = false;
     if (request.network.protocol() != QAbstractSocket::IPv4Protocol
         || request.network.isNull()
         || request.prefixLength < 20 || request.prefixLength > 30
@@ -217,7 +235,9 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
                 }
             }
 
-            if (mac.isEmpty() || address == 0 || !belongsToRequest(address, request))
+            if (mac.isEmpty() || address == 0 || !belongsToRequest(address, request)
+                || !matchesNeighborInterface(address, neighbor->ndm_ifindex,
+                                             request, routeLookupFailed))
                 continue;
 
             // Only a confirmed NUD_REACHABLE state is positive liveness evidence.
@@ -265,7 +285,9 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
             continue;
 
         const QString mac = macAddress(row.bPhysAddr, row.dwPhysAddrLen);
-        if (!mac.isEmpty())
+        if (!mac.isEmpty()
+            && matchesNeighborInterface(address, static_cast<int>(row.dwIndex),
+                                         request, routeLookupFailed))
             report.observations.append(observationFor(address, mac, false));
     }
 
@@ -355,14 +377,15 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
         }
 
         if (destination && linkLayer && linkLayer->sdl_alen == 6
-            && (request.interfaceIndex <= 0
-                || linkLayer->sdl_index == request.interfaceIndex)) {
+            ) {
             const quint32 address = ntohl(destination->sin_addr.s_addr);
             const auto *linkBytes = reinterpret_cast<const unsigned char *>(
                 reinterpret_cast<const char *>(linkLayer)
                 + offsetof(sockaddr_dl, sdl_data) + linkLayer->sdl_nlen);
             const QString mac = macAddress(linkBytes, linkLayer->sdl_alen);
-            if (address != 0 && belongsToRequest(address, request) && !mac.isEmpty())
+            if (address != 0 && belongsToRequest(address, request) && !mac.isEmpty()
+                && matchesNeighborInterface(address, linkLayer->sdl_index,
+                                             request, routeLookupFailed))
                 report.observations.append(observationFor(address, mac, false));
         }
         offset += message->rtm_msglen;
@@ -372,5 +395,9 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
     report.error = QCoreApplication::translate("LeoRadar", "Bu platformda IPv4 komşu tablosu desteği bulunmuyor.");
 #endif
 
+    if (routeLookupFailed && report.observations.isEmpty() && report.error.isEmpty()) {
+        report.error = QCoreApplication::translate(
+            "LeoRadar", "Hedef için çıkış ağ arayüzü belirlenemedi; MAC zenginleştirmesi atlandı.");
+    }
     return report;
 }
