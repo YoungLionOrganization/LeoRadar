@@ -3,6 +3,7 @@
 #include <QAbstractSocket>
 #include <QMap>
 #include <algorithm>
+#include <cmath>
 
 QString NetworkMapGroup::cidr() const
 {
@@ -49,4 +50,47 @@ QVector<NetworkMapGroup> NetworkMapModel::groups(const QVector<Device> &devices,
         result.append(group);
     }
     return result;
+}
+
+MapDetectionHistory NetworkPerformanceModel::detectionHistory(const QVector<HistoryEntry> &entries,
+    const QHostAddress &network, int prefix, int interfaceIndex)
+{
+    MapDetectionHistory result;
+    if (network.protocol() != QAbstractSocket::IPv4Protocol || prefix < 20 || prefix > 30)
+        return result;
+    for (const auto &entry : entries) {
+        if (entry.request.network != network || entry.request.prefixLength != prefix
+            || entry.request.interfaceIndex != interfaceIndex || entry.report.cancelled
+            || !entry.report.error.isEmpty() || entry.report.totalTargets == 0
+            || entry.report.completedTargets != entry.report.totalTargets)
+            continue;
+        ++result.scans;
+        QSet<quint32> seen;
+        for (const auto &device : entry.devices)
+            if (device.address.protocol() == QAbstractSocket::IPv4Protocol
+                && device.address.isInSubnet(network, prefix)
+                && device.reachability == DeviceReachability::Reachable)
+                seen.insert(device.address.toIPv4Address());
+        for (auto ip : seen) ++result.detections[ip];
+    }
+    return result;
+}
+
+MapPerformanceReading NetworkPerformanceModel::reading(const Device &device, MapPerformanceLayer layer,
+    const MapDetectionHistory &history)
+{
+    if (layer == MapPerformanceLayer::Latency && device.latencyMs
+        && std::isfinite(*device.latencyMs) && *device.latencyMs >= 0) {
+        const double ms = *device.latencyMs;
+        return {ms <= 20 ? MapHeatLevel::Good : ms <= 100 ? MapHeatLevel::Fair : MapHeatLevel::Poor, ms};
+    }
+    if (layer == MapPerformanceLayer::Reachability && device.reachability == DeviceReachability::Reachable)
+        return {MapHeatLevel::Good, 1.0};
+    if (layer == MapPerformanceLayer::DetectionRate && history.scans >= 2
+        && device.address.protocol() == QAbstractSocket::IPv4Protocol) {
+        const double percent = 100.0 * history.detections.value(device.address.toIPv4Address()) / history.scans;
+        return {percent >= 90 ? MapHeatLevel::Good : percent >= 60 ? MapHeatLevel::Fair : MapHeatLevel::Poor, percent};
+    }
+    // Unsupported measurements and absent observations are not zero or failures.
+    return {};
 }

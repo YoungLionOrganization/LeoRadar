@@ -1,6 +1,7 @@
 #pragma once
 
 #include "device.h"
+#include "scan_history.h"
 #include <QSet>
 
 // A logical address grouping, not a claim of physical network topology.
@@ -22,4 +23,26 @@ public:
                                            const QString &query = {},
                                            MapStatusFilter filter = MapStatusFilter::All);
     static bool matches(const Device &device, const QString &query, MapStatusFilter filter);
+};
+
+enum class MapPerformanceLayer { Off, Latency, Reachability, DetectionRate, PacketLoss, Traffic, Bandwidth, WifiSignal, LinkQuality };
+enum class MapHeatLevel { Unknown, Good, Fair, Poor };
+
+struct MapDetectionHistory {
+    int scans{0};
+    QMap<quint32, int> detections;
+};
+
+struct MapPerformanceReading {
+    MapHeatLevel level{MapHeatLevel::Unknown};
+    std::optional<double> value;
+};
+
+class NetworkPerformanceModel final
+{
+public:
+    static MapDetectionHistory detectionHistory(const QVector<HistoryEntry> &entries,
+        const QHostAddress &network, int prefix, int interfaceIndex);
+    static MapPerformanceReading reading(const Device &device, MapPerformanceLayer layer,
+        const MapDetectionHistory &history = {});
 };

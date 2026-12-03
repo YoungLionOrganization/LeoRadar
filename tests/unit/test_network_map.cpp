@@ -5,6 +5,54 @@ class NetworkMapTests final : public QObject
 {
     Q_OBJECT
 private slots:
+
+    void performanceReadingsDoNotInventMeasurements()
+    {
+        Device d; d.address = QHostAddress("192.168.1.2");
+        using L = MapPerformanceLayer;
+        using H = MapHeatLevel;
+        QVERIFY(NetworkPerformanceModel::reading(d, L::Latency).level == H::Unknown);
+        d.latencyMs = 20;
+        QVERIFY(NetworkPerformanceModel::reading(d, L::Latency).level == H::Good);
+        d.latencyMs = 100;
+        QVERIFY(NetworkPerformanceModel::reading(d, L::Latency).level == H::Fair);
+        d.latencyMs = 101;
+        QVERIFY(NetworkPerformanceModel::reading(d, L::Latency).level == H::Poor);
+        d.latencyMs = -1;
+        QVERIFY(NetworkPerformanceModel::reading(d, L::Latency).level == H::Unknown);
+        QVERIFY(NetworkPerformanceModel::reading(d, L::Reachability).level == H::Unknown);
+        d.reachability = DeviceReachability::Reachable;
+        QVERIFY(NetworkPerformanceModel::reading(d, L::Reachability).level == H::Good);
+        for (auto layer : {L::PacketLoss, L::Traffic, L::Bandwidth, L::WifiSignal, L::LinkQuality})
+            QVERIFY(!NetworkPerformanceModel::reading(d, layer).value.has_value());
+    }
+
+    void historyUsesOnlyCompletedMatchingScans()
+    {
+        Device d; d.address = QHostAddress("192.168.1.2");
+        d.reachability = DeviceReachability::Reachable;
+        HistoryEntry a;
+        a.request.network = QHostAddress("192.168.1.0");
+        a.request.prefixLength = 24;
+        a.request.interfaceIndex = 2;
+        a.report.completedTargets = a.report.totalTargets = 254;
+        a.devices = {d, d};
+        HistoryEntry b = a; b.devices.clear();
+        HistoryEntry cancelled = a; cancelled.report.cancelled = true;
+        HistoryEntry partial = a; partial.report.completedTargets = 5;
+        HistoryEntry other = a; other.request.interfaceIndex = 3;
+        HistoryEntry failed = a; failed.report.error = "failed";
+        const auto history = NetworkPerformanceModel::detectionHistory(
+            {a,b,cancelled,partial,other,failed}, a.request.network, 24, 2);
+        QCOMPARE(history.scans, 2);
+        QCOMPARE(history.detections.value(d.address.toIPv4Address()), 1);
+        const auto rate = NetworkPerformanceModel::reading(d, MapPerformanceLayer::DetectionRate, history);
+        QVERIFY(rate.value.has_value());
+        QCOMPARE(*rate.value, 50.0);
+        QVERIFY(rate.level == MapHeatLevel::Poor);
+        QVERIFY(!NetworkPerformanceModel::reading(d, MapPerformanceLayer::DetectionRate,
+            MapDetectionHistory{1, {}}).value.has_value());
+    }
     void partitionsAndSortsActualIpv4Observations()
     {
         Device a; a.address = QHostAddress("192.168.2.10");
