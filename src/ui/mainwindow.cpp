@@ -299,7 +299,12 @@ void MainWindow::startScan()
     }
     if (m_timeoutSpinBox)
         request.timeoutMs = m_timeoutSpinBox->value();
-    request.interfaceIndex = m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
+    const bool customTarget = m_targetEdit
+        && m_targetEdit->property("customTarget").toBool();
+    // For manual CIDRs, let the neighbor-table reader resolve the actual
+    // egress interface per cached target instead of trusting the selected UI adapter.
+    request.interfaceIndex = customTarget
+        ? 0 : m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
     if (!m_scanController->start(request, error)) {
         QMessageBox::critical(this, QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı"), error);
         m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı: ") + error);
