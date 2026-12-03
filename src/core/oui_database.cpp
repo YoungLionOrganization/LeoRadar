@@ -3,6 +3,8 @@
 #include <QDir>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QStringList>
+#include <utility>
 
 bool OuiDatabase::load(const QByteArray &data)
 {

@@ -16,6 +16,7 @@ QLabel *valueLabel(const QString &objectName)
 {
     auto *label = new QLabel("—");
     label->setObjectName(objectName);
+    label->setTextFormat(Qt::PlainText);
     label->setWordWrap(true);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
     return label;

@@ -55,7 +55,17 @@ protected:
     }
 };
 
-QString csvField(QString value) { value.replace('"', "\"\""); return "\"" + value + "\""; }
+QString csvField(QString value)
+{
+    // A network-controlled hostname/vendor must not become a spreadsheet formula.
+    const auto trimmed=value.trimmed();
+    if (!value.isEmpty() && (value.front()==QLatin1Char('\t') || value.front()==QLatin1Char('\r')
+        || value.front()==QLatin1Char('\n') || (!trimmed.isEmpty()
+        && QStringLiteral("=+-@").contains(trimmed.front()))))
+        value.prepend(QLatin1Char('\''));
+    value.replace('"', "\"\"");
+    return "\"" + value + "\"";
+}
 QWidget *emptyState(const QString &titleText, const QString &description, QWidget *parent)
 {
     auto *frame = new QFrame(parent);

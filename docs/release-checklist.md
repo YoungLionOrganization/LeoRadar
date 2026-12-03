@@ -9,6 +9,7 @@ Target: `v0.1.0-alpha.1`. This document distinguishes implementation from comple
 - [x] Windows/macOS Qt runtime deployment configuration and extracted-archive smoke test.
 - [x] Linux system-runtime documentation, DEB/RPM package build/install jobs, local Arch recipe.
 - [x] App icon, desktop entry, AppStream metadata, About panel, device-history tab.
+- [x] Treat device detail labels as plain text and neutralize spreadsheet formula prefixes in CSV exports.
 - [x] Local OUI lookup and optional scoped ARP, mDNS and SSDP discovery with parser tests.
 - [ ] Successful CI push run on the final candidate SHA (six platforms, minimum Qt, sanitizers, Debian).
 - [ ] Successful Build Release Artifacts manual workflow on the identical SHA, including native packages and archive smoke checks.
