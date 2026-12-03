@@ -4,7 +4,6 @@
   "Sistem": "Sistem",
   "Dil": "Dil",
   "Sistem dili": "Sistem dili",
-  "Dil değişikliği uygulama yeniden başlatıldığında etkinleşir.": "Dil dəyişikliyi tətbiq yenidən başladıldıqda qüvvəyə minir.",
   "Ağ Haritası": "Şəbəkə xəritəsi",
   "Cihaz topolojisi, gerçek keşif verisi ve doğrulanmış gateway bilgisi hazır olduğunda eklenecek.": "Cihaz topologiyası real aşkarlama məlumatları və təsdiqlənmiş şlüz məlumatları hazır olduqda əlavə ediləcək.",
   "Hedef ağ belirtilmedi": "Hədəf şəbəkə göstərilməyib",
@@ -196,5 +195,8 @@
   "Eşzamanlı işçiler": "Paralel işçilər",
   "Ana makine adlarını çöz (DNS)": "Host adlarını müəyyən et (DNS)",
   "Komşu tablosundan MAC bilgisi al": "Qonşu cədvəlindən MAC ünvanlarını oxu",
-  "Eşzamanlı işçi sayısı 1–32 arasında olmalıdır.": "Paralel işçilərin sayı 1–32 arasında olmalıdır."
+  "Eşzamanlı işçi sayısı 1–32 arasında olmalıdır.": "Paralel işçilərin sayı 1–32 arasında olmalıdır.",
+  "Dil değişikliği anında uygulanır.": "Dil dəyişikliyi dərhal tətbiq edilir.",
+  "Tarama başlatılamadı": "Skanı başlatmaq mümkün olmadı",
+  "Tarama başlatılamadı: ": "Skanı başlatmaq mümkün olmadı: "
 }

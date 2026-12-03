@@ -4,6 +4,7 @@
 #include "device.h"
 
 #include <QMainWindow>
+#include <functional>
 
 class QComboBox;
 class QLabel;
@@ -19,13 +20,15 @@ class DiscoveryService;
 class DeviceInventoryService;
 class QLineEdit;
 class QSpinBox;
+class LanguageManager;
 
 class MainWindow final : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(QWidget *parent = nullptr, LanguageManager *languageManager = nullptr);
+    void refreshLanguage();
     ~MainWindow() override;
 
 private slots:
@@ -35,6 +38,7 @@ private slots:
     void handleScanFinished(const ScanReport &report);
 
 private:
+    void setStatusMessage(std::function<QString()> formatter);
     void setScanning(bool scanning);
     void setScanActionsEnabled(bool enabled);
     void addResult(const ScanResult &result,
@@ -63,4 +67,5 @@ private:
     DiscoveryService *m_discoveryService{};
     DeviceInventoryService *m_deviceInventory{};
     quint64 m_scanGeneration{0};
+    std::function<QString()> m_statusFormatter;
 };

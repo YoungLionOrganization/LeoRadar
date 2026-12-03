@@ -9,6 +9,7 @@
 #include "pages/overview_page.h"
 #include "pages/scanner_page.h"
 #include "pages/devices_page.h"
+#include "device_details_widget.h"
 #include "theme_manager.h"
 #include "language_manager.h"
 #include "network_interface_discovery.h"
@@ -31,8 +32,9 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QWidget>
+#include <utility>
 
-MainWindow::MainWindow(QWidget *parent)
+MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     : QMainWindow(parent),
       m_scanController(new ScanController(this)),
       m_discoveryService(new DiscoveryService(this)),
@@ -150,15 +152,19 @@ MainWindow::MainWindow(QWidget *parent)
     languageCombo->addItem(QStringLiteral("English"), QStringLiteral("en"));
     languageCombo->addItem(QStringLiteral("Azərbaycan dili"), QStringLiteral("az"));
     languageCombo->setCurrentIndex(languageCombo->findData(LanguageManager::savedLanguage()));
-    connect(languageCombo, &QComboBox::activated, this, [languageCombo](int index) {
-        LanguageManager::saveLanguage(languageCombo->itemData(index).toString());
+    connect(languageCombo, &QComboBox::activated, this, [this, languageCombo, languageManager](int index) {
+        if (languageManager && languageManager->applyPreference(languageCombo->itemData(index).toString())) {
+            refreshLanguage();
+        } else {
+            languageCombo->setCurrentIndex(languageCombo->findData(LanguageManager::savedLanguage()));
+        }
     });
     languageRow->addWidget(languageLabel);
     languageRow->addStretch();
     languageRow->addWidget(languageCombo);
     languageLayout->addLayout(languageRow);
     auto *languageHint = new QLabel(QCoreApplication::translate("LeoRadar",
-        "Dil değişikliği uygulama yeniden başlatıldığında etkinleşir."), language);
+        "Dil değişikliği anında uygulanır."), language);
     languageHint->setObjectName("MetricHint");
     languageHint->setWordWrap(true);
     languageLayout->addWidget(languageHint);
@@ -171,10 +177,10 @@ MainWindow::MainWindow(QWidget *parent)
     m_statusLabel = footer->statusLabel();
     connect(m_devicesPage, &DevicesPage::deviceCopied, this, [this](const QString &ip) {
         QApplication::clipboard()->setText(ip);
-        m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "IP adresi panoya kopyalandı."));
+        setStatusMessage([] { return QCoreApplication::translate("LeoRadar", "IP adresi panoya kopyalandı."); });
     });
     connect(m_devicesPage, &DevicesPage::statusMessageRequested,
-            m_statusLabel, &QLabel::setText);
+            this, [this](const QString &message) { setStatusMessage([message] { return message; }); });
     workspaceLayout->addWidget(footer);
     root->addWidget(workspace, 1);
     setCentralWidget(central);
@@ -212,9 +218,10 @@ MainWindow::MainWindow(QWidget *parent)
             [this](quint32 completed, quint32 total) {
         m_progress->setRange(0, static_cast<int>(total));
         m_progress->setValue(static_cast<int>(completed));
-        m_statusLabel->setText(
-            QString(QCoreApplication::translate("LeoRadar", "Tarama sürüyor · %1/%2 hedef kontrol edildi · %3 cihaz bulundu"))
-                .arg(completed).arg(total).arg(m_deviceInventory->size()));
+        setStatusMessage([this, completed, total] {
+            return QString(QCoreApplication::translate("LeoRadar", "Tarama sürüyor · %1/%2 hedef kontrol edildi · %3 cihaz bulundu"))
+                .arg(completed).arg(total).arg(m_deviceInventory->size());
+        });
     });
     connect(m_scanController, &ScanController::scanFinished,
             this, &MainWindow::handleScanFinished);
@@ -222,7 +229,8 @@ MainWindow::MainWindow(QWidget *parent)
         if (m_interfaceCombo->currentIndex() >= 0) {
             if (m_targetEdit && !m_targetEdit->property("customTarget").toBool())
                 m_targetEdit->setText(m_interfaceCombo->currentData().toString());
-            m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Seçili ağ arayüzü: ") + m_interfaceCombo->currentText());
+            const QString interfaceName = m_interfaceCombo->currentText();
+            setStatusMessage([interfaceName] { return QCoreApplication::translate("LeoRadar", "Seçili ağ arayüzü: ") + interfaceName; });
             m_overviewPage->setTargetSummary(m_targetEdit
                 ? m_targetEdit->text().trimmed() : m_interfaceCombo->currentText());
         }
@@ -276,10 +284,12 @@ void MainWindow::detectNetwork()
     m_overviewPage->setTargetSummary(hasTarget
         ? m_targetEdit->text().trimmed()
         : QCoreApplication::translate("LeoRadar", "Desteklenen adaptör yok"));
-    m_statusLabel->setText(hasNetwork
-        ? QString(QCoreApplication::translate("LeoRadar", "%1 desteklenen IPv4 ağ arayüzü bulundu. Tarama için hazır."))
-              .arg(m_interfaceCombo->count())
-        : QCoreApplication::translate("LeoRadar", "Desteklenen aktif IPv4 arayüzü bulunamadı. Şu anda /20–/30 ağları destekleniyor."));
+    const int interfaceCount = m_interfaceCombo->count();
+    setStatusMessage([interfaceCount] {
+        return interfaceCount > 0
+            ? QString(QCoreApplication::translate("LeoRadar", "%1 desteklenen IPv4 ağ arayüzü bulundu. Tarama için hazır.")).arg(interfaceCount)
+            : QCoreApplication::translate("LeoRadar", "Desteklenen aktif IPv4 arayüzü bulunamadı. Şu anda /20–/30 ağları destekleniyor.");
+    });
 }
 
 void MainWindow::startScan()
@@ -311,7 +321,7 @@ void MainWindow::startScan()
         ? 0 : m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
     if (!m_scanController->start(request, error)) {
         QMessageBox::critical(this, QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı"), error);
-        m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı: ") + error);
+        setStatusMessage([error] { return QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı: ") + error; });
         return;
     }
 
@@ -319,7 +329,7 @@ void MainWindow::startScan()
     m_discoveryService->beginGeneration(m_scanGeneration);
     m_deviceInventory->clear();
     m_overviewPage->resetOpenPorts();
-    m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Ağ taranıyor: ") + targetCidr);
+    setStatusMessage([targetCidr] { return QCoreApplication::translate("LeoRadar", "Ağ taranıyor: ") + targetCidr; });
     m_progress->setRange(0, 0);
     m_progress->show();
     setScanning(true);
@@ -331,7 +341,7 @@ void MainWindow::stopScan()
 {
     m_scanController->cancel();
     m_stopButton->setEnabled(false);
-    m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Tarama durduruluyor…"));
+    setStatusMessage([] { return QCoreApplication::translate("LeoRadar", "Tarama durduruluyor…"); });
 }
 
 void MainWindow::handleScanFinished(const ScanReport &report)
@@ -346,25 +356,25 @@ void MainWindow::handleScanFinished(const ScanReport &report)
         addObservation(observation);
 
     const int count = static_cast<int>(m_deviceInventory->size());
-    const QString progressSummary = QString(QCoreApplication::translate("LeoRadar", "%1/%2 hedef kontrol edildi"))
-        .arg(report.completedTargets).arg(report.totalTargets);
-
-    if (!report.error.isEmpty()) {
-        m_statusLabel->setText(count > 0
-            ? QString(QCoreApplication::translate("LeoRadar", "Tarama kısmen tamamlandı · %1 cihaz bulundu · %2. %3"))
-                  .arg(count).arg(progressSummary, report.error)
-            : QString(QCoreApplication::translate("LeoRadar", "Tarama başarısız · %1. %2")).arg(progressSummary, report.error));
-    } else if (report.cancelled) {
-        m_statusLabel->setText(QCoreApplication::translate("LeoRadar", "Tarama kullanıcı tarafından durduruldu · ") + progressSummary + ".");
-    } else {
-        m_statusLabel->setText(count == 0
-            ? QString(QCoreApplication::translate("LeoRadar", "Tarama tamamlandı · %1. Yanıt veren cihaz bulunamadı; güvenlik duvarları ICMP yanıtlarını engelliyor olabilir."))
-                  .arg(progressSummary)
-            : QString(QCoreApplication::translate("LeoRadar", "Tarama tamamlandı · %1 yanıt veren cihaz bulundu · %2."))
-                  .arg(count).arg(progressSummary));
-    }
-    if (!report.neighborError.isEmpty())
-        m_statusLabel->setText(m_statusLabel->text() + QCoreApplication::translate("LeoRadar", " MAC bilgisi alınamadı: ") + report.neighborError);
+    setStatusMessage([count, completed = report.completedTargets, total = report.totalTargets,
+                      error = report.error, cancelled = report.cancelled, neighborError = report.neighborError] {
+        const QString progress = QString(QCoreApplication::translate("LeoRadar", "%1/%2 hedef kontrol edildi"))
+            .arg(completed).arg(total);
+        QString message;
+        if (!error.isEmpty())
+            message = count > 0
+                ? QString(QCoreApplication::translate("LeoRadar", "Tarama kısmen tamamlandı · %1 cihaz bulundu · %2. %3")).arg(count).arg(progress, error)
+                : QString(QCoreApplication::translate("LeoRadar", "Tarama başarısız · %1. %2")).arg(progress, error);
+        else if (cancelled)
+            message = QCoreApplication::translate("LeoRadar", "Tarama kullanıcı tarafından durduruldu · ") + progress + ".";
+        else
+            message = count == 0
+                ? QString(QCoreApplication::translate("LeoRadar", "Tarama tamamlandı · %1. Yanıt veren cihaz bulunamadı; güvenlik duvarları ICMP yanıtlarını engelliyor olabilir.")).arg(progress)
+                : QString(QCoreApplication::translate("LeoRadar", "Tarama tamamlandı · %1 yanıt veren cihaz bulundu · %2.")).arg(count).arg(progress);
+        if (!neighborError.isEmpty())
+            message += QCoreApplication::translate("LeoRadar", " MAC bilgisi alınamadı: ") + neighborError;
+        return message;
+    });
     m_progress->hide();
     setScanning(false);
 }
@@ -439,4 +449,26 @@ void MainWindow::setScanActionsEnabled(bool enabled)
     m_scanButton->setEnabled(enabled);
     m_overviewPage->setScanEnabled(enabled);
     m_scannerPage->setScanEnabled(enabled);
+}
+
+void MainWindow::setStatusMessage(std::function<QString()> formatter)
+{
+    m_statusFormatter = std::move(formatter);
+    m_statusLabel->setText(m_statusFormatter());
+}
+
+void MainWindow::refreshLanguage()
+{
+    m_devicesPage->retranslateDynamic();
+    QHostAddress address;
+    const auto device = address.setAddress(m_devicesPage->detailsWidget()->ipAddress())
+        ? m_deviceInventory->find(address) : std::optional<Device>{};
+    m_devicesPage->setSelectedDevice(device ? &*device : nullptr);
+    m_scanButton->setText(m_scanController->isRunning()
+        ? QCoreApplication::translate("LeoRadar", "Tarama sürüyor…")
+        : QCoreApplication::translate("LeoRadar", "Taramayı başlat"));
+    if (m_targetEdit->text().trimmed().isEmpty())
+        m_overviewPage->setTargetSummary(QCoreApplication::translate("LeoRadar", "Hedef ağ belirtilmedi"));
+    if (m_statusFormatter)
+        m_statusLabel->setText(m_statusFormatter());
 }

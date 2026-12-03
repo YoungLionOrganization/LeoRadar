@@ -15,14 +15,6 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName("YoungLionOrganization");
 
     LanguageManager translator;
-    const auto language = LanguageManager::resolveLanguage(
-        LanguageManager::savedLanguage(), QLocale::system().name());
-    if (translator.loadLanguage(language)) {
-        if (!translator.isEmpty())
-            app.installTranslator(&translator);
-    } else {
-        qWarning() << "LeoRadar: language catalog could not be loaded:" << language;
-    }
 
     if (!ThemeManager::apply(app, ThemeManager::savedTheme()))
         qWarning() << "LeoRadar: theme resources could not be loaded; using the native Qt style.";
@@ -33,7 +25,11 @@ int main(int argc, char *argv[])
     parser.addVersionOption();
     parser.process(app);
 
-    MainWindow window;
+    MainWindow window(nullptr, &translator);
+    translator.captureUi(&window);
+    if (!translator.applyPreference(LanguageManager::savedLanguage()))
+        qWarning() << "LeoRadar: saved language catalog could not be loaded.";
+    window.refreshLanguage();
     window.show();
     return app.exec();
 }

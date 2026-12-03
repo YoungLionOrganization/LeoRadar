@@ -30,9 +30,15 @@ void DeviceFilterProxyModel::setStatusFilter(const QString &status)
 bool DeviceFilterProxyModel::filterAcceptsRow(
     int sourceRow, const QModelIndex &sourceParent) const
 {
-    if (!m_statusFilter.isEmpty()
-        && sourceModel()->index(sourceRow, 0, sourceParent).data().toString() != m_statusFilter)
-        return false;
+    if (!m_statusFilter.isEmpty()) {
+        const auto status = sourceModel()->index(sourceRow, 0, sourceParent);
+        const auto online = status.data(Qt::UserRole + 1);
+        const QString stableStatus = online.isValid()
+            ? (online.toBool() ? QStringLiteral("Çevrimiçi") : QStringLiteral("Bilinmiyor"))
+            : status.data().toString();
+        if (stableStatus != m_statusFilter)
+            return false;
+    }
 
     if (m_searchText.isEmpty())
         return true;

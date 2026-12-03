@@ -100,8 +100,8 @@ DevicesPage::DevicesPage(QWidget *parent) : QWidget(parent)
     filters->addWidget(m_searchEdit, 1);
     m_statusFilter = new QComboBox(this);
     m_statusFilter->addItem(QCoreApplication::translate("LeoRadar", "Tüm durumlar"), "");
-    m_statusFilter->addItem(QCoreApplication::translate("LeoRadar", "Çevrimiçi"), QCoreApplication::translate("LeoRadar", "Çevrimiçi"));
-    m_statusFilter->addItem(QCoreApplication::translate("LeoRadar", "Bilinmiyor"), QCoreApplication::translate("LeoRadar", "Bilinmiyor"));
+    m_statusFilter->addItem(QCoreApplication::translate("LeoRadar", "Çevrimiçi"), QStringLiteral("Çevrimiçi"));
+    m_statusFilter->addItem(QCoreApplication::translate("LeoRadar", "Bilinmiyor"), QStringLiteral("Bilinmiyor"));
     m_statusFilter->setMinimumHeight(40);
     m_statusFilter->setMinimumWidth(150);
     m_statusFilter->setAccessibleName(QCoreApplication::translate("LeoRadar", "Cihaz durumuna göre filtrele"));
@@ -279,3 +279,14 @@ void DevicesPage::updateCount()
 }
 
 void DevicesPage::setSelectedDevice(const Device *device) { m_details->setDevice(device); }
+
+void DevicesPage::retranslateDynamic()
+{
+    for (int row = 0; row < m_model->rowCount(); ++row) {
+        auto *item = m_model->item(row, 0);
+        item->setText(item->data(DeviceOnlineRole).toBool()
+            ? QCoreApplication::translate("LeoRadar", "Çevrimiçi")
+            : QCoreApplication::translate("LeoRadar", "Bilinmiyor"));
+    }
+    updateCount();
+}

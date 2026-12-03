@@ -23,6 +23,7 @@ public:
     void clearDevices();
     void upsertDevice(const Device &device);
     void updateCount();
+    void retranslateDynamic();
     void setSelectedDevice(const Device *device);
 signals:
     void deviceCopied(const QString &ipAddress);

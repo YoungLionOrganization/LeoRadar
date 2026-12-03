@@ -4,7 +4,6 @@
   "Sistem": "System",
   "Dil": "Language",
   "Sistem dili": "System language",
-  "Dil değişikliği uygulama yeniden başlatıldığında etkinleşir.": "The language change takes effect after restarting the application.",
   "Ağ Haritası": "Network Map",
   "Cihaz topolojisi, gerçek keşif verisi ve doğrulanmış gateway bilgisi hazır olduğunda eklenecek.": "Device topology will be added when real discovery data and verified gateway information are available.",
   "Hedef ağ belirtilmedi": "No target network specified",
@@ -196,5 +195,8 @@
   "Eşzamanlı işçiler": "Concurrent workers",
   "Ana makine adlarını çöz (DNS)": "Resolve hostnames (DNS)",
   "Komşu tablosundan MAC bilgisi al": "Read MAC addresses from neighbor table",
-  "Eşzamanlı işçi sayısı 1–32 arasında olmalıdır.": "Concurrent worker count must be between 1 and 32."
+  "Eşzamanlı işçi sayısı 1–32 arasında olmalıdır.": "Concurrent worker count must be between 1 and 32.",
+  "Dil değişikliği anında uygulanır.": "Language changes take effect immediately.",
+  "Tarama başlatılamadı": "Could not start scan",
+  "Tarama başlatılamadı: ": "Could not start scan: "
 }
