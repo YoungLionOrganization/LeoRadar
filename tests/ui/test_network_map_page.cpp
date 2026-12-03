@@ -21,6 +21,29 @@ class NetworkMapPageTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void topologyModeShowsLogicalConnectionsInReplay()
+    {
+        QTemporaryDir directory;
+        NetworkMapPage page(nullptr,directory.path());
+        page.resize(1000,700);page.show();
+        page.setScope(QHostAddress("192.168.1.0"),24);
+        Device d;d.address=QHostAddress("192.168.1.2");
+        page.upsertDevice(d);
+        auto *mode=page.findChild<QComboBox *>("MapPerformanceLayer");
+        auto *view=page.findChild<QGraphicsView *>("NetworkMapView");
+        QVERIFY(mode && view);
+        const int index=mode->findText(QStringLiteral("Akıllı ağ topolojisi"));
+        QVERIFY(index>=0);
+        mode->setCurrentIndex(index);
+        page.selectAddress(d.address.toString());
+        QTRY_COMPARE(page.visibleDeviceCount(),1);
+        QTRY_VERIFY(!view->scene()->selectedItems().isEmpty());
+        bool logical=false;
+        for (auto *item:view->scene()->items())
+            if (item->data(9).isValid() && item->data(9).toInt()==int(TopologyEvidence::Logical)) logical=true;
+        QVERIFY(logical);
+    }
+
     void physicalModeDisplaysAutomaticEstimateWithoutPersistingIt()
     {
         QTemporaryDir directory;

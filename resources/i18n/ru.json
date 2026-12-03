@@ -370,5 +370,21 @@
   "Router: SSH bağlantısı reddedildi": "Роутер: соединение SSH отклонено",
   "Cihaz: %1 · MAC: %2 · Eşleşen ölçüm: %3": "Устройства: %1 · MAC: %2 · Совпавшие измерения: %3",
   "Elle yerleştirilen: %1 · Otomatik koordinat: %2": "Ручное размещение: %1 · Автокоординаты: %2",
-  "AP bağlantısı oda veya koordinat kanıtı değildir. Üç bağımsız kalibre edilmiş mesafe gerekir.": "Подключение к AP не доказывает комнату или координаты. Нужны три независимых калиброванных расстояния."
+  "AP bağlantısı oda veya koordinat kanıtı değildir. Üç bağımsız kalibre edilmiş mesafe gerekir.": "Подключение к AP не доказывает комнату или координаты. Нужны три независимых калиброванных расстояния.",
+  "Akıllı ağ topolojisi": "Интеллектуальная топология сети",
+  "Yerel varsayılan rota": "Локальный маршрут по умолчанию",
+  "Wi-Fi bağlantısı": "Подключение Wi-Fi",
+  "Switch FDB gözlemi": "Наблюдение FDB коммутатора",
+  "Eski bağlantı gözlemi": "Устаревшее наблюдение связи",
+  "Mantıksal ağ üyeliği": "Логическая принадлежность подсети",
+  "Geçmişte yalnızca mantıksal ağ üyeliği kaydedildi.": "В истории доступна только логическая принадлежность подсети.",
+  "Düz: gözlemlenen ilişki · Kesikli: mantıksal veya FDB · Gri: eski gözlem": "Сплошная: наблюдение · Пунктир: логическая или FDB · Серая: устаревшая",
+  "Varsayılan ağ geçidi": "Шлюз по умолчанию",
+  "Mantıksal ağ": "Логическая подсеть",
+  "Bağlantı bilinmiyor": "Связь неизвестна",
+  "Ağ altyapısı": "Сетевая инфраструктура",
+  "Tespit edilen altyapı cihazları": "Обнаруженные инфраструктурные устройства",
+  "İlişkisi gözlemlenen cihazlar": "Устройства с наблюдаемыми связями",
+  "Yalnızca ağ üyeliği bilinen cihazlar": "Устройства только с принадлежностью подсети",
+  "Büyük ağ · Bağlantıları görmek için cihaz seçin.": "Большая сеть · Выберите устройство для просмотра связей."
 }

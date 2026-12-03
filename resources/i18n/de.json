@@ -370,5 +370,21 @@
   "Router: SSH bağlantısı reddedildi": "Router: SSH-Verbindung abgelehnt",
   "Cihaz: %1 · MAC: %2 · Eşleşen ölçüm: %3": "Geräte: %1 · MAC: %2 · Passende Messungen: %3",
   "Elle yerleştirilen: %1 · Otomatik koordinat: %2": "Manuell: %1 · Automatische Koordinaten: %2",
-  "AP bağlantısı oda veya koordinat kanıtı değildir. Üç bağımsız kalibre edilmiş mesafe gerekir.": "AP-Verbindung belegt weder Raum noch Koordinate. Drei unabhängige kalibrierte Distanzen sind nötig."
+  "AP bağlantısı oda veya koordinat kanıtı değildir. Üç bağımsız kalibre edilmiş mesafe gerekir.": "AP-Verbindung belegt weder Raum noch Koordinate. Drei unabhängige kalibrierte Distanzen sind nötig.",
+  "Akıllı ağ topolojisi": "Intelligente Netzwerktopologie",
+  "Yerel varsayılan rota": "Lokale Standardroute",
+  "Wi-Fi bağlantısı": "WLAN-Verbindung",
+  "Switch FDB gözlemi": "Switch-FDB-Beobachtung",
+  "Eski bağlantı gözlemi": "Veraltete Verbindungsbeobachtung",
+  "Mantıksal ağ üyeliği": "Logische Subnetzzugehörigkeit",
+  "Geçmişte yalnızca mantıksal ağ üyeliği kaydedildi.": "Im Verlauf ist nur die logische Subnetzzugehörigkeit verfügbar.",
+  "Düz: gözlemlenen ilişki · Kesikli: mantıksal veya FDB · Gri: eski gözlem": "Durchgezogen: beobachtet · Gestrichelt: logisch oder FDB · Grau: veraltet",
+  "Varsayılan ağ geçidi": "Standardgateway",
+  "Mantıksal ağ": "Logisches Subnetz",
+  "Bağlantı bilinmiyor": "Verbindung unbekannt",
+  "Ağ altyapısı": "Netzwerkinfrastruktur",
+  "Tespit edilen altyapı cihazları": "Erfasste Infrastrukturgeräte",
+  "İlişkisi gözlemlenen cihazlar": "Geräte mit beobachteten Beziehungen",
+  "Yalnızca ağ üyeliği bilinen cihazlar": "Geräte mit reiner Subnetzzugehörigkeit",
+  "Büyük ağ · Bağlantıları görmek için cihaz seçin.": "Großes Netz · Gerät für Verbindungen auswählen."
 }

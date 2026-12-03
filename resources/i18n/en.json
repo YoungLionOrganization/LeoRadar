@@ -370,5 +370,21 @@
   "Router: SSH bağlantısı reddedildi": "Router: SSH connection refused",
   "Cihaz: %1 · MAC: %2 · Eşleşen ölçüm: %3": "Devices: %1 · MAC: %2 · Matched measurements: %3",
   "Elle yerleştirilen: %1 · Otomatik koordinat: %2": "Manual placements: %1 · Automatic coordinates: %2",
-  "AP bağlantısı oda veya koordinat kanıtı değildir. Üç bağımsız kalibre edilmiş mesafe gerekir.": "AP association does not establish a room or coordinate. Three independent calibrated ranges are required."
+  "AP bağlantısı oda veya koordinat kanıtı değildir. Üç bağımsız kalibre edilmiş mesafe gerekir.": "AP association does not establish a room or coordinate. Three independent calibrated ranges are required.",
+  "Akıllı ağ topolojisi": "Intelligent network topology",
+  "Yerel varsayılan rota": "Local default route",
+  "Wi-Fi bağlantısı": "Wi-Fi association",
+  "Switch FDB gözlemi": "Switch FDB observation",
+  "Eski bağlantı gözlemi": "Stale link observation",
+  "Mantıksal ağ üyeliği": "Logical subnet membership",
+  "Geçmişte yalnızca mantıksal ağ üyeliği kaydedildi.": "Only logical subnet membership is available in history.",
+  "Düz: gözlemlenen ilişki · Kesikli: mantıksal veya FDB · Gri: eski gözlem": "Solid: observed relationship · Dashed: logical or FDB · Gray: stale",
+  "Varsayılan ağ geçidi": "Default gateway",
+  "Mantıksal ağ": "Logical subnet",
+  "Bağlantı bilinmiyor": "Connection unknown",
+  "Ağ altyapısı": "Network infrastructure",
+  "Tespit edilen altyapı cihazları": "Observed infrastructure devices",
+  "İlişkisi gözlemlenen cihazlar": "Devices with observed relationships",
+  "Yalnızca ağ üyeliği bilinen cihazlar": "Devices with subnet membership only",
+  "Büyük ağ · Bağlantıları görmek için cihaz seçin.": "Large network · Select a device to see its links."
 }

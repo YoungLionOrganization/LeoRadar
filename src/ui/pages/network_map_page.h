@@ -1,6 +1,7 @@
 #pragma once
 
 #include "network_map.h"
+#include "network_topology.h"
 #include "physical_map.h"
 #include "physical_location.h"
 #include <QPixmap>
@@ -55,6 +56,10 @@ private:
     void updateFilterIndicator();
     bool securityMode() const;
     bool physicalMode() const;
+    bool topologyMode() const;
+    bool measurementMode() const;
+    void rebuildTopology(const QVector<NetworkMapGroup> &all,const QVector<NetworkMapGroup> &filtered,
+        const QString &groupFilter,const QHostAddress &scope,int prefix);
     void loadPhysicalMap();
     void refreshAutomaticLocation();
     void configureRouterLocation();
@@ -123,7 +128,8 @@ private:
     QStringList m_wirelessInterfaces;
     QTimer *m_locationTimer{};
     QProcess *m_wirelessProcess{};
-    bool m_previousPhysicalMode{false};
+    int m_previousMode{0};
+    TopologyGraph m_topology;
     bool m_physicalWritable{true};
     QPixmap m_floorImage;
     QRectF m_floorRect;

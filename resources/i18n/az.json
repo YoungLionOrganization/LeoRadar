@@ -370,5 +370,21 @@
   "Router: SSH bağlantısı reddedildi": "Router: SSH bağlantısı rədd edildi",
   "Cihaz: %1 · MAC: %2 · Eşleşen ölçüm: %3": "Cihaz: %1 · MAC: %2 · Uyğun ölçmə: %3",
   "Elle yerleştirilen: %1 · Otomatik koordinat: %2": "Əl ilə: %1 · Avtomatik koordinat: %2",
-  "AP bağlantısı oda veya koordinat kanıtı değildir. Üç bağımsız kalibre edilmiş mesafe gerekir.": "AP bağlantısı otaq və ya koordinat sübutu deyil. Üç müstəqil kalibrlənmiş məsafə tələb olunur."
+  "AP bağlantısı oda veya koordinat kanıtı değildir. Üç bağımsız kalibre edilmiş mesafe gerekir.": "AP bağlantısı otaq və ya koordinat sübutu deyil. Üç müstəqil kalibrlənmiş məsafə tələb olunur.",
+  "Akıllı ağ topolojisi": "Ağıllı şəbəkə topologiyası",
+  "Yerel varsayılan rota": "Yerli standart marşrut",
+  "Wi-Fi bağlantısı": "Wi-Fi bağlantısı",
+  "Switch FDB gözlemi": "Kommutator FDB müşahidəsi",
+  "Eski bağlantı gözlemi": "Köhnə bağlantı müşahidəsi",
+  "Mantıksal ağ üyeliği": "Məntiqi şəbəkə üzvlüyü",
+  "Geçmişte yalnızca mantıksal ağ üyeliği kaydedildi.": "Tarixçədə yalnız məntiqi şəbəkə üzvlüyü mövcuddur.",
+  "Düz: gözlemlenen ilişki · Kesikli: mantıksal veya FDB · Gri: eski gözlem": "Bütöv: müşahidə · Kəsik: məntiqi və ya FDB · Boz: köhnə",
+  "Varsayılan ağ geçidi": "Standart şlüz",
+  "Mantıksal ağ": "Məntiqi şəbəkə",
+  "Bağlantı bilinmiyor": "Bağlantı naməlumdur",
+  "Ağ altyapısı": "Şəbəkə infrastrukturu",
+  "Tespit edilen altyapı cihazları": "Aşkarlanan infrastruktur cihazları",
+  "İlişkisi gözlemlenen cihazlar": "Əlaqəsi müşahidə olunan cihazlar",
+  "Yalnızca ağ üyeliği bilinen cihazlar": "Yalnız şəbəkə üzvlüyü məlum cihazlar",
+  "Büyük ağ · Bağlantıları görmek için cihaz seçin.": "Böyük şəbəkə · Bağlantıları görmək üçün cihaz seçin."
 }

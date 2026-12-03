@@ -17,6 +17,7 @@
 #include <QEvent>
 #include <QFileDialog>
 #include <QFrame>
+#include <QFontMetrics>
 #include <QGraphicsItem>
 #include <QGraphicsSceneMouseEvent>
 #include <QGraphicsPixmapItem>
@@ -88,15 +89,31 @@ constexpr ReplayOption ReplayFilters[] = {
 
 constexpr int SecurityMode = 100;
 constexpr int PhysicalMode = 101;
+constexpr int TopologyMode = 102;
 struct LayerOption { int mode; const char *label; };
 constexpr LayerOption Layers[] = {
     {int(MapPerformanceLayer::Off), "Standart harita"},
     {SecurityMode, "Cihaz ve güvenlik"},
     {PhysicalMode, "Fiziksel konum"},
+    {TopologyMode, "Akıllı ağ topolojisi"},
     {int(MapPerformanceLayer::Latency), "Gecikme (ICMP)"},
     {int(MapPerformanceLayer::Reachability), "Erişilebilirlik"},
     {int(MapPerformanceLayer::DetectionRate), "Geçmiş IP tespit oranı"}
 };
+
+QString topologyEvidenceText(TopologyEvidence evidence)
+{
+    switch (evidence) {
+    case TopologyEvidence::Route: return trMap("Yerel varsayılan rota");
+    case TopologyEvidence::WifiAssociation: return trMap("Wi-Fi bağlantısı");
+    case TopologyEvidence::Lldp: return QStringLiteral("LLDP");
+    case TopologyEvidence::Cdp: return QStringLiteral("CDP");
+    case TopologyEvidence::SwitchFdb: return trMap("Switch FDB gözlemi");
+    case TopologyEvidence::Stale: return trMap("Eski bağlantı gözlemi");
+    case TopologyEvidence::Logical: return trMap("Mantıksal ağ üyeliği");
+    }
+    return {};
+}
 
 QString kindText(MapDeviceKind kind)
 {
@@ -744,11 +761,10 @@ NetworkMapPage::NetworkMapPage(QWidget *parent, const QString &physicalStoragePa
     connect(m_performance, &QComboBox::currentIndexChanged, this, [this] {
         updatePerformanceLegend();
         refreshPhysicalControls();
-        if (physicalMode() != m_previousPhysicalMode) {
-            m_needsFit = true;
-            m_previousPhysicalMode = physicalMode();
-            if (physicalMode()) refreshAutomaticLocation();
-        }
+        const int mode=m_performance->currentData().toInt();
+        if (mode!=m_previousMode && (mode>=PhysicalMode || m_previousMode>=PhysicalMode)) m_needsFit=true;
+        m_previousMode=mode;
+        if (measurementMode()) refreshAutomaticLocation();
         updateDetails();
         scheduleUpdate();
     });
@@ -807,7 +823,7 @@ NetworkMapPage::NetworkMapPage(QWidget *parent, const QString &physicalStoragePa
         const auto selected = m_scene->selectedItems();
         m_selected = selected.isEmpty() ? QString() : selected.first()->data(0).toString();
         updateDetails();
-        if (physicalMode()) scheduleUpdate();
+        if (measurementMode()) scheduleUpdate();
     });
     updateReplayLabels();
     refreshPhysicalControls();
@@ -920,7 +936,7 @@ void NetworkMapPage::applyReplay()
     }
     updateReplayLabels();
     refreshPhysicalControls();
-    if (physicalMode() && !isReplay()) refreshAutomaticLocation();
+    if (measurementMode() && !isReplay()) refreshAutomaticLocation();
     updatePerformanceLegend();
     updateSecurityAssessments();
     updateDetails();
@@ -963,12 +979,22 @@ void NetworkMapPage::updateReplayLabels()
 
 MapPerformanceLayer NetworkMapPage::performanceLayer() const
 {
-    return (securityMode() || physicalMode()) ? MapPerformanceLayer::Off : static_cast<MapPerformanceLayer>(m_performance->currentData().toInt());
+    return (securityMode() || measurementMode()) ? MapPerformanceLayer::Off : static_cast<MapPerformanceLayer>(m_performance->currentData().toInt());
 }
 
 bool NetworkMapPage::securityMode() const
 {
     return m_performance->currentData().toInt() == SecurityMode;
+}
+
+bool NetworkMapPage::topologyMode() const
+{
+    return m_performance->currentData().toInt()==TopologyMode;
+}
+
+bool NetworkMapPage::measurementMode() const
+{
+    return physicalMode() || topologyMode();
 }
 
 void NetworkMapPage::updateSecurityAssessments()
@@ -1050,6 +1076,8 @@ void NetworkMapPage::updatePerformanceLegend()
         if (!isReplay() && m_physicalWritable && m_routerTarget.isEmpty())
             legend += QStringLiteral(" · ") + trMap("Kat seçeneklerinden ölçüm kaynağı ekleyin.");
     }
+    if (topologyMode()) legend = isReplay() ? trMap("Geçmişte yalnızca mantıksal ağ üyeliği kaydedildi.")
+        : trMap("Düz: gözlemlenen ilişki · Kesikli: mantıksal veya FDB · Gri: eski gözlem");
     if (securityMode()) legend = trMap("Sarı: inceleme sinyali · Yeşil: kullanıcı işareti · Gri: değerlendirilmedi");
     m_performanceLegend->setText(legend);
     m_performanceLegend->setVisible(!legend.isEmpty());
@@ -1123,7 +1151,7 @@ void NetworkMapPage::selectAddress(const QString &ip)
 void NetworkMapPage::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
-    if (physicalMode() && m_locationTimer) refreshAutomaticLocation();
+    if (measurementMode() && m_locationTimer) refreshAutomaticLocation();
     scheduleUpdate();
 }
 
@@ -1172,6 +1200,10 @@ void NetworkMapPage::rebuild()
     const auto filtered = NetworkMapModel::groups(inventory.values(), scopeAddress, scopePrefix,
         m_search->text(), static_cast<MapStatusFilter>(m_status->currentData().toInt()));
 
+    if (topologyMode()) {
+        rebuildTopology(all,filtered,groupFilter,scopeAddress,scopePrefix);
+        return;
+    }
     if (physicalMode()) {
         qsizetype total = 0;
         for (const auto &group : all) total += group.devices.size();
@@ -1340,6 +1372,16 @@ void NetworkMapPage::updateDetails()
         if (assessment.hostnameEvidence) details += QStringLiteral(" · ") + trMap("Ana makine adı kanıtı");
         if (assessment.vendorEvidence) details += QStringLiteral(" · ") + trMap("Üretici kanıtı");
     }
+    if (topologyMode()) {
+        for (const auto &link:m_topology.links) {
+            const auto ipText=d.address.toString();
+            if (link.from!=ipText && link.to!=ipText) continue;
+            const auto peer=link.from==ipText?link.to:link.from;
+            details+=QLatin1Char('\n')+topologyEvidenceText(link.evidence)+QStringLiteral(" · ")
+                +m_topology.infrastructure.value(peer,peer);
+            if (!link.detail.isEmpty()) details+=QStringLiteral(" · ")+link.detail;
+        }
+    }
     if (physicalMode() && !historical) {
         const auto mac = NetworkSecurityModel::identity(d);
         const auto estimate = m_autoLocations.constFind(mac);
@@ -1476,7 +1518,14 @@ void NetworkMapPage::refreshFloors(const QString &preferred)
 void NetworkMapPage::refreshPhysicalControls()
 {
     const bool livePhysical = physicalMode() && !isReplay();
-    m_physicalPanel->setVisible(livePhysical);
+    m_physicalPanel->setVisible(measurementMode() && !isReplay());
+    m_floorSelector->setVisible(livePhysical);
+    m_addFloor->setVisible(livePhysical);
+    // Keep router configuration and measurement diagnostics accessible in topology.
+    for (auto *action:m_floorMenu->menu()->actions()) {
+        if (action->isSeparator()) { action->setVisible(livePhysical); continue; }
+        if (action!=m_floorMenu->menu()->actions().last()) action->setVisible(livePhysical);
+    }
     m_addFloor->setEnabled(m_physicalWritable && m_physical.floors.size() < PhysicalMap::MaximumFloors);
     m_floorSelector->setEnabled(!m_physical.floors.isEmpty());
     m_floorMenu->setEnabled(m_physicalWritable);
@@ -1761,7 +1810,7 @@ void NetworkMapPage::rebuildPhysical(const QVector<NetworkMapGroup> &groups, con
 
 void NetworkMapPage::refreshAutomaticLocation()
 {
-    if (!isVisible() || !physicalMode() || isReplay()) return;
+    if (!isVisible() || !measurementMode() || isReplay()) return;
     // Providers publish calibrated measurements atomically; no endpoint or
     // remote login is guessed. Expired data disappears at the next refresh.
     QMap<QString,PhysicalEstimate> estimates;
@@ -1818,7 +1867,7 @@ void NetworkMapPage::nextWirelessInterface()
 {
 #ifdef Q_OS_LINUX
     const QString iw=QStandardPaths::findExecutable(QStringLiteral("iw"));
-    if ((m_wirelessInterfaces.isEmpty() && !m_readingLink) || iw.isEmpty() || !isVisible() || !physicalMode() || isReplay()) {
+    if ((m_wirelessInterfaces.isEmpty() && !m_readingLink) || iw.isEmpty() || !isVisible() || !measurementMode() || isReplay()) {
         m_stationSignals=m_pendingSignals;
         m_localLinks=m_pendingLocalLinks;
         if (iw.isEmpty()) m_wirelessStatus=trMap("iw bulunamadı");
@@ -1826,7 +1875,7 @@ void NetworkMapPage::nextWirelessInterface()
             m_wirelessStatus=trMap("Wi-Fi sorguları: %1 başarılı · %2 başarısız").arg(m_wirelessSucceeded).arg(m_wirelessFailed);
         m_wirelessInterfaces.clear();
         m_readingLink=false;
-        if (isVisible() && physicalMode() && !isReplay()) { updatePerformanceLegend(); scheduleUpdate(); }
+        if (isVisible() && measurementMode() && !isReplay()) { updatePerformanceLegend(); scheduleUpdate(); }
         return;
     }
     auto *process=new QProcess(this);
@@ -1897,7 +1946,7 @@ QString NetworkMapPage::locationSignalText(const QString &mac) const
 
 void NetworkMapPage::configureRouterLocation()
 {
-    if (!physicalMode() || isReplay() || !m_physicalWritable) return;
+    if (!measurementMode() || isReplay() || !m_physicalWritable) return;
     bool ok=false;
     const QString target=QInputDialog::getText(this,trMap("Router ölçüm kaynağı"),
         trMap("Yetkili OpenWrt/Linux SSH adresi (kullanıcı@sunucu). Anahtar ve bilinen sunucu gerekli. Kapatmak için boş bırakın."),
@@ -1994,7 +2043,7 @@ void NetworkMapPage::finishRouterLocation(QProcess *process,bool success)
             m_routerStatus=trMap("Router: SSH bağlantısı reddedildi");
     }
     process->deleteLater();
-    if (isVisible() && physicalMode() && !isReplay()) { updatePerformanceLegend(); scheduleUpdate(); }
+    if (isVisible() && measurementMode() && !isReplay()) { updatePerformanceLegend(); scheduleUpdate(); }
 }
 
 QString NetworkMapPage::localLinkText(const QString &ip) const
@@ -2009,7 +2058,7 @@ QString NetworkMapPage::localLinkText(const QString &ip) const
 
 void NetworkMapPage::showLocationDiagnostics()
 {
-    if (!physicalMode() || isReplay()) return;
+    if (!measurementMode() || isReplay()) return;
     int total=0,macs=0,matching=0,manual=0,coordinates=0;
     for (const auto &d:m_devices) {
         if (!d.address.isInSubnet(m_scope,m_prefix)) continue;
@@ -2030,4 +2079,160 @@ void NetworkMapPage::showLocationDiagnostics()
         + QStringLiteral("\n") + m_feedStatus
         + QStringLiteral("\n\n") + trMap("AP bağlantısı oda veya koordinat kanıtı değildir. Üç bağımsız kalibre edilmiş mesafe gerekir."));
     dialog.exec();
+}
+
+void NetworkMapPage::rebuildTopology(const QVector<NetworkMapGroup> &all,
+    const QVector<NetworkMapGroup> &filtered,const QString &groupFilter,const QHostAddress &scope,int prefix)
+{
+    const auto palette=colors();
+    const bool historical=isReplay();
+    const auto previousCenter=m_view->mapToScene(m_view->viewport()->rect().center());
+    QVector<Device> inventory;
+    QSet<QString> visible;
+    for (const auto &group:all) inventory+=group.devices;
+    for (const auto &group:filtered) {
+        if (!groupFilter.isEmpty() && group.cidr()!=groupFilter) continue;
+        for (const auto &d:group.devices) visible.insert(d.address.toString());
+    }
+    QVector<TopologyRoute> routes;
+#ifdef Q_OS_LINUX
+    if (!historical) {
+        QFile file(QStringLiteral("/proc/net/route"));
+        if (file.open(QIODevice::ReadOnly)) routes=NetworkTopology::linuxDefaultRoutes(file.read(1024*1024));
+    }
+#endif
+    QJsonObject external;
+    if (!historical) {
+        QFile file(QDir(physicalDirectory()).filePath(QStringLiteral("topology.json")));
+        if (file.open(QIODevice::ReadOnly) && file.size()<=2*1024*1024) {
+            const auto document=QJsonDocument::fromJson(file.readAll());
+            if (document.isObject()) external=document.object();
+        }
+    }
+    const auto iface=QNetworkInterface::interfaceFromIndex(m_interfaceIndex);
+    QSet<QString> scopedLocal;
+    if (!historical)
+        for (const auto &entry:iface.addressEntries())
+            if (m_localAddresses.contains(entry.ip().toString())) scopedLocal.insert(entry.ip().toString());
+    m_topology=NetworkTopology::build(inventory,scope,prefix,iface.name(),scopedLocal,routes,
+        m_localLinks,m_routerAssociations,m_routerTarget,external,QDateTime::currentDateTimeUtc(),historical);
+    m_rebuilding=true;
+    m_scene->clear();
+    m_scene->setBackgroundBrush(palette.canvas);
+    m_visibleOrder.clear();
+    m_visibleCount=0;
+    QGraphicsItem *selection=nullptr;
+    QMap<QString,QPointF> positions;
+    const int columns=columnsForWidth(m_view->width());
+    const qreal width=columns*NodeWidth+(columns-1)*Gap+32;
+    qreal y=12;
+    const auto heading=[&](const QString &title) {
+        sceneText(m_scene,title,palette.gold,{16,y},15,true);
+        y+=30;
+    };
+    const auto infrastructureTitle=[&](const QString &id) {
+        if (id.startsWith(QStringLiteral("gateway:"))) return trMap("Varsayılan ağ geçidi");
+        if (id.startsWith(QStringLiteral("subnet:"))) return trMap("Mantıksal ağ");
+        return trMap("Erişim noktası");
+    };
+    const auto drawInfrastructure=[&](const QString &id,const QPointF &p) {
+        auto *box=m_scene->addRect(QRectF(p,QSizeF(NodeWidth,NodeHeight)),QPen(palette.border),QBrush(palette.raised));
+        box->setData(8,id);
+        box->setToolTip(infrastructureTitle(id)+QStringLiteral(" · ")+m_topology.infrastructure.value(id).toHtmlEscaped());
+        sceneText(m_scene,infrastructureTitle(id),palette.gold,p+QPointF(10,8),13,true);
+        auto *label=sceneText(m_scene,QFontMetrics(QApplication::font()).elidedText(m_topology.infrastructure.value(id),
+            Qt::ElideRight,int(NodeWidth-20)),palette.text,p+QPointF(10,34),13);
+        label->setToolTip(box->toolTip());
+        positions.insert(id,p+QPointF(NodeWidth/2,NodeHeight/2));
+    };
+    QSet<QString> infrastructureDevices,observed;
+    for (const auto &link:m_topology.links) {
+        if (link.evidence==TopologyEvidence::Route || link.evidence==TopologyEvidence::WifiAssociation)
+            infrastructureDevices.insert(link.to);
+        if (link.evidence!=TopologyEvidence::Logical && link.evidence!=TopologyEvidence::Stale) {
+            observed.insert(link.from);observed.insert(link.to);
+        }
+    }
+    const auto drawDevice=[&](const QString &id,const QPointF &p) {
+        const auto d=m_topology.devices.value(id);
+        auto assessment=m_security.value(d.address.toIPv4Address());
+        QString status=trMap("Bağlantı bilinmiyor");
+        QColor color=palette.muted;
+        for (const auto &link:m_topology.links) {
+            if (link.from!=id && link.to!=id) continue;
+            if (link.evidence==TopologyEvidence::Route && link.to==id) {
+                assessment.kind=MapDeviceKind::Router;status=trMap("Varsayılan ağ geçidi");color=palette.online;break;
+            }
+            if (link.evidence==TopologyEvidence::WifiAssociation && link.to==id) {
+                assessment.kind=MapDeviceKind::AccessPoint;status=trMap("Erişim noktası");color=palette.online;break;
+            }
+            if (link.evidence!=TopologyEvidence::Logical && link.evidence!=TopologyEvidence::Stale) {
+                status=topologyEvidenceText(link.evidence);
+                color=link.evidence==TopologyEvidence::SwitchFdb?palette.warning:palette.online;
+            }
+        }
+        auto *node=new DeviceNode(d,!historical&&m_localAddresses.contains(id),palette,MapPerformanceLayer::Off,
+            {},status,color,assessment,false);
+        node->setPos(p);m_scene->addItem(node);
+        positions.insert(id,p+QPointF(NodeWidth/2,NodeHeight/2));
+        m_visibleOrder.append(id);++m_visibleCount;
+        if (id==m_selected) selection=node;
+    };
+    const auto layoutSection=[&](const QString &title,const QStringList &ids,bool synthetic) {
+        if (ids.isEmpty()) return;
+        heading(title);
+        for (int i=0;i<ids.size();++i) {
+            const QPointF p(16+(i%columns)*(NodeWidth+Gap),y+(i/columns)*(NodeHeight+Gap));
+            if (synthetic) drawInfrastructure(ids.at(i),p); else drawDevice(ids.at(i),p);
+        }
+        y+=((ids.size()+columns-1)/columns)*(NodeHeight+Gap)+18;
+    };
+    layoutSection(trMap("Ağ altyapısı"),m_topology.infrastructure.keys(),true);
+    QStringList infra,known,unknown;
+    for (auto it=m_topology.devices.cbegin();it!=m_topology.devices.cend();++it) {
+        if (!visible.contains(it.key())) continue;
+        if (infrastructureDevices.contains(it.key())) infra.append(it.key());
+        else if (observed.contains(it.key())) known.append(it.key());
+        else unknown.append(it.key());
+    }
+    layoutSection(trMap("Tespit edilen altyapı cihazları"),infra,false);
+    layoutSection(trMap("İlişkisi gözlemlenen cihazlar"),known,false);
+    layoutSection(trMap("Yalnızca ağ üyeliği bilinen cihazlar"),unknown,false);
+    // Large graphs remain readable: select a device to isolate its edges.
+    const bool isolate=m_topology.links.size()>48;
+    for (const auto &link:m_topology.links) {
+        if (!positions.contains(link.from)||!positions.contains(link.to)) continue;
+        if (isolate && link.from!=m_selected && link.to!=m_selected) continue;
+        QColor color=link.evidence==TopologyEvidence::Stale||link.evidence==TopologyEvidence::Logical
+            ? palette.muted : link.evidence==TopologyEvidence::SwitchFdb ? palette.warning : palette.online;
+        const auto style=link.evidence==TopologyEvidence::Stale?Qt::DotLine:
+            link.evidence==TopologyEvidence::Logical||link.evidence==TopologyEvidence::SwitchFdb?Qt::DashLine:Qt::SolidLine;
+        QPen pen(color,link.from==m_selected||link.to==m_selected?2.4:1.25,style);
+        pen.setCosmetic(true);
+        const auto a=positions.value(link.from),b=positions.value(link.to);
+        QPainterPath path(a);
+        const qreal mid=(a.y()+b.y())/2;
+        path.lineTo(a.x(),mid);path.lineTo(b.x(),mid);path.lineTo(b);
+        auto *edge=m_scene->addPath(path,pen);
+        edge->setZValue(-2);edge->setData(9,int(link.evidence));
+        edge->setToolTip(topologyEvidenceText(link.evidence)+QStringLiteral(" · ")+link.detail.toHtmlEscaped());
+    }
+    if (isolate) sceneText(m_scene,trMap("Büyük ağ · Bağlantıları görmek için cihaz seçin."),palette.muted,{16,y},13);
+    if (selection) selection->setSelected(true); else m_selected.clear();
+    m_rebuilding=false;
+    m_scene->setSceneRect(QRectF(-12,0,width+24,qMax<qreal>(y+36,200)));
+    m_count->setText(trMap("%1 / %2 cihaz").arg(m_visibleCount).arg(inventory.size()));
+    m_scopeLabel->setText(trMap("Akıllı ağ topolojisi")+QStringLiteral(" · ")+scope.toString()+QLatin1Char('/')+QString::number(prefix));
+    m_empty->setVisible(m_visibleCount==0);
+    m_empty->setText(trMap("Eşleşen cihaz bulunamadı"));
+    if (m_needsFit && isVisible()) {
+        fitMap();
+        if (m_view->transform().m11()<0.4) {
+            m_view->resetTransform();static_cast<MapView *>(m_view)->zoomBy(0.6);m_view->centerOn(QPointF(width/2,200));
+        }
+        m_needsFit=false;
+    } else m_view->centerOn(previousCenter);
+    if (m_focusSelection && selection) m_view->ensureVisible(selection,30,30);
+    m_focusSelection=false;
+    updateZoomLabel();updateDetails();
 }
