@@ -489,6 +489,10 @@ NetworkMapPage::NetworkMapPage(QWidget *parent, const QString &physicalStoragePa
     floorMenu->addAction(trMap("Router ölçüm kaynağı"), this, &NetworkMapPage::configureRouterLocation);
     m_floorMenu->setMenu(floorMenu);
     physicalControls->addWidget(m_floorMenu);
+    m_locationDiagnostics=new QPushButton(trMap("Ölçüm durumu"),m_physicalPanel);
+    m_locationDiagnostics->setObjectName("MapLocationDiagnostics");
+    physicalControls->addWidget(m_locationDiagnostics);
+    connect(m_locationDiagnostics,&QPushButton::clicked,this,&NetworkMapPage::showLocationDiagnostics);
     layout->addWidget(m_physicalPanel);
     m_physicalPanel->hide();
     loadPhysicalMap();
@@ -1034,7 +1038,8 @@ void NetworkMapPage::updatePerformanceLegend()
         for (const auto &d:m_devices) {
             if (!d.address.isInSubnet(m_scope,m_prefix)) continue;
             const auto mac=NetworkSecurityModel::identity(d);
-            if (m_stationSignals.contains(mac) || m_anchorSignals.contains(mac) || m_routerSignals.contains(mac)) ++measured;
+            if (m_stationSignals.contains(mac) || m_anchorSignals.contains(mac) || m_routerAssociations.contains(mac)
+                || m_localLinks.contains(d.address.toString())) ++measured;
             if (!m_physical.location(d) && !m_security.value(d.address.toIPv4Address()).multipleAddresses
                 && m_autoLocations.contains(mac) && m_physical.hasFloor(m_autoLocations.value(mac).floorId)) ++estimated;
         }
@@ -1359,7 +1364,9 @@ void NetworkMapPage::updateDetails()
                 details += QStringLiteral(" · ") + trMap("Konum kaydı için MAC adresi gerekir.");
         }
         const auto signal=locationSignalText(mac);
+        const auto link=localLinkText(d.address.toString());
         if (!signal.isEmpty()) details += QLatin1Char('\n') + signal;
+        if (!link.isEmpty()) details += QLatin1Char('\n') + link;
         if (m_anchorSignals.contains(mac))
             details += QStringLiteral(" · ") + trMap("%1 ölçüm noktası").arg(m_anchorSignals.value(mac).anchors);
         if (!automatic && !signal.isEmpty())
@@ -1691,9 +1698,9 @@ void NetworkMapPage::rebuildPhysical(const QVector<NetworkMapGroup> &groups, con
             const QString status = placed ? (automatic ? trMap("Otomatik tahmin")
                 : location->room.isEmpty() ? trMap("Elle yerleştirildi") : location->room)
                 : location && !assessment.multipleAddresses ? trMap("Diğer kat")
-                : !historical && !locationSignalText(mac).isEmpty()
-                    ? locationSignalText(mac)
-                    : trMap("Konum bilinmiyor");
+                : !historical && !localLinkText(ip).isEmpty() ? localLinkText(ip)
+                : !historical && !locationSignalText(mac).isEmpty() ? locationSignalText(mac)
+                : trMap("Konum bilinmiyor");
             auto *node = new DeviceNode(device,!historical && m_localAddresses.contains(ip),palette,
                 MapPerformanceLayer::Off,{},status,placed ? (automatic ? palette.warning : palette.gold) : palette.muted,assessment,false);
             m_scene->addItem(node);
@@ -1761,6 +1768,8 @@ void NetworkMapPage::refreshAutomaticLocation()
     QMap<QString,PhysicalSignal> evidence;
     QMap<QString,QVector<PhysicalRangeHint>> hints;
     QFile feed(QDir(physicalDirectory()).filePath(QStringLiteral("ranging.json")));
+    m_feedStatus=trMap("Referans ölçüm dosyası yok");
+    if (feed.exists()) m_feedStatus=trMap("Referans ölçüm dosyası okunamadı");
     if (feed.open(QIODevice::ReadOnly) && feed.size() <= 2*1024*1024) {
         QJsonParseError error;
         const auto document=QJsonDocument::fromJson(feed.readAll(),&error);
@@ -1769,6 +1778,9 @@ void NetworkMapPage::refreshAutomaticLocation()
             estimates=PhysicalLocation::estimates(document.object(),m_physical,now);
             evidence=PhysicalLocation::signalEvidence(document.object(),m_physical,now);
             hints=PhysicalLocation::rangeHints(document.object(),m_physical,now);
+            m_feedStatus=estimates.isEmpty() && evidence.isEmpty() && hints.isEmpty()
+                ? trMap("Referans verisi geçersiz, eski veya yetersiz")
+                : trMap("Referans: %1 konum · %2 sinyal · %3 mesafe kaydı").arg(estimates.size()).arg(evidence.size()).arg(hints.size());
         }
     }
     m_autoLocations=estimates;
@@ -1779,8 +1791,11 @@ void NetworkMapPage::refreshAutomaticLocation()
     scheduleUpdate();
 #ifdef Q_OS_LINUX
     if (m_wirelessProcess) return;
-    m_stationSignals.clear();
     m_pendingSignals.clear();
+    m_pendingLocalLinks.clear();
+    m_wirelessSucceeded=0;
+    m_wirelessFailed=0;
+    m_readingLink=false;
     m_wirelessInterfaces.clear();
     for (const auto &iface:QNetworkInterface::allInterfaces()) {
         if (!iface.flags().testFlag(QNetworkInterface::IsUp)) continue;
@@ -1791,7 +1806,11 @@ void NetworkMapPage::refreshAutomaticLocation()
             m_wirelessInterfaces.append(name);
         if (m_wirelessInterfaces.size()>=8) break;
     }
+    if (m_wirelessInterfaces.isEmpty()) m_wirelessStatus=trMap("Etkin Wi-Fi arayüzü yok");
+    else m_wirelessStatus=trMap("Wi-Fi ölçümü sürüyor");
     nextWirelessInterface();
+#else
+    m_wirelessStatus=trMap("Yerel Wi-Fi ölçümü yalnızca Linux'ta destekleniyor");
 #endif
 }
 
@@ -1799,9 +1818,14 @@ void NetworkMapPage::nextWirelessInterface()
 {
 #ifdef Q_OS_LINUX
     const QString iw=QStandardPaths::findExecutable(QStringLiteral("iw"));
-    if (m_wirelessInterfaces.isEmpty() || iw.isEmpty() || !isVisible() || !physicalMode() || isReplay()) {
+    if ((m_wirelessInterfaces.isEmpty() && !m_readingLink) || iw.isEmpty() || !isVisible() || !physicalMode() || isReplay()) {
         m_stationSignals=m_pendingSignals;
+        m_localLinks=m_pendingLocalLinks;
+        if (iw.isEmpty()) m_wirelessStatus=trMap("iw bulunamadı");
+        else if (m_wirelessSucceeded+m_wirelessFailed>0)
+            m_wirelessStatus=trMap("Wi-Fi sorguları: %1 başarılı · %2 başarısız").arg(m_wirelessSucceeded).arg(m_wirelessFailed);
         m_wirelessInterfaces.clear();
+        m_readingLink=false;
         if (isVisible() && physicalMode() && !isReplay()) { updatePerformanceLegend(); scheduleUpdate(); }
         return;
     }
@@ -1816,8 +1840,12 @@ void NetworkMapPage::nextWirelessInterface()
     connect(process,&QProcess::errorOccurred,this,[this,process](QProcess::ProcessError error){
         if (error==QProcess::FailedToStart) finishWirelessRead(process,false);
     });
-    const auto name=m_wirelessInterfaces.takeFirst();
-    process->start(iw,{QStringLiteral("dev"),name,QStringLiteral("station"),QStringLiteral("dump")});
+    if (!m_readingLink) {
+        m_wirelessInterface=m_wirelessInterfaces.takeFirst();
+        process->start(iw,{QStringLiteral("dev"),m_wirelessInterface,QStringLiteral("station"),QStringLiteral("dump")});
+    } else {
+        process->start(iw,{QStringLiteral("dev"),m_wirelessInterface,QStringLiteral("link")});
+    }
     QTimer::singleShot(1800,process,[process]{ if (process->state()!=QProcess::NotRunning) process->kill(); });
 #endif
 }
@@ -1827,10 +1855,24 @@ void NetworkMapPage::finishWirelessRead(QProcess *process,bool success)
     if (process!=m_wirelessProcess) return;
     const auto output=process->readAllStandardOutput();
     if (success && output.size()<=256*1024) {
-        const auto readings=PhysicalLocation::stationSignals(output);
-        for (auto it=readings.cbegin();it!=readings.cend();++it)
-            m_pendingSignals[it.key()]=qMax(m_pendingSignals.value(it.key(),-127),it.value());
-    }
+        ++m_wirelessSucceeded;
+        if (m_readingLink) {
+            const auto link=PhysicalLocation::connectedLink(output);
+            if (link) {
+                const auto iface=QNetworkInterface::interfaceFromName(m_wirelessInterface);
+                for (const auto &entry:iface.addressEntries()) {
+                    const auto ip=entry.ip();
+                    if (ip.protocol()==QAbstractSocket::IPv4Protocol)
+                        m_pendingLocalLinks.insert(ip.toString(),*link);
+                }
+            }
+        } else {
+            const auto readings=PhysicalLocation::stationSignals(output);
+            for (auto it=readings.cbegin();it!=readings.cend();++it)
+                m_pendingSignals[it.key()]=qMax(m_pendingSignals.value(it.key(),-127),it.value());
+        }
+    } else ++m_wirelessFailed;
+    m_readingLink=!m_readingLink;
     m_wirelessProcess=nullptr;
     process->deleteLater();
     nextWirelessInterface();
@@ -1842,8 +1884,12 @@ QString NetworkMapPage::locationSignalText(const QString &mac) const
         const auto e=m_anchorSignals.value(mac);
         return QStringLiteral("%1 · %2 dBm").arg(e.anchor).arg(e.dbm);
     }
-    if (m_routerSignals.contains(mac))
-        return trMap("Router: %1 dBm").arg(m_routerSignals.value(mac));
+    if (m_routerAssociations.contains(mac)) {
+        const auto record=m_routerAssociations.value(mac);
+        QString result=trMap("AP: %1").arg(record.accessPoint);
+        if (record.dbm) result+=QStringLiteral(" · %1 dBm").arg(*record.dbm);
+        return result;
+    }
     if (m_stationSignals.contains(mac))
         return trMap("Yerel Wi-Fi eş sinyali: %1 dBm").arg(m_stationSignals.value(mac));
     return {};
@@ -1871,7 +1917,7 @@ void NetworkMapPage::configureRouterLocation()
     }
     ++m_routerGeneration;
     m_routerTarget=target;
-    m_routerSignals.clear();
+    m_routerAssociations.clear();
     m_routerStatus.clear();
     if (m_routerProcess) {
         auto *old=m_routerProcess;
@@ -1888,7 +1934,7 @@ void NetworkMapPage::readRouterLocation()
     if (m_routerTarget.isEmpty() || m_routerProcess) return;
     const auto ssh=QStandardPaths::findExecutable(QStringLiteral("ssh"));
     if (ssh.isEmpty()) {
-        m_routerSignals.clear();
+        m_routerAssociations.clear();
         m_routerStatus=trMap("SSH istemcisi bulunamadı");
         return;
     }
@@ -1903,9 +1949,16 @@ void NetworkMapPage::readRouterLocation()
     });
     // Fixed read-only command; target is validated, no user-controlled shell fragments,
     // no password prompt, unknown host keys are never accepted automatically.
-    const QString command=QStringLiteral("command -v iw >/dev/null || exit 1; "
-        "iw dev | awk '/Interface / {i=$2} /type AP$/ {print i}' | "
-        "while IFS= read -r i; do iw dev \"$i\" station dump || exit 1; done");
+    const QString command=QStringLiteral("export LC_ALL=C; found=0; "
+        "if command -v ubus >/dev/null; then "
+        "for ap in $(ubus list 'hostapd.*'); do "
+        "data=$(ubus call \"$ap\" get_clients 2>/dev/null) || continue; "
+        "printf 'LEORADAR_UBUS %s\\n%s\\n' \"${ap#hostapd.}\" \"$data\"; found=1; done; fi; "
+        "if command -v iw >/dev/null; then "
+        "for i in $(iw dev | awk '/Interface / {i=$2} /type AP$/ {print i}'); do "
+        "data=$(iw dev \"$i\" station dump 2>/dev/null) || continue; "
+        "printf 'LEORADAR_IW %s\\n%s\\n' \"$i\" \"$data\"; found=1; done; fi; "
+        "[ \"$found\" = 1 ]");
     process->start(ssh,{QStringLiteral("-oBatchMode=yes"),QStringLiteral("-oStrictHostKeyChecking=yes"),
         QStringLiteral("-oConnectTimeout=3"),QStringLiteral("-oNumberOfPasswordPrompts=0"),
         QStringLiteral("-oClearAllForwardings=yes"),QStringLiteral("-T"),
@@ -1918,10 +1971,55 @@ void NetworkMapPage::finishRouterLocation(QProcess *process,bool success)
     if (process!=m_routerProcess) return;
     m_routerProcess=nullptr;
     const auto output=process->readAllStandardOutput();
-    m_routerSignals=success && output.size()<=512*1024 ? PhysicalLocation::stationSignals(output) : QMap<QString,int>{};
+    m_routerAssociations=success && output.size()<=512*1024
+        ? PhysicalLocation::routerAssociations(output) : QMap<QString,WirelessAssociation>{};
     m_routerStatus=success && output.size()<=512*1024
-        ? trMap("Router ölçümü: %1").arg(m_routerSignals.size())
+        ? trMap("Router ölçümü: %1").arg(m_routerAssociations.size())
         : trMap("Router ölçümü başarısız · SSH ve iw kontrol edin");
+    if (!success) {
+        const auto error=QString::fromUtf8(process->readAllStandardError());
+        if (error.contains(QStringLiteral("Permission denied"),Qt::CaseInsensitive))
+            m_routerStatus=trMap("Router: SSH kimlik doğrulaması başarısız");
+        else if (error.contains(QStringLiteral("Host key verification failed"),Qt::CaseInsensitive))
+            m_routerStatus=trMap("Router: SSH sunucu anahtarı doğrulanamadı");
+        else if (error.contains(QStringLiteral("Connection refused"),Qt::CaseInsensitive))
+            m_routerStatus=trMap("Router: SSH bağlantısı reddedildi");
+    }
     process->deleteLater();
     if (isVisible() && physicalMode() && !isReplay()) { updatePerformanceLegend(); scheduleUpdate(); }
+}
+
+QString NetworkMapPage::localLinkText(const QString &ip) const
+{
+    if (!m_localAddresses.contains(ip) || !m_localLinks.contains(ip)) return {};
+    const auto link=m_localLinks.value(ip);
+    QString result=trMap("Bağlı AP: %1").arg(link.accessPoint);
+    if (link.dbm) result+=QStringLiteral(" · %1 dBm").arg(*link.dbm);
+    if (link.frequencyMHz) result+=QStringLiteral(" · %1 MHz").arg(link.frequencyMHz);
+    return result;
+}
+
+void NetworkMapPage::showLocationDiagnostics()
+{
+    if (!physicalMode() || isReplay()) return;
+    int total=0,macs=0,matching=0,manual=0,coordinates=0;
+    for (const auto &d:m_devices) {
+        if (!d.address.isInSubnet(m_scope,m_prefix)) continue;
+        ++total;
+        const auto mac=NetworkSecurityModel::identity(d);
+        if (!mac.isEmpty()) ++macs;
+        if (!locationSignalText(mac).isEmpty() || !localLinkText(d.address.toString()).isEmpty()) ++matching;
+        if (m_physical.location(d)) ++manual;
+        else if (m_autoLocations.contains(mac) && !m_security.value(d.address.toIPv4Address()).multipleAddresses) ++coordinates;
+    }
+    QMessageBox dialog(this);
+    dialog.setWindowTitle(trMap("Ölçüm durumu"));
+    dialog.setTextFormat(Qt::PlainText);
+    dialog.setText(trMap("Cihaz: %1 · MAC: %2 · Eşleşen ölçüm: %3").arg(total).arg(macs).arg(matching)
+        + QStringLiteral("\n") + trMap("Elle yerleştirilen: %1 · Otomatik koordinat: %2").arg(manual).arg(coordinates)
+        + QStringLiteral("\n\n") + m_wirelessStatus
+        + QStringLiteral("\n") + (m_routerTarget.isEmpty()?trMap("Router ölçümü yapılandırılmadı"):m_routerStatus)
+        + QStringLiteral("\n") + m_feedStatus
+        + QStringLiteral("\n\n") + trMap("AP bağlantısı oda veya koordinat kanıtı değildir. Üç bağımsız kalibre edilmiş mesafe gerekir."));
+    dialog.exec();
 }

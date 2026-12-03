@@ -58,6 +58,8 @@ private:
     void loadPhysicalMap();
     void refreshAutomaticLocation();
     void configureRouterLocation();
+    void showLocationDiagnostics();
+    QString localLinkText(const QString &ip) const;
     void readRouterLocation();
     void finishRouterLocation(QProcess *process, bool success);
     QString locationSignalText(const QString &mac) const;
@@ -103,7 +105,15 @@ private:
     QMap<QString, PhysicalEstimate> m_autoLocations;
     QMap<QString, PhysicalSignal> m_anchorSignals;
     QMap<QString,QVector<PhysicalRangeHint>> m_rangeHints;
-    QMap<QString, int> m_routerSignals;
+    QMap<QString, WirelessAssociation> m_routerAssociations;
+    QMap<QString, WirelessAssociation> m_localLinks;
+    QMap<QString, WirelessAssociation> m_pendingLocalLinks;
+    QString m_wirelessStatus;
+    QString m_feedStatus;
+    QString m_wirelessInterface;
+    bool m_readingLink{false};
+    int m_wirelessSucceeded{0};
+    int m_wirelessFailed{0};
     QString m_routerTarget;
     QString m_routerStatus;
     QProcess *m_routerProcess{};
@@ -120,6 +130,7 @@ private:
     QWidget *m_physicalPanel{};
     QComboBox *m_floorSelector{};
     QToolButton *m_floorMenu{};
+    QPushButton *m_locationDiagnostics{};
     QPushButton *m_addFloor{};
     QPushButton *m_room{};
     QPushButton *m_unplace{};
