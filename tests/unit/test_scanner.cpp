@@ -593,6 +593,43 @@ private slots:
         }
     }
 
+    void scanInvokesResultCallbacksConcurrently()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.0.2.0");
+        request.prefixLength = 29;
+
+        std::atomic_int activeCallbacks{0};
+        std::atomic_int maximumConcurrentCallbacks{0};
+        std::atomic_int callbackCount{0};
+        const auto onResult = [&](const ScanResult &) {
+            const int active =
+                activeCallbacks.fetch_add(1, std::memory_order_relaxed) + 1;
+            int observed = maximumConcurrentCallbacks.load(std::memory_order_relaxed);
+            while (active > observed
+                   && !maximumConcurrentCallbacks.compare_exchange_weak(
+                       observed, active, std::memory_order_relaxed)) {
+            }
+            callbackCount.fetch_add(1, std::memory_order_relaxed);
+            QThread::msleep(15);
+            activeCallbacks.fetch_sub(1, std::memory_order_relaxed);
+        };
+        const NetworkScanner::ProbeFunction reachableProbe =
+            [](const QString &, int, const NetworkScanner::CancelCheck &) {
+                return NetworkScanner::ProbeResult{
+                    NetworkScanner::ProbeOutcome::Reachable, {}};
+            };
+
+        const ScanReport report = NetworkScanner::scan(
+            request, [] { return false; }, onResult, reachableProbe);
+
+        QVERIFY2(report.error.isEmpty(), qPrintable(report.error));
+        QVERIFY(!report.cancelled);
+        QCOMPARE(callbackCount.load(std::memory_order_relaxed), 6);
+        QVERIFY(maximumConcurrentCallbacks.load(std::memory_order_relaxed) > 1);
+        QCOMPARE(report.results.size(), 6);
+    }
+
     void scanReportsInjectedProbeFailures()
     {
         ScanRequest request;
