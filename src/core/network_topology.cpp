@@ -1,6 +1,7 @@
 #include "network_topology.h"
 #include "network_map.h"
 #include <QJsonArray>
+#include <QStringList>
 #include <QRegularExpression>
 #include <algorithm>
 
@@ -30,10 +31,39 @@ QVector<TopologyRoute> NetworkTopology::linuxDefaultRoutes(const QByteArray &dat
     return result;
 }
 
+QVector<TopologyNeighbor> NetworkTopology::localNeighbors(const QByteArray &data)
+{
+    QVector<TopologyNeighbor> result;
+    if (data.size()>1024*1024) return result;
+    // lldpcli keyvalue may repeat keys for multiple neighbors on one port.
+    // Reject ambiguous groups rather than mix chassis and port fields.
+    struct Fields { QMap<QString,QString> values; bool ambiguous{false}; };
+    QMap<QString,Fields> interfaces;
+    static const QRegularExpression key(QStringLiteral("^lldp\\.(.+)\\.(chassis\\.mac|port\\.ifname|port\\.descr|via)=(.*)$"));
+    for (const auto &line:QString::fromUtf8(data).split('\n')) {
+        const auto m=key.match(line.trimmed());
+        if (!m.hasMatch()) continue;
+        auto &fields=interfaces[m.captured(1)];
+        const auto field=m.captured(2),value=m.captured(3);
+        if (fields.values.contains(field)) fields.ambiguous=true;
+        fields.values.insert(field,value);
+    }
+    for (auto it=interfaces.cbegin();it!=interfaces.cend();++it) {
+        if (it->ambiguous) continue;
+        const auto mac=macKey(it->values.value(QStringLiteral("chassis.mac")));
+        const auto via=it->values.value(QStringLiteral("via")).toUpper();
+        if (mac.isEmpty() || (via!=QStringLiteral("LLDP") && !via.startsWith(QStringLiteral("CDP")))) continue;
+        result.append({it.key(),mac,it->values.value(QStringLiteral("port.ifname"),
+            it->values.value(QStringLiteral("port.descr"))).left(100),
+            via==QStringLiteral("LLDP")?TopologyEvidence::Lldp:TopologyEvidence::Cdp});
+    }
+    return result;
+}
+
 TopologyGraph NetworkTopology::build(const QVector<Device> &devices,const QHostAddress &scope,int prefix,
     const QString &interfaceName,const QSet<QString> &localAddresses,const QVector<TopologyRoute> &routes,
     const QMap<QString,WirelessAssociation> &localLinks,const QMap<QString,WirelessAssociation> &routerLinks,
-    const QString &routerSource,const QJsonObject &external,const QDateTime &now,bool historical)
+    const QString &routerSource,const QJsonObject &external,const QDateTime &now,bool historical,const QVector<TopologyNeighbor> &neighbors)
 {
     TopologyGraph graph;
     if (prefix<20 || prefix>30 || scope.protocol()!=QAbstractSocket::IPv4Protocol) return graph;
@@ -92,6 +122,19 @@ TopologyGraph NetworkTopology::build(const QVector<Device> &devices,const QHostA
                 graph.infrastructure.insert(ap,it->accessPoint);
                 add(device,ap,TopologyEvidence::WifiAssociation,it->dbm?QString::number(*it->dbm)+QStringLiteral(" dBm"):QString());
             }
+        for (const auto &neighbor:neighbors) {
+            if (interfaceName.isEmpty() || neighbor.interfaceName!=interfaceName) continue;
+            const auto mac=macKey(neighbor.mac);
+            if (mac.isEmpty()) continue;
+            QString peer=resolveMac(mac);
+            if (peer.isEmpty()) {
+                peer=QStringLiteral("neighbor:")+mac;
+                graph.infrastructure.insert(peer,mac);
+            }
+            for (const auto &local:localAddresses)
+                if (graph.devices.contains(local))
+                    add(local,peer,neighbor.evidence,neighbor.interfaceName+QStringLiteral(" · ")+neighbor.port);
+        }
         // Optional authorized controller snapshot. Resolve only unique observed MACs.
         const auto stamp=QDateTime::fromString(external.value("measuredUtc").toString(),Qt::ISODateWithMs);
         const auto links=external.value("links").toArray();

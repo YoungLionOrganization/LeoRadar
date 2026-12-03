@@ -46,6 +46,57 @@ Open **Network Map** and start a scan (or open the map after scanning). The disp
 This is a logical discovery map, not a physical topology or routing graph. Address grouping is not evidence of switches, links, actual subnet boundaries, gateway identity or internet connectivity. No synthetic devices or guessed gateway nodes are created.
 
 
+### Intelligent Network Topology
+
+Choose **Intelligent network topology** in the map-mode selector. The graph separates
+infrastructure nodes, devices with observed relationships, and devices with only
+logical subnet membership. All device cards retain the normal thumbnails and inspector.
+
+- Linux default gateways come from the kernel's IPv4 route table, restricted to the
+  selected interface and subnet. A route edge describes the local host, not every
+  device's gateway; policy routing and other route tables are not fully represented.
+- Wi-Fi relationships come from actual local BSSID and authorized router station
+  measurements. AP interface names are not silently merged with BSSID or gateway MACs.
+- When `lldpcli` is installed and its running daemon is readable, LeoRadar reads
+  local LLDP/CDP neighbor records without configuring the daemon. Ambiguous repeated
+  key-value records are discarded. Unscanned neighbors can appear as separate
+  infrastructure nodes. This is local-interface discovery, not a network-wide scan.
+- Solid edges denote observed relationships (including logical local routing);
+  dashed gray edges mean subnet membership, dashed amber edges mean switch FDB
+  forwarding observations rather than guaranteed direct physical links. Dotted gray
+  edges are stale imported observations. On large networks, select a device to
+  reveal its edges instead of drawing all edges simultaneously.
+- No present-day topology data is used in Time Machine: historic scans currently
+  only contain logical address membership.
+
+Optional trusted controller integrations can atomically write
+`physical-map/topology.json` in the application data directory. Example schema
+(illustrative only; use actual observed MACs and timestamp):
+
+```json
+{
+  "schema": 1,
+  "scope": "192.168.1.0/24",
+  "measuredUtc": "<ISO-8601 UTC timestamp>",
+  "links": [
+    {
+      "fromMac": "aa:bb:cc:11:22:33",
+      "toMac": "aa:bb:cc:11:22:44",
+      "type": "lldp",
+      "port": "eth1",
+      "vlan": 10
+    }
+  ]
+}
+```
+
+Accepted types: `lldp`, `cdp`, `fdb`. Only unique scanned MACs in the current
+scope are matched; VLAN and port are supplied metadata. Records over two minutes
+old are stale and over one hour old are discarded. Direct SNMPv3 polling and
+vendor-specific switch management APIs are not bundled. The application never
+guesses management credentials or claims that a subnet or an ICMP response reveals
+physical cabling. No additional mandatory dependency is introduced.
+
 ### Physical Location Map
 
 Select **Physical location** in the map-mode selector. Add named floors (up to 32),

@@ -99,3 +99,7 @@ The optional router SSH source uses an explicitly configured target, a fixed rea
 ### Association discovery and diagnostics
 
 The read-only router collector supports explicitly authorized SSH targets with hostapd/ubus, iw, and iwinfo RPC AP association sources. Parsed records retain the observed AP interface and optional RSSI. Local iw link results associate only local interface IPv4 addresses with the observed BSSID. The measurement status dialog distinguishes missing files, invalid or insufficient ranging data, Wi-Fi query results, authentication/host-key/connect errors, and match coverage. Association evidence is not treated as an exact position.
+
+## Intelligent Network Topology
+
+`NetworkTopology` builds an evidence-typed graph over scoped IPv4 observations. Linux kernel default routes, local Wi-Fi BSSID association, authorized router AP association and readable local lldpcli neighbor records supply distinct relationships. Optional timestamped local controller snapshots supply LLDP/CDP/FDB and VLAN metadata, resolved only against unique observed MACs. Unresolved devices retain dashed subnet membership; stale imported evidence is separately styled. The topology scene is adaptive and reuses thumbnail nodes and inspector; large graphs isolate selected edges. Historical views suppress all current route, association and neighbor data. No topology measurements are invented from latency or names.

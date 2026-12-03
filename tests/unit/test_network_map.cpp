@@ -11,6 +11,15 @@ class NetworkMapTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void localTopologyNeighborsRejectAmbiguousChassis()
+    {
+        const auto neighbors=NetworkTopology::localNeighbors("lldp.eth0.via=LLDP\nlldp.eth0.chassis.mac=aa:bb:cc:11:22:33\nlldp.eth0.port.ifname=swp1\n"
+            "lldp.eth1.via=LLDP\nlldp.eth1.chassis.mac=aa:bb:cc:11:22:44\nlldp.eth1.chassis.mac=aa:bb:cc:11:22:55\n");
+        QCOMPARE(neighbors.size(),1);
+        QCOMPARE(neighbors.first().port,QStringLiteral("swp1"));
+        QVERIFY(neighbors.first().evidence==TopologyEvidence::Lldp);
+    }
+
     void topologyDistinguishesRoutesAssociationsAndLogicalMembership()
     {
         const auto routes=NetworkTopology::linuxDefaultRoutes(

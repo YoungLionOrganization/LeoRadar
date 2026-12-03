@@ -57,6 +57,7 @@ private:
     bool securityMode() const;
     bool physicalMode() const;
     bool topologyMode() const;
+    void refreshTopologyNeighbors();
     bool measurementMode() const;
     void rebuildTopology(const QVector<NetworkMapGroup> &all,const QVector<NetworkMapGroup> &filtered,
         const QString &groupFilter,const QHostAddress &scope,int prefix);
@@ -130,6 +131,9 @@ private:
     QProcess *m_wirelessProcess{};
     int m_previousMode{0};
     TopologyGraph m_topology;
+    QVector<TopologyNeighbor> m_topologyNeighbors;
+    QProcess *m_topologyProcess{};
+    QDateTime m_topologyMeasured;
     bool m_physicalWritable{true};
     QPixmap m_floorImage;
     QRectF m_floorRect;

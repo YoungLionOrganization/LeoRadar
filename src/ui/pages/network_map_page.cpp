@@ -832,6 +832,11 @@ NetworkMapPage::NetworkMapPage(QWidget *parent, const QString &physicalStoragePa
 
 NetworkMapPage::~NetworkMapPage()
 {
+    if (m_topologyProcess) {
+        disconnect(m_topologyProcess,nullptr,this,nullptr);
+        m_topologyProcess->kill();
+        m_topologyProcess->waitForFinished(1000);
+    }
     if (m_routerProcess) {
         disconnect(m_routerProcess,nullptr,this,nullptr);
         m_routerProcess->kill();
@@ -1811,6 +1816,7 @@ void NetworkMapPage::rebuildPhysical(const QVector<NetworkMapGroup> &groups, con
 void NetworkMapPage::refreshAutomaticLocation()
 {
     if (!isVisible() || !measurementMode() || isReplay()) return;
+    if (topologyMode()) refreshTopologyNeighbors();
     // Providers publish calibrated measurements atomically; no endpoint or
     // remote login is guessed. Expired data disappears at the next refresh.
     QMap<QString,PhysicalEstimate> estimates;
@@ -2115,7 +2121,9 @@ void NetworkMapPage::rebuildTopology(const QVector<NetworkMapGroup> &all,
         for (const auto &entry:iface.addressEntries())
             if (m_localAddresses.contains(entry.ip().toString())) scopedLocal.insert(entry.ip().toString());
     m_topology=NetworkTopology::build(inventory,scope,prefix,iface.name(),scopedLocal,routes,
-        m_localLinks,m_routerAssociations,m_routerTarget,external,QDateTime::currentDateTimeUtc(),historical);
+        m_localLinks,m_routerAssociations,m_routerTarget,external,QDateTime::currentDateTimeUtc(),historical,
+        m_topologyMeasured.isValid() && m_topologyMeasured.secsTo(QDateTime::currentDateTimeUtc())<=15
+            ? m_topologyNeighbors : QVector<TopologyNeighbor>{});
     m_rebuilding=true;
     m_scene->clear();
     m_scene->setBackgroundBrush(palette.canvas);
@@ -2133,6 +2141,7 @@ void NetworkMapPage::rebuildTopology(const QVector<NetworkMapGroup> &all,
     const auto infrastructureTitle=[&](const QString &id) {
         if (id.startsWith(QStringLiteral("gateway:"))) return trMap("Varsayılan ağ geçidi");
         if (id.startsWith(QStringLiteral("subnet:"))) return trMap("Mantıksal ağ");
+        if (id.startsWith(QStringLiteral("neighbor:"))) return trMap("LLDP/CDP");
         return trMap("Erişim noktası");
     };
     const auto drawInfrastructure=[&](const QString &id,const QPointF &p) {
@@ -2147,7 +2156,8 @@ void NetworkMapPage::rebuildTopology(const QVector<NetworkMapGroup> &all,
     };
     QSet<QString> infrastructureDevices,observed;
     for (const auto &link:m_topology.links) {
-        if (link.evidence==TopologyEvidence::Route || link.evidence==TopologyEvidence::WifiAssociation)
+        if (link.evidence==TopologyEvidence::Route || link.evidence==TopologyEvidence::WifiAssociation
+            || link.evidence==TopologyEvidence::Lldp || link.evidence==TopologyEvidence::Cdp || link.evidence==TopologyEvidence::SwitchFdb)
             infrastructureDevices.insert(link.to);
         if (link.evidence!=TopologyEvidence::Logical && link.evidence!=TopologyEvidence::Stale) {
             observed.insert(link.from);observed.insert(link.to);
@@ -2235,4 +2245,26 @@ void NetworkMapPage::rebuildTopology(const QVector<NetworkMapGroup> &all,
     if (m_focusSelection && selection) m_view->ensureVisible(selection,30,30);
     m_focusSelection=false;
     updateZoomLabel();updateDetails();
+}
+
+void NetworkMapPage::refreshTopologyNeighbors()
+{
+    if (m_topologyProcess || !topologyMode() || isReplay()) return;
+    const auto executable=QStandardPaths::findExecutable(QStringLiteral("lldpcli"));
+    if (executable.isEmpty()) { m_topologyNeighbors.clear();m_topologyMeasured={};return; }
+    auto *process=new QProcess(this);
+    m_topologyProcess=process;
+    const auto finish=[this,process](bool success) {
+        if (process!=m_topologyProcess) return;
+        const auto output=process->readAllStandardOutput();
+        m_topologyNeighbors=success ? NetworkTopology::localNeighbors(output) : QVector<TopologyNeighbor>{};
+        m_topologyMeasured=QDateTime::currentDateTimeUtc();
+        m_topologyProcess=nullptr;
+        process->deleteLater();
+        if (isVisible() && topologyMode() && !isReplay()) scheduleUpdate();
+    };
+    connect(process,&QProcess::finished,this,[finish](int code,QProcess::ExitStatus status){finish(code==0 && status==QProcess::NormalExit);});
+    connect(process,&QProcess::errorOccurred,this,[finish](QProcess::ProcessError error){if (error==QProcess::FailedToStart) finish(false);});
+    process->start(executable,{QStringLiteral("-f"),QStringLiteral("keyvalue"),QStringLiteral("show"),QStringLiteral("neighbors")});
+    QTimer::singleShot(2000,process,[process]{if (process->state()!=QProcess::NotRunning) process->kill();});
 }

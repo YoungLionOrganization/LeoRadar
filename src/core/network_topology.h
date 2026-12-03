@@ -10,6 +10,11 @@ struct TopologyRoute {
     quint32 metric{};
 };
 
+struct TopologyNeighbor {
+    QString interfaceName, mac, port;
+    TopologyEvidence evidence{TopologyEvidence::Lldp};
+};
+
 struct TopologyLink {
     QString from, to;
     TopologyEvidence evidence{TopologyEvidence::Logical};
@@ -27,10 +32,11 @@ class NetworkTopology final
 public:
     // Linux kernel route table, no packets sent. Only usable default routes.
     static QVector<TopologyRoute> linuxDefaultRoutes(const QByteArray &data);
+    static QVector<TopologyNeighbor> localNeighbors(const QByteArray &data);
     static TopologyGraph build(const QVector<Device> &devices, const QHostAddress &scope, int prefix,
         const QString &interfaceName, const QSet<QString> &localAddresses,
         const QVector<TopologyRoute> &routes,
         const QMap<QString, WirelessAssociation> &localLinks,
         const QMap<QString, WirelessAssociation> &routerLinks, const QString &routerSource,
-        const QJsonObject &external, const QDateTime &now, bool historical = false);
+        const QJsonObject &external, const QDateTime &now, bool historical = false, const QVector<TopologyNeighbor> &neighbors = {});
 };
