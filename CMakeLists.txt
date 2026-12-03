@@ -30,6 +30,8 @@ add_library(leoradar_core STATIC
     src/core/device.h
     src/core/network_map.cpp
     src/core/network_map.h
+    src/core/scan_history.cpp
+    src/core/scan_history.h
     src/platform/neighbor_table.cpp
     src/platform/neighbor_table.h
     src/platform/network_interface_discovery.cpp
