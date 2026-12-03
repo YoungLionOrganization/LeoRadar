@@ -63,6 +63,11 @@ bool NetworkScanner::validateRequest(const ScanRequest &request, QString &error)
 bool NetworkScanner::validateEnvironment(QString &error, const QStringList &searchPaths)
 {
     error.clear();
+#if defined(Q_OS_WIN)
+    Q_UNUSED(searchPaths);
+    // Windows uses the native IP Helper ICMP API and does not require ping.exe.
+    return true;
+#else
     if (QStandardPaths::findExecutable("ping", searchPaths).isEmpty()) {
 #ifdef Q_OS_LINUX
         error = QCoreApplication::translate("LeoRadar", "ping komutu bulunamadı. iputils paketini kurun.");
@@ -76,6 +81,7 @@ bool NetworkScanner::validateEnvironment(QString &error, const QStringList &sear
         return false;
     }
     return true;
+#endif
 }
 
 bool NetworkScanner::parseCidr(const QString &cidr, ScanRequest &request, QString &error)
