@@ -5,6 +5,29 @@ class NetworkMapTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void securityClassificationAndEvidence()
+    {
+        Device d; d.address = QHostAddress("192.168.1.2");
+        d.hostname = "iphone-12"; d.macAddress = "aa:bb:cc:00:11:22";
+        auto assessment = NetworkSecurityModel::classify(d);
+        QVERIFY(assessment.kind == MapDeviceKind::Phone);
+        QVERIFY(assessment.confidence == MapDeviceConfidence::Medium);
+        d.hostname.clear(); d.vendor = "Apple";
+        QVERIFY(NetworkSecurityModel::classify(d).kind == MapDeviceKind::Unknown);
+        d.vendor = "Synology";
+        QVERIFY(NetworkSecurityModel::classify(d).kind == MapDeviceKind::Nas);
+        QVERIFY(NetworkSecurityModel::classify(d).confidence == MapDeviceConfidence::Low);
+        Device previous = d; previous.macAddress = "aa:bb:cc:00:11:33";
+        auto moved = d; moved.address = QHostAddress("192.168.1.3");
+        auto results = NetworkSecurityModel::assess({d,moved}, {previous}, true,
+            {NetworkSecurityModel::identity(d)});
+        assessment = results.value(d.address.toIPv4Address());
+        QVERIFY(assessment.trusted && assessment.newlyObserved && assessment.addressReassigned && assessment.multipleAddresses);
+        QVERIFY(!NetworkSecurityModel::assess({d},{},false).value(d.address.toIPv4Address()).newlyObserved);
+        d.macAddress.clear();
+        QVERIFY(NetworkSecurityModel::identity(d).isEmpty());
+        QVERIFY(!NetworkSecurityModel::assess({d},{},false,{QString()}).value(d.address.toIPv4Address()).trusted);
+    }
     void timeMachineTracksDhcpAndAvoidsIncompleteComparisons()
     {
         HistoryEntry old;

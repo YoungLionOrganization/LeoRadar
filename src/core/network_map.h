@@ -74,3 +74,25 @@ public:
     static MapReplayFrame frame(const QVector<HistoryEntry> &timeline, int index);
     static QVector<Device> devices(const MapReplayFrame &frame, MapReplayFilter filter);
 };
+
+enum class MapDeviceKind { Unknown, Router, Switch, AccessPoint, Computer, Phone, Server, Printer, Camera, IoT, Television, VirtualMachine, Nas, Tablet };
+enum class MapDeviceConfidence { Unknown, Low, Medium };
+struct MapDeviceAssessment {
+    MapDeviceKind kind{MapDeviceKind::Unknown};
+    MapDeviceConfidence confidence{MapDeviceConfidence::Unknown};
+    bool hostnameEvidence{false};
+    bool vendorEvidence{false};
+    bool trusted{false};
+    bool newlyObserved{false};
+    bool addressReassigned{false};
+    bool multipleAddresses{false};
+};
+
+class NetworkSecurityModel final
+{
+public:
+    static QString identity(const Device &device);
+    static MapDeviceAssessment classify(const Device &device);
+    static QMap<quint32, MapDeviceAssessment> assess(const QVector<Device> &devices,
+        const QVector<Device> &baseline, bool hasBaseline, const QSet<QString> &trusted = {});
+};

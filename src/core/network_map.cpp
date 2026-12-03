@@ -4,6 +4,7 @@
 #include <QMap>
 #include <algorithm>
 #include <cmath>
+#include <QRegularExpression>
 
 QString NetworkMapGroup::cidr() const
 {
@@ -202,4 +203,98 @@ QVector<Device> NetworkTimeMachine::devices(const MapReplayFrame &frame, MapRepl
     }
     }
     return {};
+}
+
+QString NetworkSecurityModel::identity(const Device &device)
+{
+    const QString mac = device.macAddress.trimmed().toLower().replace('-', ':');
+    static const QRegularExpression valid(QStringLiteral("^[0-9a-f]{2}(:[0-9a-f]{2}){5}$"));
+    if (!valid.match(mac).hasMatch() || mac == QStringLiteral("00:00:00:00:00:00")
+        || (mac.left(2).toUInt(nullptr, 16) & 1u)) return {};
+    return mac;
+}
+
+MapDeviceAssessment NetworkSecurityModel::classify(const Device &device)
+{
+    using K = MapDeviceKind;
+    MapDeviceAssessment result;
+    const QString hostname = device.hostname.toLower();
+    const QString vendor = device.vendor.toLower();
+    struct Rule { K kind; const char *pattern; };
+    static const Rule rules[] = {
+        {K::Nas, "nas|synology|qnap|truenas|freenas"},
+        {K::Printer, "printer|print|laserjet|deskjet|epson|brother"},
+        {K::Camera, "camera|ipcam|webcam|reolink|hikvision|dahua"},
+        {K::AccessPoint, "access[-_ ]?point|ap|unifi[-_ ]?ap"},
+        {K::Router, "router|gateway|openwrt|mikrotik"},
+        {K::Switch, "switch"},
+        {K::VirtualMachine, "vm|virtualbox|vmware|qemu|hyperv|hyper-v"},
+        {K::Tablet, "ipad|tablet"},
+        {K::Phone, "iphone|android|phone|pixel|galaxy"},
+        {K::Television, "smart[-_ ]?tv|tv|chromecast|roku"},
+        {K::Server, "server|proxmox|pve"},
+        {K::IoT, "esp32|esp8266|tasmota|shelly|sensor|smartplug|iot"},
+        {K::Computer, "desktop|laptop|workstation|macbook|thinkpad|pc|imac"}
+    };
+    for (const auto &rule : rules) {
+        const QRegularExpression pattern(QStringLiteral("(?:^|[^a-z])(?:%1)(?:[^a-z]|$)")
+            .arg(QString::fromLatin1(rule.pattern)));
+        if (!pattern.match(hostname).hasMatch()) continue;
+        if (result.kind != K::Unknown && result.kind != rule.kind)
+            return {};
+        result.kind = rule.kind;
+        result.hostnameEvidence = true;
+        result.confidence = MapDeviceConfidence::Medium;
+    }
+    // Manufacturer strings are hints only. General-purpose vendors are not device types.
+    static const Rule vendorRules[] = {
+        {K::Printer, "epson|brother|lexmark"},
+        {K::Nas, "synology|qnap"},
+        {K::Camera, "hikvision|dahua|reolink"},
+        {K::VirtualMachine, "vmware|virtualbox"},
+        {K::IoT, "espressif"}
+    };
+    for (const auto &rule : vendorRules) {
+        if (!QRegularExpression(QString::fromLatin1(rule.pattern)).match(vendor).hasMatch()) continue;
+        if (result.kind != K::Unknown && result.kind != rule.kind) return {};
+        result.kind = rule.kind;
+        result.vendorEvidence = true;
+        if (!result.hostnameEvidence) result.confidence = MapDeviceConfidence::Low;
+    }
+    return result;
+}
+
+QMap<quint32, MapDeviceAssessment> NetworkSecurityModel::assess(const QVector<Device> &devices,
+    const QVector<Device> &baseline, bool hasBaseline, const QSet<QString> &trusted)
+{
+    QMap<quint32, QString> oldAddresses;
+    QSet<QString> oldIdentities;
+    QMap<QString, QSet<quint32>> currentAddresses;
+    for (const auto &d : baseline) {
+        const auto mac = identity(d);
+        oldAddresses.insert(d.address.toIPv4Address(), mac);
+        if (!mac.isEmpty()) oldIdentities.insert(mac);
+    }
+    for (const auto &d : devices) {
+        const auto mac = identity(d);
+        if (!mac.isEmpty()) currentAddresses[mac].insert(d.address.toIPv4Address());
+    }
+    QMap<quint32, MapDeviceAssessment> result;
+    for (const auto &d : devices) {
+        if (d.address.protocol() != QAbstractSocket::IPv4Protocol) continue;
+        auto assessment = classify(d);
+        const auto ip = d.address.toIPv4Address();
+        const auto mac = identity(d);
+        assessment.trusted = !mac.isEmpty() && trusted.contains(mac);
+        assessment.multipleAddresses = !mac.isEmpty() && currentAddresses.value(mac).size() > 1;
+        if (hasBaseline) {
+            const bool oldIp = oldAddresses.contains(ip);
+            const auto oldMac = oldAddresses.value(ip);
+            assessment.addressReassigned = oldIp && !oldMac.isEmpty() && !mac.isEmpty() && oldMac != mac;
+            assessment.newlyObserved = !mac.isEmpty() && oldIdentities.contains(mac) ? false
+                : !oldIp || assessment.addressReassigned;
+        }
+        result.insert(ip, assessment);
+    }
+    return result;
 }
