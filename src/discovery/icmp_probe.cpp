@@ -1,14 +1,32 @@
+#if defined(Q_OS_WIN)
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <winsock2.h>
+#  include <windows.h>
+#  include <iphlpapi.h>
+#  include <icmpapi.h>
+#endif
+
 #include "icmp_probe.h"
 #include <QCoreApplication>
 
 #include <QAbstractSocket>
 #include <QElapsedTimer>
 #include <QHostAddress>
-#include <QProcess>
-#include <QLocale>
-#include <QRegularExpression>
+#if !defined(Q_OS_WIN)
+#  include <QProcess>
+#  include <QLocale>
+#  include <QRegularExpression>
+#endif
+#include <QtEndian>
 
-#include <cmath>
+#if !defined(Q_OS_WIN)
+#  include <cmath>
+#endif
 
 namespace {
 constexpr int kProcessStartupTimeoutMs = 1000;
@@ -38,6 +56,7 @@ bool isValidTarget(const QString &ip)
     return true;
 }
 
+#if !defined(Q_OS_WIN)
 QStringList pingArguments(const QString &ip, int timeoutMs)
 {
 #ifdef Q_OS_WIN
@@ -95,6 +114,82 @@ NetworkScanner::ProbeResult classifyExitCode(int exitCode, const QByteArray &out
 #endif
 }
 }
+#endif
+
+#if defined(Q_OS_WIN)
+NetworkScanner::ProbeResult runWindowsIcmp(
+    const QString &ip,
+    int timeoutMs,
+    const NetworkScanner::CancelCheck &shouldStop)
+{
+    using Outcome = NetworkScanner::ProbeOutcome;
+
+    if (cancellationRequested(shouldStop))
+        return {Outcome::Cancelled, {}};
+
+    QHostAddress target(ip.trimmed());
+    const IPAddr destination = static_cast<IPAddr>(
+        qToBigEndian(target.toIPv4Address()));
+
+    HANDLE handle = IcmpCreateFile();
+    if (handle == INVALID_HANDLE_VALUE) {
+        const DWORD errorCode = GetLastError();
+        return {Outcome::Failed,
+                QString(QCoreApplication::translate(
+                    "LeoRadar", "Windows ICMP oturumu açılamadı (sistem hata kodu: %1)."))
+                    .arg(errorCode)};
+    }
+
+    struct IcmpHandleGuard final {
+        HANDLE value;
+        ~IcmpHandleGuard() { IcmpCloseHandle(value); }
+    } handleGuard{handle};
+
+    const QByteArray payload("LeoRadar");
+#if defined(_WIN64)
+    using IcmpReply = ICMP_ECHO_REPLY32;
+#else
+    using IcmpReply = ICMP_ECHO_REPLY;
+#endif
+    const DWORD replyBufferSize = static_cast<DWORD>(
+        sizeof(IcmpReply) + payload.size() + 8);
+    QByteArray replyBuffer(static_cast<qsizetype>(replyBufferSize), '\\0');
+
+    // IcmpSendEcho is synchronous, but the timeout is strictly bounded by
+    // NetworkScanner::MaximumTimeoutMs. Cancellation is checked immediately
+    // before and after the native call.
+    const DWORD replyCount = IcmpSendEcho(
+        handle, destination,
+        const_cast<char *>(payload.constData()),
+        static_cast<WORD>(payload.size()), nullptr,
+        replyBuffer.data(), replyBufferSize,
+        static_cast<DWORD>(timeoutMs));
+
+    if (cancellationRequested(shouldStop))
+        return {Outcome::Cancelled, {}};
+
+    if (replyCount > 0) {
+        const auto *reply = reinterpret_cast<const IcmpReply *>(replyBuffer.constData());
+        if (reply->Status == IP_SUCCESS) {
+            return {Outcome::Reachable, {}, static_cast<double>(reply->RoundTripTime)};
+        }
+
+        // The API returned a valid ICMP reply structure, but the destination
+        // did not return a successful echo response (for example, timeout or
+        // an ICMP unreachable response).
+        return {Outcome::NoResponse, {}};
+    }
+
+    const DWORD errorCode = GetLastError();
+    if (errorCode == IP_REQ_TIMED_OUT)
+        return {Outcome::NoResponse, {}};
+
+    return {Outcome::Failed,
+            QString(QCoreApplication::translate(
+                "LeoRadar", "Windows ICMP isteği başarısız oldu (sistem hata kodu: %1)."))
+                .arg(errorCode)};
+}
+#endif
 
 NetworkScanner::ProbeResult IcmpProbe::run(
     const QString &executable,
@@ -107,8 +202,12 @@ NetworkScanner::ProbeResult IcmpProbe::run(
     if (cancellationRequested(shouldStop))
         return {Outcome::Cancelled, {}};
 
+#if defined(Q_OS_WIN)
+    Q_UNUSED(executable);
+#else
     if (executable.trimmed().isEmpty())
         return {Outcome::Failed, QCoreApplication::translate("LeoRadar", "ping çalıştırılabilir dosyasının yolu boş olamaz.")};
+#endif
 
     if (!isValidTarget(ip))
         return {Outcome::Failed, QCoreApplication::translate("LeoRadar", "ICMP keşfi için tek noktaya yayın yapan geçerli bir IPv4 adresi gerekir.")};
@@ -121,6 +220,9 @@ NetworkScanner::ProbeResult IcmpProbe::run(
                     .arg(NetworkScanner::MaximumTimeoutMs)};
     }
 
+#if defined(Q_OS_WIN)
+    return runWindowsIcmp(ip, timeoutMs, shouldStop);
+#else
     QProcess process;
     process.start(executable, pingArguments(ip.trimmed(), timeoutMs));
 
@@ -166,4 +268,5 @@ NetworkScanner::ProbeResult IcmpProbe::run(
 
     const QByteArray output = process.readAllStandardOutput() + process.readAllStandardError();
     return classifyExitCode(process.exitCode(), output);
+#endif
 }
