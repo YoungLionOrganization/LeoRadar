@@ -11,6 +11,26 @@ on:
 permissions:
   contents: read
 jobs:
+  minimum-qt:
+    name: linux-x64 / Qt 6.4.3 minimum
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install minimum supported Qt
+        uses: jurplep/install-qt-action@v4
+        with:
+          version: '6.4.3'
+          cache: true
+      - name: Configure with minimum Qt
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      - name: Build with minimum Qt
+        run: cmake --build build --config Release --parallel 2
+      - name: Test with minimum Qt
+        run: ctest --test-dir build -C Release --output-on-failure
+
   build:
     strategy:
       fail-fast: false
