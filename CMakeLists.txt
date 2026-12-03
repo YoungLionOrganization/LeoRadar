@@ -37,6 +37,8 @@ add_library(leoradar_core STATIC
     src/discovery/active_arp_probe.h
     src/core/device.cpp
     src/core/device.h
+    src/core/oui_database.cpp
+    src/core/oui_database.h
     src/core/network_map.cpp
     src/core/network_map.h
     src/core/network_topology.cpp
@@ -146,6 +148,11 @@ endif()
 include(CTest)
 if(BUILD_TESTING)
     find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
+
+    add_executable(leoradar-oui-tests tests/unit/test_oui_database.cpp)
+    target_link_libraries(leoradar-oui-tests PRIVATE leoradar_core Qt6::Test)
+    leoradar_enable_warnings(leoradar-oui-tests)
+    add_test(NAME oui-database-tests COMMAND leoradar-oui-tests)
 
     add_executable(leoradar-history-tests tests/unit/test_scan_history.cpp)
     target_link_libraries(leoradar-history-tests PRIVATE leoradar_core Qt6::Test)

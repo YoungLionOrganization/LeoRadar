@@ -46,6 +46,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
       m_discoveryService(new DiscoveryService(this)),
       m_deviceInventory(new DeviceInventoryService(this))
 {
+    m_oui.loadLocal();
     setWindowTitle("LeoRadar");
     resize(1280, 820);
     setMinimumSize(900, 600);
@@ -499,7 +500,10 @@ void MainWindow::addObservation(const DeviceObservation &observation)
         return;
 
     QString error;
-    if (!m_deviceInventory->mergeObservation(observation, error)) return;
+    auto enriched=observation;
+    if (enriched.vendor.trimmed().isEmpty() && !enriched.macAddress.isEmpty())
+        enriched.vendor=m_oui.lookup(enriched.macAddress);
+    if (!m_deviceInventory->mergeObservation(enriched, error)) return;
 
     // Include ARP-only observations, not just hosts that answered ICMP.
     // DiscoveryService deduplicates addresses and bounds concurrent lookups.

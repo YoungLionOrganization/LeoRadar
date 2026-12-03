@@ -3,6 +3,7 @@
 #include "scanner.h"
 #include "device.h"
 #include "scan_history.h"
+#include "oui_database.h"
 #include <QElapsedTimer>
 #include <memory>
 
@@ -69,6 +70,7 @@ private:
     DevicesPage *m_devicesPage{};
     NetworkMapPage *m_mapPage{};
     HistoryPage *m_historyPage{};
+    OuiDatabase m_oui;
     std::unique_ptr<ScanHistory> m_history;
     std::optional<HistoryEntry> m_pendingHistory;
     QElapsedTimer m_scanTimer;
