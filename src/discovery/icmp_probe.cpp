@@ -105,8 +105,8 @@ NetworkScanner::ProbeResult classifyExitCode(int exitCode, const QByteArray &out
     return {Outcome::Failed,
             QString(QCoreApplication::translate("LeoRadar", "ping işlemi beklenmeyen çıkış koduyla sonlandı: %1")).arg(exitCode)};
 }
-}
 #endif
+}
 
 #if defined(Q_OS_WIN)
 namespace {
