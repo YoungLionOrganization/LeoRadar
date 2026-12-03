@@ -46,6 +46,32 @@ Open **Network Map** and start a scan (or open the map after scanning). The disp
 This is a logical discovery map, not a physical topology or routing graph. Address grouping is not evidence of switches, links, actual subnet boundaries, gateway identity or internet connectivity. No synthetic devices or guessed gateway nodes are created.
 
 
+### Intelligent Device & Security Map
+
+All map modes now show a small theme-aware device thumbnail (generic when the type
+is unknown). Choose **Device & security** from the map-mode selector to show estimated
+device types and review signals instead of performance values. Classification is based
+on hostname patterns and available manufacturer hints, not verified device identity.
+The inspector explains the available evidence and confidence. Generic vendor names
+alone do not establish a device type; conflicting classification hints yield unknown.
+
+The live security view compares observations with the latest complete prior scan of
+the same CIDR and interface index, captured before the current scan. Historical
+views compare with an earlier comparable complete snapshot. New observations, a
+different known MAC at an existing IP, and a MAC observed at multiple IPs are review
+signals, not vulnerabilities or proof of an IP conflict. DHCP, virtual interfaces,
+randomized MAC addresses and shared MACs can explain these changes.
+
+Users can mark/unmark a device with a valid MAC as trusted in the live security
+inspector. Marks are saved locally in application settings by MAC and are not an
+authentication mechanism, whitelist, firewall policy or proof of security. Historical
+views do not apply present-day trust marks. Unknown devices are not automatically
+dangerous. No new probes are launched by this mode.
+
+mDNS, SSDP, DHCP lease evidence, service-change detection, SNMP and verified
+simultaneous IP conflicts require additional discovery/telemetry sources; they
+are not fabricated from current inventory records.
+
 ### Network Time Machine
 
 Open **History** in the map toolbar to reveal the timeline below the map. Close it to return to the live map. The timeline replays the latest 50 locally saved scan attempts, from oldest

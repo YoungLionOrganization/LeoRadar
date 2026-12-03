@@ -79,3 +79,7 @@ The source tree is organized by responsibility:
 ## Network Time Machine
 
 The replay model orders saved scan attempts by UTC timestamp and compares complete attempts with the nearest preceding complete scan of the same scope and adapter. Unique MAC matches are reserved before IP fallbacks to avoid false DHCP changes when addresses are reused. Replay filters and change records are derived, never persisted separately. The map maintains distinct live and replay inventories; historical selection cannot navigate to current device details. The timeline uses stable history IDs during updates and historical heatmap calculations only include scans up to the selected timestamp. Playback advances snapshots locally and stops at the newest saved record; it does not schedule network activity.
+
+## Intelligent device and security map
+
+`NetworkSecurityModel` classifies current device records from hostname and manufacturer hints, normalizes usable unicast MAC identities, and derives review signals against an explicitly chosen baseline. Classification uncertainty is separate from security status. The map renders scalable local vector thumbnails across all modes and an independent security presentation mode in the existing selector. Trust marks use local QSettings and are keyed by MAC; historical assessments exclude present-day marks. No threat scoring, network enforcement, new service probing or verified IP-conflict detection is implied.

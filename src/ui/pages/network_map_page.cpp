@@ -795,6 +795,7 @@ void NetworkMapPage::applyReplay()
     }
     updateReplayLabels();
     updatePerformanceLegend();
+    updateSecurityAssessments();
     updateDetails();
     scheduleUpdate();
 }
@@ -846,7 +847,11 @@ bool NetworkMapPage::securityMode() const
 void NetworkMapPage::updateSecurityAssessments()
 {
     if (!isReplay()) {
-        m_security = NetworkSecurityModel::assess(m_devices.values(), m_liveSecurityBaseline,
+        QVector<Device> scoped;
+        for (const auto &d : m_devices)
+            if (m_prefix >= 20 && m_prefix <= 30 && d.address.isInSubnet(m_scope, m_prefix))
+                scoped.append(d);
+        m_security = NetworkSecurityModel::assess(scoped, m_liveSecurityBaseline,
             m_hasLiveSecurityBaseline, m_trusted);
         return;
     }
@@ -1124,7 +1129,7 @@ void NetworkMapPage::updateDetails()
     const bool hasDevice = it != inventory.cend();
     m_open->setEnabled(hasDevice && !historical);
     m_trust->setVisible(hasDevice && !historical && securityMode());
-    m_trust->setEnabled(hasDevice && !historical && !NetworkSecurityModel::identity(it == inventory.cend() ? Device{} : it.value()).isEmpty());
+    m_trust->setEnabled(hasDevice && !historical && !NetworkSecurityModel::identity(it.value()).isEmpty());
     m_open->setVisible(!historical);
     m_copy->setEnabled(hasDevice);
     m_detailsPanel->setVisible(hasDevice);
