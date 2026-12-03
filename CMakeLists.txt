@@ -468,6 +468,9 @@ if(BUILD_TESTING)
         TIMEOUT 20
     )
 
+    add_test(NAME app-ui-smoke COMMAND leoradar --smoke-test)
+    set_tests_properties(app-ui-smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 20)
+
     add_test(NAME app-starts COMMAND leoradar --version)
     set_tests_properties(app-starts PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"

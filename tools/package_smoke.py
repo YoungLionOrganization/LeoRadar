@@ -54,3 +54,6 @@ with tempfile.TemporaryDirectory() as tmp:
     print(result.stdout.strip())
     if "LeoRadar" not in result.stdout:
         raise SystemExit("Version output missing")
+    # Launch the packaged main window (offscreen), then close without probing.
+    subprocess.run([str(exe), "--smoke-test"], cwd=exe.parent, env=env,
+                   timeout=30, check=True)

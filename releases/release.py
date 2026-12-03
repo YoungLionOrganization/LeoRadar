@@ -119,11 +119,10 @@ def verify_runs(repo, branch, sha, run_id):
         "path": f".github/workflows/{BUILD_WORKFLOW}",
         "head_sha": sha,
         "head_branch": branch,
-        "event": "workflow_dispatch",
         "conclusion": "success",
         "status": "completed",
     }
-    require(all(build.get(key) == value for key, value in expected.items()), "Build run has the wrong workflow, branch, SHA or result")
+    require(all(build.get(key) == value for key, value in expected.items()) and build.get("event") in {"workflow_dispatch", "workflow_run"}, "Build run has the wrong workflow, branch, SHA or result")
     runs = api(
         f"{repo}/actions/workflows/{CI_WORKFLOW}/runs",
         "-X", "GET", "-f", f"head_sha={sha}", "-f", f"branch={branch}", "-f", "status=success", "-f", "event=push",

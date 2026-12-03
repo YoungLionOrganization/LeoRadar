@@ -12,7 +12,7 @@ Target: `v0.1.0-alpha.1`. This document distinguishes implementation from comple
 - [x] Treat device detail labels as plain text and neutralize spreadsheet formula prefixes in CSV exports.
 - [x] Local OUI lookup and optional scoped ARP, mDNS and SSDP discovery with parser tests.
 - [ ] Successful CI push run on the final candidate SHA (six platforms, minimum Qt, sanitizers, Debian).
-- [ ] Successful Build Release Artifacts manual workflow on the identical SHA, including native packages and archive smoke checks.
+- [ ] Successful Build Release Artifacts workflow (automatic after successful push CI or manually dispatched) on the identical SHA, including native packages and archive smoke checks.
 - [ ] Real-device acceptance: Linux/Windows/macOS start, authorized local scan, cancellation, language/theme switching, history, map filtering, close/reopen and export. Record failures and supported environments.
 - [ ] Verify Qt and other redistributed runtime licenses and corresponding source arrangements; check installer/ZIP contents and notices. Do not publish bundled binaries before satisfying applicable licenses.
 - [ ] Verify release environment approval settings and authorized publisher access.
@@ -26,4 +26,4 @@ Target: `v0.1.0-alpha.1`. This document distinguishes implementation from comple
 - Performance profiles with /20 networks, accessibility and high-DPI manual checks, leak testing, SBOM, signed artifacts, macOS notarization.
 - Stable release after acceptance criteria are satisfied.
 
-No workflow publishes automatically from a push. The Alpha can be built and validated without publishing.
+The candidate artifact workflow runs automatically after a successful push CI on the current main SHA, or manually. Stale or pull-request results do not trigger a candidate. No workflow publishes automatically from a push; explicit authorized publish mode remains required.
