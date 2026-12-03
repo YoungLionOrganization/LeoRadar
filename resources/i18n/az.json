@@ -234,5 +234,21 @@
   "Yeni görülen": "Yeni görünən",
   "Görülmeyen": "Görünməyən",
   "Değişen": "Dəyişən",
-  "JSON dosyası (*.json)": "JSON faylı (*.json)"
+  "JSON dosyası (*.json)": "JSON faylı (*.json)",
+  "Network Performance Heatmap": "Şəbəkə performansının istilik xəritəsi",
+  "Performans katmanı: kapalı": "Performans qatı: söndürülüb",
+  "Gecikme (ICMP)": "Gecikmə (ICMP)",
+  "Erişilebilirlik": "Əlçatanlıq",
+  "Geçmiş IP tespit oranı": "Tarixi IP aşkarlanma faizi",
+  "Paket kaybı (ölçülmüyor)": "Paket itkisi (ölçülmür)",
+  "Trafik (ölçülmüyor)": "Trafik (ölçülmür)",
+  "Bant genişliği (ölçülmüyor)": "Buraxılış zolağı (ölçülmür)",
+  "Wi-Fi sinyali (ölçülmüyor)": "Wi-Fi siqnalı (ölçülmür)",
+  "Bağlantı kalitesi (ölçülmüyor)": "Bağlantı keyfiyyəti (ölçülmür)",
+  "Ölçüm yok": "Ölçmə yoxdur",
+  "Yeşil ≤20 ms · Sarı ≤100 ms · Kırmızı >100 ms · Gri: ölçüm yok": "Yaşıl ≤20 ms · Sarı ≤100 ms · Qırmızı >100 ms · Boz: ölçmə yoxdur",
+  "Yeşil: erişilebilir · Gri: bilinmiyor": "Yaşıl: əlçatan · Boz: naməlum",
+  "Yeşil ≥90% · Sarı ≥60% · Kırmızı <60% · Gri: yetersiz veri": "Yaşıl ≥90% · Sarı ≥60% · Qırmızı <60% · Boz: məlumat çatışmır",
+  "%1 tamamlanmış tarama (en az 2)": "%1 tamamlanmış skan (ən azı 2)",
+  "Bu katman için ek ölçüm kaynağı gerekiyor. Gri: ölçüm yok.": "Bu qat üçün əlavə ölçmə mənbəyi tələb olunur. Boz: ölçmə yoxdur."
 }

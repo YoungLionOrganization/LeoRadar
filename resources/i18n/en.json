@@ -234,5 +234,21 @@
   "Yeni görülen": "Newly seen",
   "Görülmeyen": "Not seen",
   "Değişen": "Changed",
-  "JSON dosyası (*.json)": "JSON file (*.json)"
+  "JSON dosyası (*.json)": "JSON file (*.json)",
+  "Network Performance Heatmap": "Network Performance Heatmap",
+  "Performans katmanı: kapalı": "Performance layer: off",
+  "Gecikme (ICMP)": "Latency (ICMP)",
+  "Erişilebilirlik": "Reachability",
+  "Geçmiş IP tespit oranı": "Historical IP detection rate",
+  "Paket kaybı (ölçülmüyor)": "Packet loss (not measured)",
+  "Trafik (ölçülmüyor)": "Traffic (not measured)",
+  "Bant genişliği (ölçülmüyor)": "Bandwidth (not measured)",
+  "Wi-Fi sinyali (ölçülmüyor)": "Wi-Fi signal (not measured)",
+  "Bağlantı kalitesi (ölçülmüyor)": "Link quality (not measured)",
+  "Ölçüm yok": "No measurement",
+  "Yeşil ≤20 ms · Sarı ≤100 ms · Kırmızı >100 ms · Gri: ölçüm yok": "Green ≤20 ms · Yellow ≤100 ms · Red >100 ms · Gray: no measurement",
+  "Yeşil: erişilebilir · Gri: bilinmiyor": "Green: reachable · Gray: unknown",
+  "Yeşil ≥90% · Sarı ≥60% · Kırmızı <60% · Gri: yetersiz veri": "Green ≥90% · Yellow ≥60% · Red <60% · Gray: insufficient data",
+  "%1 tamamlanmış tarama (en az 2)": "%1 completed scans (at least 2)",
+  "Bu katman için ek ölçüm kaynağı gerekiyor. Gri: ölçüm yok.": "This layer requires an additional measurement source. Gray: no measurement."
 }

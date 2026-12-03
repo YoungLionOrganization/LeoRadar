@@ -234,5 +234,21 @@
   "Yeni görülen": "Новые",
   "Görülmeyen": "Не обнаружены",
   "Değişen": "Изменены",
-  "JSON dosyası (*.json)": "Файл JSON (*.json)"
+  "JSON dosyası (*.json)": "Файл JSON (*.json)",
+  "Network Performance Heatmap": "Тепловая карта производительности сети",
+  "Performans katmanı: kapalı": "Слой производительности: выключен",
+  "Gecikme (ICMP)": "Задержка (ICMP)",
+  "Erişilebilirlik": "Доступность",
+  "Geçmiş IP tespit oranı": "Историческая частота обнаружения IP",
+  "Paket kaybı (ölçülmüyor)": "Потеря пакетов (не измеряется)",
+  "Trafik (ölçülmüyor)": "Трафик (не измеряется)",
+  "Bant genişliği (ölçülmüyor)": "Пропускная способность (не измеряется)",
+  "Wi-Fi sinyali (ölçülmüyor)": "Сигнал Wi-Fi (не измеряется)",
+  "Bağlantı kalitesi (ölçülmüyor)": "Качество соединения (не измеряется)",
+  "Ölçüm yok": "Нет измерений",
+  "Yeşil ≤20 ms · Sarı ≤100 ms · Kırmızı >100 ms · Gri: ölçüm yok": "Зелёный ≤20 мс · Жёлтый ≤100 мс · Красный >100 мс · Серый: нет измерений",
+  "Yeşil: erişilebilir · Gri: bilinmiyor": "Зелёный: доступен · Серый: неизвестно",
+  "Yeşil ≥90% · Sarı ≥60% · Kırmızı <60% · Gri: yetersiz veri": "Зелёный ≥90% · Жёлтый ≥60% · Красный <60% · Серый: недостаточно данных",
+  "%1 tamamlanmış tarama (en az 2)": "%1 завершённых сканирований (минимум 2)",
+  "Bu katman için ek ölçüm kaynağı gerekiyor. Gri: ölçüm yok.": "Для этого слоя требуется дополнительный источник измерений. Серый: нет измерений."
 }

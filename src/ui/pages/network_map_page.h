@@ -20,7 +20,8 @@ class NetworkMapPage final : public QWidget
     Q_OBJECT
 public:
     explicit NetworkMapPage(QWidget *parent = nullptr);
-    void setScope(const QHostAddress &network, int prefix, const QSet<QString> &localAddresses = {});
+    void setScope(const QHostAddress &network, int prefix, const QSet<QString> &localAddresses = {}, int interfaceIndex = 0);
+    void setHistory(const QVector<HistoryEntry> &entries);
     void upsertDevice(const Device &device);
     void clearDevices();
     void setScanning(bool scanning);
@@ -42,6 +43,8 @@ private:
     void scheduleUpdate();
     void rebuild();
     void updateDetails();
+    void updatePerformanceLegend();
+    MapPerformanceLayer performanceLayer() const;
     void fitMap();
     void updateZoomLabel();
     void exportView();
@@ -50,6 +53,9 @@ private:
     QHostAddress m_scope;
     int m_prefix{0};
     QSet<QString> m_localAddresses;
+    int m_interfaceIndex{0};
+    QVector<HistoryEntry> m_historyEntries;
+    MapDetectionHistory m_detectionHistory;
     QMap<quint32, Device> m_devices;
     QString m_selected;
     QStringList m_visibleOrder;
@@ -62,6 +68,8 @@ private:
     QLineEdit *m_search{};
     QComboBox *m_status{};
     QComboBox *m_group{};
+    QComboBox *m_performance{};
+    QLabel *m_performanceLegend{};
     QLabel *m_count{};
     QLabel *m_scopeLabel{};
     QLabel *m_zoom{};

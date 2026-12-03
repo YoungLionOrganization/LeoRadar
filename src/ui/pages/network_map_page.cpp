@@ -37,7 +37,7 @@ namespace {
 QString trMap(const char *key) { return QCoreApplication::translate("LeoRadar", key); }
 
 struct MapColors {
-    QColor canvas, surface, raised, border, text, muted, gold, selected, online;
+    QColor canvas, surface, raised, border, text, muted, gold, selected, online, warning, critical;
 };
 
 MapColors colors()
@@ -46,7 +46,44 @@ MapColors colors()
     using DesignTokens::color;
     return {color(p,"CANVAS"), color(p,"SURFACE"), color(p,"RAISED"),
             color(p,"BORDER"), color(p,"TEXT"), color(p,"SECONDARY_TEXT"),
-            color(p,"PRIMARY"), color(p,"SELECTED"), DesignTokens::successColor(p)};
+            color(p,"PRIMARY"), color(p,"SELECTED"), DesignTokens::successColor(p),
+            QColor(p == DesignTokens::Palette::Light ? "#8A5600" : "#E8B454"),
+            QColor(p == DesignTokens::Palette::Light ? "#A12C32" : "#F18B90")};
+}
+
+
+struct LayerOption { MapPerformanceLayer layer; const char *label; };
+constexpr LayerOption Layers[] = {
+    {MapPerformanceLayer::Off, "Performans katmanı: kapalı"},
+    {MapPerformanceLayer::Latency, "Gecikme (ICMP)"},
+    {MapPerformanceLayer::Reachability, "Erişilebilirlik"},
+    {MapPerformanceLayer::DetectionRate, "Geçmiş IP tespit oranı"},
+    {MapPerformanceLayer::PacketLoss, "Paket kaybı (ölçülmüyor)"},
+    {MapPerformanceLayer::Traffic, "Trafik (ölçülmüyor)"},
+    {MapPerformanceLayer::Bandwidth, "Bant genişliği (ölçülmüyor)"},
+    {MapPerformanceLayer::WifiSignal, "Wi-Fi sinyali (ölçülmüyor)"},
+    {MapPerformanceLayer::LinkQuality, "Bağlantı kalitesi (ölçülmüyor)"}
+};
+
+QColor heatColor(MapHeatLevel level, const MapColors &p)
+{
+    switch (level) {
+    case MapHeatLevel::Good: return p.online;
+    case MapHeatLevel::Fair: return p.warning;
+    case MapHeatLevel::Poor: return p.critical;
+    case MapHeatLevel::Unknown: return p.muted;
+    }
+    return p.muted;
+}
+
+QString readingText(MapPerformanceLayer layer, const MapPerformanceReading &reading)
+{
+    if (!reading.value) return trMap("Ölçüm yok");
+    if (layer == MapPerformanceLayer::Latency)
+        return QStringLiteral("%1 ms").arg(*reading.value, 0, 'f', 1);
+    if (layer == MapPerformanceLayer::DetectionRate)
+        return QStringLiteral("%1%").arg(*reading.value, 0, 'f', 1);
+    return trMap("Çevrimiçi");
 }
 
 class MapView final : public QGraphicsView
@@ -85,8 +122,9 @@ constexpr qreal GroupWidth = Columns * NodeWidth + (Columns - 1) * Gap + 40;
 class DeviceNode final : public QGraphicsItem
 {
 public:
-    DeviceNode(const Device &device, bool local, const MapColors &palette)
-        : m_device(device), m_local(local), m_colors(palette)
+    DeviceNode(const Device &device, bool local, const MapColors &palette,
+               MapPerformanceLayer layer, const MapPerformanceReading &reading)
+        : m_device(device), m_local(local), m_colors(palette), m_layer(layer), m_reading(reading)
     {
         setFlag(ItemIsSelectable);
         setFlag(ItemIsFocusable);
@@ -96,6 +134,11 @@ public:
         setToolTip(QStringLiteral("<qt>%1<br>%2<br>%3</qt>")
             .arg(device.address.toString().toHtmlEscaped(), device.hostname.toHtmlEscaped(),
                  device.macAddress.toHtmlEscaped()));
+        if (m_layer != MapPerformanceLayer::Off) {
+            setData(1, readingText(m_layer, m_reading));
+            setData(2, int(m_reading.level));
+            setToolTip(toolTip() + QStringLiteral(" · ") + readingText(m_layer, m_reading).toHtmlEscaped());
+        }
     }
 
     QRectF boundingRect() const override { return QRectF(-2, -2, NodeWidth + 4, NodeHeight + 4); }
@@ -106,8 +149,18 @@ public:
         const bool selected = option->state.testFlag(QStyle::State_Selected);
         const bool hovered = option->state.testFlag(QStyle::State_MouseOver);
         p->setRenderHint(QPainter::Antialiasing);
-        p->setPen(QPen(selected || hovered ? m_colors.gold : m_colors.border, selected ? 2 : 1));
-        p->setBrush(selected ? m_colors.selected : m_colors.raised);
+        const bool heat = m_layer != MapPerformanceLayer::Off;
+        const QColor metricColor = heatColor(m_reading.level, m_colors);
+        QColor background = selected ? m_colors.selected : m_colors.raised;
+        if (heat && m_reading.level != MapHeatLevel::Unknown && !selected) {
+            constexpr qreal mix = 0.14;
+            background.setRedF(background.redF() * (1 - mix) + metricColor.redF() * mix);
+            background.setGreenF(background.greenF() * (1 - mix) + metricColor.greenF() * mix);
+            background.setBlueF(background.blueF() * (1 - mix) + metricColor.blueF() * mix);
+        }
+        p->setPen(QPen(selected || hovered ? m_colors.gold : heat ? metricColor : m_colors.border,
+                      selected ? 2 : heat ? 2 : 1));
+        p->setBrush(background);
         p->drawRoundedRect(QRectF(0, 0, NodeWidth, NodeHeight), 10, 10);
         p->setPen(Qt::NoPen);
         p->setBrush(online ? m_colors.online : m_colors.muted);
@@ -130,8 +183,8 @@ public:
         const QString state = online ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
         p->drawText(QRectF(13, 56, NodeWidth - 26, 18), Qt::AlignVCenter,
                     p->fontMetrics().elidedText(state, Qt::ElideRight, int(NodeWidth - 26)));
-        p->setPen(m_local ? m_colors.gold : m_colors.muted);
-        const QString meta = m_local ? trMap("Bu cihaz") : m_device.latencyMs
+        p->setPen(heat ? metricColor : m_local ? m_colors.gold : m_colors.muted);
+        const QString meta = heat ? readingText(m_layer, m_reading) : m_local ? trMap("Bu cihaz") : m_device.latencyMs
             ? QStringLiteral("%1 ms").arg(*m_device.latencyMs, 0, 'f', 1)
             : m_device.macAddress.isEmpty() ? QStringLiteral("—") : m_device.macAddress;
         p->drawText(QRectF(13, 77, NodeWidth - 26, 18), Qt::AlignVCenter,
@@ -141,6 +194,8 @@ private:
     Device m_device;
     bool m_local;
     MapColors m_colors;
+    MapPerformanceLayer m_layer;
+    MapPerformanceReading m_reading;
 };
 
 QGraphicsSimpleTextItem *sceneText(QGraphicsScene *scene, const QString &text, const QColor &color,
@@ -204,6 +259,18 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_group->addItem(trMap("Tüm adres grupları"), QString());
     filters->addWidget(m_group);
     layout->addLayout(filters);
+
+    auto *performanceRow = new QHBoxLayout;
+    m_performance = new QComboBox(this);
+    m_performance->setObjectName("MapPerformanceLayer");
+    m_performance->setAccessibleName(trMap("Network Performance Heatmap"));
+    for (const auto &option : Layers)
+        m_performance->addItem(trMap(option.label), int(option.layer));
+    performanceRow->addWidget(m_performance);
+    m_performanceLegend = plainLabel(this, "MapPerformanceLegend");
+    m_performanceLegend->setMinimumWidth(0);
+    performanceRow->addWidget(m_performanceLegend, 1);
+    layout->addLayout(performanceRow);
 
     auto *toolbar = new QHBoxLayout;
     m_scopeLabel = plainLabel(this, "MetricHint");
@@ -270,6 +337,10 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     connect(m_timer, &QTimer::timeout, this, &NetworkMapPage::rebuild);
     connect(m_search, &QLineEdit::textChanged, this, [this] { m_needsFit = true; scheduleUpdate(); });
     connect(m_status, &QComboBox::currentIndexChanged, this, [this] { m_needsFit = true; scheduleUpdate(); });
+    connect(m_performance, &QComboBox::currentIndexChanged, this, [this] {
+        updatePerformanceLegend();
+        scheduleUpdate();
+    });
     connect(m_group, &QComboBox::currentIndexChanged, this, [this] {
         m_needsFit = true;
         scheduleUpdate();
@@ -322,15 +393,55 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     rebuild();
 }
 
-void NetworkMapPage::setScope(const QHostAddress &network, int prefix, const QSet<QString> &localAddresses)
+void NetworkMapPage::setScope(const QHostAddress &network, int prefix, const QSet<QString> &localAddresses, int interfaceIndex)
 {
     m_scope = network;
     m_prefix = prefix;
     m_localAddresses = localAddresses;
+    m_interfaceIndex = interfaceIndex;
+    m_detectionHistory = NetworkPerformanceModel::detectionHistory(m_historyEntries, m_scope, m_prefix, m_interfaceIndex);
+    updatePerformanceLegend();
     m_needsFit = true;
     const QSignalBlocker block(m_group);
     m_group->setCurrentIndex(0);
     scheduleUpdate();
+}
+
+void NetworkMapPage::setHistory(const QVector<HistoryEntry> &entries)
+{
+    m_historyEntries = entries;
+    m_detectionHistory = NetworkPerformanceModel::detectionHistory(m_historyEntries, m_scope, m_prefix, m_interfaceIndex);
+    updatePerformanceLegend();
+    scheduleUpdate();
+}
+
+MapPerformanceLayer NetworkMapPage::performanceLayer() const
+{
+    return static_cast<MapPerformanceLayer>(m_performance->currentData().toInt());
+}
+
+void NetworkMapPage::updatePerformanceLegend()
+{
+    QString legend;
+    switch (performanceLayer()) {
+    case MapPerformanceLayer::Off:
+        legend = trMap("Network Performance Heatmap");
+        break;
+    case MapPerformanceLayer::Latency:
+        legend = trMap("Yeşil ≤20 ms · Sarı ≤100 ms · Kırmızı >100 ms · Gri: ölçüm yok");
+        break;
+    case MapPerformanceLayer::Reachability:
+        legend = trMap("Yeşil: erişilebilir · Gri: bilinmiyor");
+        break;
+    case MapPerformanceLayer::DetectionRate:
+        legend = trMap("Yeşil ≥90% · Sarı ≥60% · Kırmızı <60% · Gri: yetersiz veri")
+            + QStringLiteral(" · ") + trMap("%1 tamamlanmış tarama (en az 2)").arg(m_detectionHistory.scans);
+        break;
+    default:
+        legend = trMap("Bu katman için ek ölçüm kaynağı gerekiyor. Gri: ölçüm yok.");
+        break;
+    }
+    m_performanceLegend->setText(legend);
 }
 
 void NetworkMapPage::upsertDevice(const Device &device)
@@ -362,6 +473,10 @@ void NetworkMapPage::setScanEnabled(bool enabled)
 
 void NetworkMapPage::retranslate()
 {
+    for (int i = 0; i < m_performance->count(); ++i)
+        m_performance->setItemText(i, trMap(Layers[i].label));
+    m_performance->setAccessibleName(trMap("Network Performance Heatmap"));
+    updatePerformanceLegend();
     scheduleUpdate();
     updateDetails();
 }
@@ -397,6 +512,8 @@ void NetworkMapPage::rebuild()
 {
     const QPointF previousCenter = m_view->mapToScene(m_view->viewport()->rect().center());
     const MapColors palette = colors();
+    const auto layer = performanceLayer();
+    updatePerformanceLegend();
     const auto all = NetworkMapModel::groups(m_devices.values(), m_scope, m_prefix);
     const QString previousGroup = m_group->currentData().toString();
     {
@@ -446,7 +563,8 @@ void NetworkMapPage::rebuild()
         for (int i = 0; i < count; ++i) {
             const Device &device = group.devices.at(i);
             m_visibleOrder.append(device.address.toString());
-            auto *node = new DeviceNode(device, m_localAddresses.contains(device.address.toString()), palette);
+            const auto reading = NetworkPerformanceModel::reading(device, layer, m_detectionHistory);
+            auto *node = new DeviceNode(device, m_localAddresses.contains(device.address.toString()), palette, layer, reading);
             node->setPos(20 + (i % Columns) * (NodeWidth + Gap), y + 48 + (i / Columns) * (NodeHeight + Gap));
             m_scene->addItem(node);
             if (device.address.toString() == m_selected) selection = node;
@@ -512,7 +630,12 @@ void NetworkMapPage::updateDetails()
     const QString metadata = QStringLiteral("%1: %2   ·   %3: %4").arg(
         trMap("ÜRETİCİ"), value(d.vendor), trMap("GECİKME"),
         d.latencyMs ? QStringLiteral("%1 ms").arg(*d.latencyMs,0,'f',1) : QStringLiteral("—"));
-    m_details->setText(identity + QLatin1Char('\n') + addresses + QLatin1Char('\n') + metadata);
+    QString details = identity + QLatin1Char('\n') + addresses + QLatin1Char('\n') + metadata;
+    const auto layer = performanceLayer();
+    if (layer != MapPerformanceLayer::Off)
+        details += QLatin1Char('\n') + m_performance->currentText() + QStringLiteral(": ")
+            + readingText(layer, NetworkPerformanceModel::reading(d, layer, m_detectionHistory));
+    m_details->setText(details);
 }
 
 void NetworkMapPage::fitMap()

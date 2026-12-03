@@ -125,14 +125,21 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     QString historyError;
     if (!m_history->load(historyError)) m_historyPage->setStorageError(historyError);
     m_historyPage->setEntries(m_history->entries());
+    m_mapPage->setHistory(m_history->entries());
     connect(m_historyPage, &HistoryPage::removeRequested, this, [this](const QString &id) {
         QString error;
-        if (m_history->remove(id,error)) m_historyPage->setEntries(m_history->entries());
+        if (m_history->remove(id,error)) {
+            m_historyPage->setEntries(m_history->entries());
+            m_mapPage->setHistory(m_history->entries());
+        }
         m_historyPage->setStorageError(error);
     });
     connect(m_historyPage, &HistoryPage::clearRequested, this, [this] {
         QString error;
-        if (m_history->clear(error)) m_historyPage->setEntries(m_history->entries());
+        if (m_history->clear(error)) {
+            m_historyPage->setEntries(m_history->entries());
+            m_mapPage->setHistory(m_history->entries());
+        }
         m_historyPage->setStorageError(error);
     });
     auto *settings = new QWidget;
@@ -373,7 +380,7 @@ void MainWindow::startScan()
         if (address.protocol() == QAbstractSocket::IPv4Protocol
             && address.isInSubnet(request.network, request.prefixLength))
             localAddresses.insert(address.toString());
-    m_mapPage->setScope(request.network, request.prefixLength, localAddresses);
+    m_mapPage->setScope(request.network, request.prefixLength, localAddresses, request.interfaceIndex);
     m_overviewPage->resetOpenPorts();
     setStatusMessage([targetCidr] { return QCoreApplication::translate("LeoRadar", "Ağ taranıyor: ") + targetCidr; });
     m_progress->setRange(0, 0);
@@ -427,8 +434,10 @@ void MainWindow::handleScanFinished(const ScanReport &report)
         m_pendingHistory->report = report;
         m_pendingHistory->devices = m_deviceInventory->snapshot();
         QString error;
-        if (m_history->append(*m_pendingHistory,error))
+        if (m_history->append(*m_pendingHistory,error)) {
             m_historyPage->setEntries(m_history->entries());
+            m_mapPage->setHistory(m_history->entries());
+        }
         m_historyPage->setStorageError(error);
         m_pendingHistory.reset();
     }

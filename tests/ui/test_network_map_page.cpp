@@ -14,6 +14,31 @@ class NetworkMapPageTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void performanceLayerUsesObservedValues()
+    {
+        NetworkMapPage page;
+        page.resize(1150, 800);
+        page.show();
+        page.setScope(QHostAddress("192.168.1.0"), 24);
+        Device d; d.address = QHostAddress("192.168.1.2");
+        d.latencyMs = 120;
+        page.upsertDevice(d);
+        QTRY_COMPARE(page.visibleDeviceCount(), 1);
+        auto *layer = page.findChild<QComboBox *>("MapPerformanceLayer");
+        auto *view = page.findChild<QGraphicsView *>("NetworkMapView");
+        auto *legend = page.findChild<QLabel *>("MapPerformanceLegend");
+        QVERIFY(layer && view && legend);
+        page.selectAddress(d.address.toString());
+        QTRY_COMPARE(view->scene()->selectedItems().size(), 1);
+        layer->setCurrentIndex(layer->findData(int(MapPerformanceLayer::Latency)));
+        QTRY_COMPARE(view->scene()->selectedItems().first()->data(2).toInt(), int(MapHeatLevel::Poor));
+        QCOMPARE(view->scene()->selectedItems().first()->data(1).toString(), QStringLiteral("120.0 ms"));
+        layer->setCurrentIndex(layer->findData(int(MapPerformanceLayer::PacketLoss)));
+        QTRY_COMPARE(view->scene()->selectedItems().first()->data(2).toInt(), int(MapHeatLevel::Unknown));
+        QCOMPARE(view->scene()->selectedItems().first()->data(1).toString(), QStringLiteral("Ölçüm yok"));
+        QCOMPARE(page.selectedAddress(), d.address.toString());
+    }
+
     void liveObservationsSelectionAndFiltering()
     {
         NetworkMapPage page;

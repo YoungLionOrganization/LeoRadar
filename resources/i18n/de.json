@@ -234,5 +234,21 @@
   "Yeni görülen": "Neu gesehen",
   "Görülmeyen": "Nicht gesehen",
   "Değişen": "Geändert",
-  "JSON dosyası (*.json)": "JSON-Datei (*.json)"
+  "JSON dosyası (*.json)": "JSON-Datei (*.json)",
+  "Network Performance Heatmap": "Netzwerkleistungs-Heatmap",
+  "Performans katmanı: kapalı": "Leistungsebene: aus",
+  "Gecikme (ICMP)": "Latenz (ICMP)",
+  "Erişilebilirlik": "Erreichbarkeit",
+  "Geçmiş IP tespit oranı": "Historische IP-Erkennungsrate",
+  "Paket kaybı (ölçülmüyor)": "Paketverlust (nicht gemessen)",
+  "Trafik (ölçülmüyor)": "Verkehr (nicht gemessen)",
+  "Bant genişliği (ölçülmüyor)": "Bandbreite (nicht gemessen)",
+  "Wi-Fi sinyali (ölçülmüyor)": "WLAN-Signal (nicht gemessen)",
+  "Bağlantı kalitesi (ölçülmüyor)": "Verbindungsqualität (nicht gemessen)",
+  "Ölçüm yok": "Keine Messung",
+  "Yeşil ≤20 ms · Sarı ≤100 ms · Kırmızı >100 ms · Gri: ölçüm yok": "Grün ≤20 ms · Gelb ≤100 ms · Rot >100 ms · Grau: keine Messung",
+  "Yeşil: erişilebilir · Gri: bilinmiyor": "Grün: erreichbar · Grau: unbekannt",
+  "Yeşil ≥90% · Sarı ≥60% · Kırmızı <60% · Gri: yetersiz veri": "Grün ≥90% · Gelb ≥60% · Rot <60% · Grau: unzureichende Daten",
+  "%1 tamamlanmış tarama (en az 2)": "%1 abgeschlossene Scans (mindestens 2)",
+  "Bu katman için ek ölçüm kaynağı gerekiyor. Gri: ölçüm yok.": "Diese Ebene erfordert eine zusätzliche Messquelle. Grau: keine Messung."
 }
