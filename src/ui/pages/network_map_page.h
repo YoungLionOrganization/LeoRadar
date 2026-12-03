@@ -4,6 +4,7 @@
 
 #include <QMap>
 #include <QSet>
+#include <QStringList>
 #include <QWidget>
 
 class QComboBox;
@@ -44,12 +45,14 @@ private:
     void fitMap();
     void updateZoomLabel();
     void exportView();
+    void selectAdjacent(int direction);
 
     QHostAddress m_scope;
     int m_prefix{0};
     QSet<QString> m_localAddresses;
     QMap<quint32, Device> m_devices;
     QString m_selected;
+    QStringList m_visibleOrder;
     bool m_scanning{false};
     bool m_needsFit{true};
     int m_visibleCount{0};

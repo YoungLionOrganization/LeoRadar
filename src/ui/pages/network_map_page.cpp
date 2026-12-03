@@ -7,6 +7,8 @@
 #include <QPixmap>
 #include <QStyle>
 #include <QShowEvent>
+#include <QShortcut>
+#include <QKeySequence>
 #include <QAbstractSocket>
 #include <QClipboard>
 #include <QComboBox>
@@ -230,6 +232,7 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_view = view;
     m_view->setObjectName("NetworkMapView");
     m_view->setAccessibleName(trMap("Ağ Haritası"));
+    m_view->setAccessibleDescription(trMap("N/P: sonraki/önceki cihaz · Enter: ayrıntılar · +/-: yakınlaştırma · 0: sığdır"));
     m_view->setDragMode(QGraphicsView::ScrollHandDrag);
     m_view->setRenderHint(QPainter::Antialiasing);
     m_view->setViewportUpdateMode(QGraphicsView::BoundingRectViewportUpdate);
@@ -281,6 +284,28 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
         updateZoomLabel();
     });
     connect(save, &QPushButton::clicked, this, &NetworkMapPage::exportView);
+    const auto shortcut = [this](const QKeySequence &key, const std::function<void()> &action) {
+        auto *item = new QShortcut(key, m_view);
+        item->setContext(Qt::WidgetWithChildrenShortcut);
+        connect(item, &QShortcut::activated, this, action);
+    };
+    shortcut(QKeySequence(Qt::Key_Plus), [view] { view->zoomBy(1.2); });
+    shortcut(QKeySequence(Qt::Key_Equal), [view] { view->zoomBy(1.2); });
+    shortcut(QKeySequence(Qt::Key_Minus), [view] { view->zoomBy(1.0 / 1.2); });
+    shortcut(QKeySequence(Qt::Key_0), [this] { fitMap(); });
+    shortcut(QKeySequence(Qt::Key_N), [this] { selectAdjacent(1); });
+    shortcut(QKeySequence(Qt::Key_P), [this] { selectAdjacent(-1); });
+    shortcut(QKeySequence(Qt::Key_Return), [this] {
+        if (!m_selected.isEmpty()) emit openDeviceRequested(m_selected);
+    });
+    connect(m_search, &QLineEdit::returnPressed, this, [this] {
+        m_timer->stop();
+        rebuild();
+        if (!m_visibleOrder.isEmpty()) {
+            selectAddress(m_visibleOrder.first());
+            m_view->setFocus();
+        }
+    });
     connect(m_copy, &QPushButton::clicked, this, [this] {
         if (!m_selected.isEmpty()) QApplication::clipboard()->setText(m_selected);
     });
@@ -390,19 +415,28 @@ void NetworkMapPage::rebuild()
     m_scene->clear();
     m_scene->setBackgroundBrush(palette.canvas);
     m_visibleCount = 0;
+    m_visibleOrder.clear();
     qreal y = 20;
+    qreal lastBranchY = 0;
     QGraphicsItem *selection = nullptr;
     const QString scope = m_prefix > 0 ? QStringLiteral("%1/%2").arg(m_scope.toString()).arg(m_prefix) : QString();
     if (!scope.isEmpty()) {
         auto *header = m_scene->addRect(QRectF(0, y, GroupWidth, 65), QPen(palette.gold), QBrush(palette.surface));
         header->setZValue(-1);
         sceneText(m_scene, trMap("TARAMA HEDEFİ") + QStringLiteral("  ·  ") + scope, palette.gold, {20, y+9}, 17, true);
-        sceneText(m_scene, trMap("Adres grupları fiziksel alt ağları kanıtlamaz."), palette.muted, {20, y+37}, 13);
+        sceneText(m_scene, trMap("Kesikli çizgiler adres grubu üyeliğini gösterir."), palette.muted, {20, y+37}, 13);
         y += 88;
     }
     for (const auto &group : filtered) {
         if (!groupFilter.isEmpty() && group.cidr() != groupFilter) continue;
         const int count = int(group.devices.size());
+        if (!scope.isEmpty()) {
+            // Dashed branches mean address membership only. No peer or gateway edge is inferred.
+            QPen membership(palette.gold, 1.5, Qt::DashLine);
+            membership.setCosmetic(true);
+            lastBranchY = y + 26;
+            m_scene->addLine(-28, lastBranchY, 0, lastBranchY, membership);
+        }
         const int rows = (count + Columns - 1) / Columns;
         const qreal height = 58 + rows * (NodeHeight + Gap) + 6;
         auto *background = m_scene->addRect(QRectF(0, y, GroupWidth, height), QPen(palette.border), QBrush(palette.surface));
@@ -411,6 +445,7 @@ void NetworkMapPage::rebuild()
         sceneText(m_scene, trMap("%1 cihaz").arg(count), palette.muted, {GroupWidth-180, y+15}, 13);
         for (int i = 0; i < count; ++i) {
             const Device &device = group.devices.at(i);
+            m_visibleOrder.append(device.address.toString());
             auto *node = new DeviceNode(device, m_localAddresses.contains(device.address.toString()), palette);
             node->setPos(20 + (i % Columns) * (NodeWidth + Gap), y + 48 + (i / Columns) * (NodeHeight + Gap));
             m_scene->addItem(node);
@@ -419,10 +454,16 @@ void NetworkMapPage::rebuild()
         m_visibleCount += count;
         y += height + 22;
     }
+    if (lastBranchY > 0) {
+        QPen membership(palette.gold, 1.5, Qt::DashLine);
+        membership.setCosmetic(true);
+        m_scene->addLine(-28, 52, 0, 52, membership);
+        m_scene->addLine(-28, 52, -28, lastBranchY, membership);
+    }
     if (selection) selection->setSelected(true);
     else m_selected.clear();
     m_rebuilding = false;
-    m_scene->setSceneRect(QRectF(-20, 0, GroupWidth + 40, qMax<qreal>(y + 10, 200)));
+    m_scene->setSceneRect(QRectF(-48, 0, GroupWidth + 68, qMax<qreal>(y + 10, 200)));
     qsizetype total = 0;
     for (const auto &group : all) total += group.devices.size();
     m_count->setText(trMap("%1 / %2 cihaz").arg(m_visibleCount).arg(total));
@@ -497,4 +538,14 @@ void NetworkMapPage::exportView()
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly) || !m_view->viewport()->grab().save(&file, "PNG") || !file.commit())
         QMessageBox::warning(this, trMap("Dışa aktarma başarısız"), file.errorString());
+}
+
+void NetworkMapPage::selectAdjacent(int direction)
+{
+    if (m_visibleOrder.isEmpty()) return;
+    const qsizetype count = m_visibleOrder.size();
+    const qsizetype current = m_visibleOrder.indexOf(m_selected);
+    const qsizetype next = current < 0 ? (direction > 0 ? 0 : count - 1)
+        : (current + direction + count) % count;
+    selectAddress(m_visibleOrder.at(next));
 }

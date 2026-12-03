@@ -27,7 +27,8 @@
 Open **Network Map** and start a scan (or open the map after scanning). The displayed scope belongs to the last successfully started scan, not to subsequently edited target controls. Hosts are sorted by IPv4 address and grouped by address: scans larger than /24 are visually partitioned into /24 groups; smaller scans retain their actual requested prefix.
 
 - Search by IP, hostname, MAC or vendor; filter by reachability and address group.
-- Use the mouse wheel or zoom buttons, drag the canvas, fit the map or reset the view.
+- Use the mouse wheel or zoom buttons, drag the canvas, fit the map or reset the view. With the canvas focused, N/P selects the next/previous visible device, Enter opens its details, +/- zooms and 0 fits the map. Enter in the search field selects the first match.
+- Dashed lines indicate address-group membership only, never physical device links.
 - Select a device for its metadata; copy its IP or open its row in Devices.
 - Save the current visible viewport as a PNG. It may contain private network identifiers; share only when appropriate.
 - A discovered address matching a local interface is labeled as this device. Unconfirmed reachability is **Unknown**, not Offline.

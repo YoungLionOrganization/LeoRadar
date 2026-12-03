@@ -211,5 +211,7 @@
   "Bu cihaz": "This device",
   "Adres grupları fiziksel alt ağları kanıtlamaz.": "Address groups do not establish physical subnets.",
   "Ayrıntıları görmek için bir cihaz seçin.": "Select a device to view its details.",
-  "PNG dosyası (*.png)": "PNG file (*.png)"
+  "PNG dosyası (*.png)": "PNG file (*.png)",
+  "Kesikli çizgiler adres grubu üyeliğini gösterir.": "Dashed lines show address-group membership.",
+  "N/P: sonraki/önceki cihaz · Enter: ayrıntılar · +/-: yakınlaştırma · 0: sığdır": "N/P: next/previous device · Enter: details · +/-: zoom · 0: fit"
 }

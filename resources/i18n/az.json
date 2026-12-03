@@ -211,5 +211,7 @@
   "Bu cihaz": "Bu cihaz",
   "Adres grupları fiziksel alt ağları kanıtlamaz.": "Ünvan qrupları fiziki alt şəbəkələri sübut etmir.",
   "Ayrıntıları görmek için bir cihaz seçin.": "Təfərrüatları görmək üçün cihaz seçin.",
-  "PNG dosyası (*.png)": "PNG faylı (*.png)"
+  "PNG dosyası (*.png)": "PNG faylı (*.png)",
+  "Kesikli çizgiler adres grubu üyeliğini gösterir.": "Qırıq xətlər ünvan qrupuna üzvlüyü göstərir.",
+  "N/P: sonraki/önceki cihaz · Enter: ayrıntılar · +/-: yakınlaştırma · 0: sığdır": "N/P: növbəti/əvvəlki cihaz · Enter: təfərrüatlar · +/-: miqyas · 0: sığdır"
 }

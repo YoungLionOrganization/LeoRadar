@@ -211,5 +211,7 @@
   "Bu cihaz": "Dieses Gerät",
   "Adres grupları fiziksel alt ağları kanıtlamaz.": "Adressgruppen belegen keine physischen Subnetze.",
   "Ayrıntıları görmek için bir cihaz seçin.": "Gerät auswählen, um Details anzuzeigen.",
-  "PNG dosyası (*.png)": "PNG-Datei (*.png)"
+  "PNG dosyası (*.png)": "PNG-Datei (*.png)",
+  "Kesikli çizgiler adres grubu üyeliğini gösterir.": "Gestrichelte Linien zeigen die Zugehörigkeit zur Adressgruppe.",
+  "N/P: sonraki/önceki cihaz · Enter: ayrıntılar · +/-: yakınlaştırma · 0: sığdır": "N/P: nächstes/vorheriges Gerät · Enter: Details · +/-: Zoom · 0: Einpassen"
 }

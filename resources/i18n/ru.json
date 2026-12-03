@@ -211,5 +211,7 @@
   "Bu cihaz": "Это устройство",
   "Adres grupları fiziksel alt ağları kanıtlamaz.": "Группы адресов не подтверждают физические подсети.",
   "Ayrıntıları görmek için bir cihaz seçin.": "Выберите устройство для просмотра сведений.",
-  "PNG dosyası (*.png)": "Файл PNG (*.png)"
+  "PNG dosyası (*.png)": "Файл PNG (*.png)",
+  "Kesikli çizgiler adres grubu üyeliğini gösterir.": "Пунктирные линии показывают принадлежность к группе адресов.",
+  "N/P: sonraki/önceki cihaz · Enter: ayrıntılar · +/-: yakınlaştırma · 0: sığdır": "N/P: следующее/предыдущее устройство · Enter: сведения · +/-: масштаб · 0: вместить"
 }

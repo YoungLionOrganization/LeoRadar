@@ -38,6 +38,14 @@ private slots:
         page.selectAddress(a.address.toString());
         QTRY_COMPARE(view->scene()->selectedItems().size(), 1);
         QCOMPARE(view->scene()->selectedItems().first()->data(0).toString(), a.address.toString());
+        search->setText("nas");
+        QTest::keyClick(search, Qt::Key_Return);
+        QTRY_COMPARE(page.selectedAddress(), b.address.toString());
+        search->clear();
+        QTRY_COMPARE(page.visibleDeviceCount(), 2);
+        page.selectAddress(a.address.toString());
+        QTRY_VERIFY(!view->scene()->selectedItems().isEmpty()
+            && view->scene()->selectedItems().first()->data(0).toString() == a.address.toString());
         const qreal before = view->transform().m11();
         a.hostname = "updated";
         page.upsertDevice(a);
