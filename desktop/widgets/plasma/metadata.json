@@ -1,0 +1,21 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "KPlugin": {
+    "Id": "xyz.younglion.leoradar",
+    "Name": "LeoRadar Monitor",
+    "Description": "Read-only live network monitoring summary",
+    "Name[tr]": "LeoRadar Canlı İzleme",
+    "Description[tr]": "Salt okunur canlı ağ özeti",
+    "Icon": "network-workgroup",
+    "Category": "System Information",
+    "Version": "0.1.0",
+    "License": "GPL-3.0-only",
+    "Authors": [
+      {
+        "Name": "YoungLionOrganization"
+      }
+    ],
+    "Website": "https://github.com/YoungLionOrganization/LeoRadar"
+  }
+}
