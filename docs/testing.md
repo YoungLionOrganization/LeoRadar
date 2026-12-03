@@ -38,7 +38,7 @@ ctest --test-dir build-quality --output-on-failure
 - Rejection of invalid requests before any network probe, with a structured error report.
 - Cancellation before work is scheduled, explicitly marked in the scan report; a probe-originated `Cancelled` outcome also stops peer workers and marks the final report cancelled even when the external cancellation token is false.
 - Injected probe tests exercise the parallel scan coordinator without network access or a system `ping` dependency.
-- Injected probe tests verify all host addresses in a subnet are scheduled, result callbacks are invoked, results are sorted deterministically, probe failures become report errors, and cancellation interrupts active probes.
+- Injected probe tests verify all host addresses in a subnet are scheduled, result callbacks are invoked concurrently, results are sorted deterministically, probe failures become report errors, and cancellation interrupts active probes.
 - Progress tests verify total/completed target accounting and strictly increasing, final-complete progress notifications under concurrent workers.
 - Device details widget tests verify observed fields, ICMP/ARP/reverse-DNS method labels, latency formatting, unknown reachability, copy-button state, tab structure and honest placeholders for unimplemented ports/services/history.
 - ICMP adapter tests cover IPv4/unicast/timeout validation, cancellation before work starts, Linux process startup/timeout/cancellation and abnormal exit behavior. Windows uses the native IP Helper ICMP API, distinguishes an actual timeout/ICMP non-success response from API/system failures, and does not require `ping.exe`; a Windows CI smoke test exercises the native path.
