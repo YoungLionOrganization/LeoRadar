@@ -832,6 +832,22 @@ NetworkMapPage::NetworkMapPage(QWidget *parent, const QString &physicalStoragePa
 
 NetworkMapPage::~NetworkMapPage()
 {
+    // QWidget destroys child widgets after derived members have been destroyed.
+    // A selected graphics item emits selectionChanged during scene destruction.
+    // Disconnect all child-to-page callbacks while the derived object is alive.
+    m_rebuilding=true;
+    if (m_timer) m_timer->stop();
+    if (m_locationTimer) m_locationTimer->stop();
+    if (m_playback) m_playback->stop();
+    if (m_view) {
+        auto *view=static_cast<MapView *>(m_view);
+        view->zoomChanged={};
+        view->widthChanged={};
+    }
+    for (auto *child:findChildren<QObject *>())
+        disconnect(child,nullptr,this,nullptr);
+    if (m_scene) m_scene->clear();
+
     if (m_topologyProcess) {
         disconnect(m_topologyProcess,nullptr,this,nullptr);
         m_topologyProcess->kill();
@@ -2251,7 +2267,7 @@ void NetworkMapPage::refreshTopologyNeighbors()
 {
     if (m_topologyProcess || !topologyMode() || isReplay()) return;
     const auto executable=QStandardPaths::findExecutable(QStringLiteral("lldpcli"));
-    if (executable.isEmpty()) { m_topologyNeighbors.clear();m_topologyMeasured={};return; }
+    if (executable.isEmpty()) { m_topologyNeighbors.clear();m_topologyMeasured=QDateTime();return; }
     auto *process=new QProcess(this);
     m_topologyProcess=process;
     const auto finish=[this,process](bool success) {

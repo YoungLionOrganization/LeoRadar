@@ -42,6 +42,16 @@ private slots:
         for (auto *item:view->scene()->items())
             if (item->data(9).isValid() && item->data(9).toInt()==int(TopologyEvidence::Logical)) logical=true;
         QVERIFY(logical);
+        HistoryEntry entry;entry.id="old-topology";entry.startedUtc=QDateTime::currentDateTimeUtc().addSecs(-10);
+        entry.request.network=QHostAddress("192.168.1.0");entry.request.prefixLength=24;entry.devices={d};
+        page.setHistory({entry});
+        auto *timeline=page.findChild<QSlider *>("MapReplayTimeline");
+        QVERIFY(timeline);
+        timeline->setValue(0);
+        page.selectAddress(d.address.toString());
+        QTRY_VERIFY(!view->scene()->selectedItems().isEmpty());
+        for (auto *item:view->scene()->items())
+            if (item->data(9).isValid()) QCOMPARE(item->data(9).toInt(),int(TopologyEvidence::Logical));
     }
 
     void physicalModeDisplaysAutomaticEstimateWithoutPersistingIt()
