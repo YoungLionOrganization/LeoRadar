@@ -5,6 +5,39 @@ class NetworkMapTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void timeMachineTracksDhcpAndAvoidsIncompleteComparisons()
+    {
+        HistoryEntry old;
+        old.startedUtc = QDateTime::fromMSecsSinceEpoch(1000, Qt::UTC);
+        old.request.network = QHostAddress("192.168.1.0");
+        old.request.prefixLength = 24;
+        old.report.completedTargets = old.report.totalTargets = 254;
+        Device a; a.address = QHostAddress("192.168.1.2"); a.macAddress = "aa:bb:cc:00:11:22";
+        a.hostname = "old"; a.latencyMs = 3;
+        Device b; b.address = QHostAddress("192.168.1.3");
+        old.devices = {a,b};
+        auto newer = old;
+        newer.startedUtc = old.startedUtc.addSecs(10);
+        a.address = QHostAddress("192.168.1.4"); a.hostname = "new"; a.latencyMs = 25;
+        Device c; c.address = QHostAddress("192.168.1.2"); c.macAddress = "aa:bb:cc:00:11:33";
+        newer.devices = {a,c};
+        auto partial = old; partial.startedUtc = old.startedUtc.addSecs(5); partial.report.cancelled = true;
+        const auto timeline = NetworkTimeMachine::timeline({newer,partial,old});
+        QVERIFY(!NetworkTimeMachine::frame(timeline,0).comparable);
+        QVERIFY(!NetworkTimeMachine::frame(timeline,1).comparable);
+        const auto frame = NetworkTimeMachine::frame(timeline,2);
+        QVERIFY(frame.comparable);
+        QCOMPARE(frame.added.size(), 1);
+        QCOMPARE(frame.missing.size(), 1);
+        QCOMPARE(frame.changed.size(), 1);
+        const auto change = frame.changed.value(a.address.toIPv4Address());
+        QVERIFY(change.ipChanged && change.hostnameChanged);
+        QVERIFY(change.latencyDeltaMs.has_value());
+        QCOMPARE(*change.latencyDeltaMs, 22.0);
+        QCOMPARE(NetworkTimeMachine::devices(frame, MapReplayFilter::Missing).first().address, b.address);
+        auto other = newer; other.request.interfaceIndex = 9;
+        QVERIFY(!NetworkTimeMachine::frame({old,other},1).comparable);
+    }
 
     void performanceReadingsDoNotInventMeasurements()
     {

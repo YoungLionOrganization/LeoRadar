@@ -46,3 +46,31 @@ public:
     static MapPerformanceReading reading(const Device &device, MapPerformanceLayer layer,
         const MapDetectionHistory &history = {});
 };
+
+enum class MapReplayFilter { Seen, Added, Missing, Changed };
+
+struct MapReplayChange {
+    Device previous;
+    Device current;
+    bool ipChanged{false};
+    bool hostnameChanged{false};
+    bool reachabilityChanged{false};
+    std::optional<double> latencyDeltaMs;
+};
+
+struct MapReplayFrame {
+    bool comparable{false};
+    QVector<Device> seen, added, missing;
+    QMap<quint32, MapReplayChange> changed;
+    int previousCount{0};
+};
+
+class NetworkTimeMachine final
+{
+public:
+    static QVector<HistoryEntry> timeline(const QVector<HistoryEntry> &entries);
+    static bool complete(const HistoryEntry &entry);
+    static bool sameScope(const HistoryEntry &a, const HistoryEntry &b);
+    static MapReplayFrame frame(const QVector<HistoryEntry> &timeline, int index);
+    static QVector<Device> devices(const MapReplayFrame &frame, MapReplayFilter filter);
+};
