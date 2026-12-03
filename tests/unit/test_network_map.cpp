@@ -10,6 +10,24 @@ class NetworkMapTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void signalEvidenceDoesNotInventCoordinates()
+    {
+        PhysicalMap map;
+        const auto floor=map.addFloor("Home");
+        const auto now=QDateTime::currentDateTimeUtc();
+        const QString mac="aa:bb:cc:11:22:33";
+        QJsonObject feed{{"schema",1},{"floor",floor},{"measuredUtc",now.toString(Qt::ISODateWithMs)},
+            {"anchors",QJsonArray{QJsonObject{{"id","a"},{"name","Living room AP"}},
+                QJsonObject{{"id","b"},{"name","Office AP"}}}},
+            {"observations",QJsonArray{QJsonObject{{"mac",mac},{"anchor","a"},{"rssiDbm",-45}},
+                QJsonObject{{"mac",mac},{"anchor","b"},{"rssiDbm",-72}}}}};
+        const auto evidence=PhysicalLocation::signalEvidence(feed,map,now);
+        QCOMPARE(evidence.value(mac).dbm,-45);
+        QCOMPARE(evidence.value(mac).anchors,2);
+        QCOMPARE(evidence.value(mac).anchor,QStringLiteral("Living room AP"));
+        QVERIFY(PhysicalLocation::estimates(feed,map,now).isEmpty());
+        QVERIFY(PhysicalLocation::signalEvidence(feed,map,now.addSecs(31)).isEmpty());
+    }
     void automaticLocationRequiresFreshNonCollinearRanges()
     {
         PhysicalMap layout;

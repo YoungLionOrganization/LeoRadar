@@ -36,7 +36,38 @@ std::optional<PhysicalEstimate> solve(const QString &floor, double width, double
     }
     const double det=xx*yy-xy*xy;
     if (xx<=0 || yy<=0 || det<=0.0025*(xx+yy)*(xx+yy)) return std::nullopt;
-    const double x=(yy*xb-xy*yb)/det, y=(xx*yb-xy*xb)/det;
+    double x=(yy*xb-xy*yb)/det, y=(xx*yb-xy*xb)/det;
+    if (!std::isfinite(x) || !std::isfinite(y)) return std::nullopt;
+    // Refine the algebraic initializer against actual range residuals.
+    // Damped Gauss-Newton with backtracking avoids divergent updates.
+    const auto cost=[&ranges](double px,double py) {
+        double sum=0;
+        for (const auto &r:ranges) {
+            const double e=std::hypot(px-r.anchor.x(),py-r.anchor.y())-r.distance;
+            sum+=e*e;
+        }
+        return sum;
+    };
+    for (int iteration=0;iteration<20;++iteration) {
+        double a=0.01,b=0,d=0.01,gx=0,gy=0;
+        for (const auto &r:ranges) {
+            const double dx=x-r.anchor.x(),dy=y-r.anchor.y(),length=std::hypot(dx,dy);
+            if (length<1e-6) continue;
+            const double jx=dx/length,jy=dy/length,e=length-r.distance;
+            a+=jx*jx;b+=jx*jy;d+=jy*jy;gx+=jx*e;gy+=jy*e;
+        }
+        const double determinant=a*d-b*b;
+        if (determinant<=1e-9) break;
+        const double sx=(d*gx-b*gy)/determinant,sy=(a*gy-b*gx)/determinant;
+        if (std::hypot(sx,sy)<0.0001) break;
+        const double oldCost=cost(x,y);
+        bool accepted=false;
+        for (double step=1.0;step>=0.03125;step*=0.5) {
+            const double nx=x-step*sx,ny=y-step*sy;
+            if (cost(nx,ny)<oldCost) { x=nx;y=ny;accepted=true;break; }
+        }
+        if (!accepted) break;
+    }
     if (!std::isfinite(x)||!std::isfinite(y)||x<0||x>width||y<0||y>height) return std::nullopt;
     double sum=0;
     for (const auto &r:ranges) {
@@ -104,6 +135,46 @@ QMap<QString, PhysicalEstimate> PhysicalLocation::estimates(const QJsonObject &f
         }
         const auto estimate=solve(floor,width,height,ranges);
         if (estimate) result.insert(it.key(),*estimate);
+    }
+    return result;
+}
+
+QMap<QString,PhysicalSignal> PhysicalLocation::signalEvidence(const QJsonObject &feed,
+    const PhysicalMap &layout,const QDateTime &now)
+{
+    QMap<QString,PhysicalSignal> result;
+    const auto time=QDateTime::fromString(feed.value("measuredUtc").toString(),Qt::ISODateWithMs);
+    if (feed.value("schema").toInt()!=1 || !layout.hasFloor(feed.value("floor").toString())
+        || !now.isValid() || !time.isValid() || time.timeSpec()==Qt::LocalTime
+        || time.msecsTo(now)<-5000 || time.msecsTo(now)>30000) return result;
+    const auto anchors=feed.value("anchors").toArray(),observations=feed.value("observations").toArray();
+    if (anchors.size()>64 || observations.size()>16384) return result;
+    QMap<QString,QString> names;
+    for (const auto &v:anchors) {
+        const auto a=v.toObject();
+        const auto id=a.value("id").toString();
+        const auto name=a.value("name").toString().trimmed();
+        if (id.isEmpty() || id.size()>100 || names.contains(id) || name.size()>100) return {};
+        names.insert(id,name.isEmpty()?id:name);
+    }
+    QMap<QString,QMap<QString,int>> readings;
+    for (const auto &v:observations) {
+        const auto o=v.toObject();
+        const auto mac=macKey(o.value("mac").toString()),anchor=o.value("anchor").toString();
+        double dbm=0;
+        if (mac.isEmpty() || !names.contains(anchor) || !number(o,"rssiDbm",dbm,-127,-1)) continue;
+        auto &perAnchor=readings[mac];
+        const int signal=int(std::round(dbm));
+        // Keep the weaker reading if repeated in the same batch; duplicates
+        // never create another independent reference.
+        perAnchor[anchor]=qMin(perAnchor.value(anchor,signal),signal);
+    }
+    for (auto it=readings.cbegin();it!=readings.cend();++it) {
+        PhysicalSignal best; best.dbm=-128;
+        for (auto sample=it->cbegin();sample!=it->cend();++sample)
+            if (sample.value()>best.dbm) { best.dbm=sample.value();best.anchor=names.value(sample.key()); }
+        best.anchors=int(it->size());
+        if (best.anchors>0) result.insert(it.key(),best);
     }
     return result;
 }
