@@ -10,6 +10,46 @@ Bu belge LeoRadar'ın ürün vizyonunu, kullanıcı deneyimini, görsel dilini, 
 
 ---
 
+## Uygulama öncelikleri ve yürütme sırası (2026-12-03)
+
+Bu bölüm, önceki kod incelemesinde belirlenen tüm kalite ve ürün geliştirme ihtiyaçlarını tek bir bağlayıcı sıraya koyar. Aşağıdaki sıra, eski faz başlıklarından önce gelir; fazlardaki maddeler bu önceliklerle birlikte değerlendirilir. Mevcut davranış ve özellikler korunur. Bir iş ancak kod, uygun testler ve ilgili CI/platform doğrulaması tamamlandığında bitmiş sayılır.
+
+### P0 — Doğruluk ve güvenilirlik açıklarını kapat
+
+1. **Windows ICMP hata ayrımını düzelt:** Windows'ta ping sürecinin her sıfır dışı çıkış kodunu `NoResponse` sayma yaklaşımını kaldır. Tercih edilen çözüm yerel Windows ICMP API adaptörüdür; erişim/izin, API ve sistem hataları gerçek hata olarak raporlanmalı, yalnızca hedef yanıt vermediğinde `NoResponse` dönmelidir. Linux/macOS davranışı korunmalı.
+2. **Özel CIDR için gerçek çıkış arayüzünü belirle:** Kullanıcının seçtiği adaptör ile özel hedef CIDR'ın işletim sistemi yönlendirme tablosuna göre kullandığı arayüz farklıysa, komşu tablosu sorgusunu yanlış arayüzde yapma. Hedef rotası/çıkış arayüzü güvenilir biçimde çözümlenmeli; çözümlenemiyorsa MAC zenginleştirmesi açıkça atlanmalı ve yanıltıcı veri gösterilmemeli.
+3. **İptal semantiğini tamamla:** Probe `Cancelled` döndürdüğü halde ScanController iptal token'ı etkin değilse rapor, ilerleme ve tamamlanma durumlarının tutarlı kaldığını belirle. Probe kaynaklı iptal, genel hata veya sessiz başarı olarak yanlış sınıflandırılmamalı.
+4. **Minimum Qt sürümünü CI'da doğrula:** Projenin ilan edilen minimumu Qt 6.4'tür. Güncel Qt 6.8.x platform matrisini korurken ayrı bir Qt 6.4 derleme + CTest işi ekle. Uygun platformda minimum sürümde gerçek API uyumluluğunu doğrula.
+5. **Gerçekçi entegrasyon ve yaşam döngüsü testleri ekle:** Kontrollü yerel hedef/fake ağ adaptörleriyle ICMP ve komşu tablosu entegrasyonu; tekrarlanan tarama, pencere kapanırken tarama, eşzamanlı sonuç callback'leri, yinelenen cihaz gözlemlerinin birleştirilmesi ve probe kaynaklı iptal senaryolarını kapsa. Platforma özgü davranışları CI'da mümkün olan yerde, diğerlerini belgelenmiş manuel testlerle doğrula.
+6. **Bellek/iş parçacığı güvenliği kapısı ekle:** Uygun Linux CI işinde AddressSanitizer ve UndefinedBehaviorSanitizer yapılandırmasını çalıştır; mevcut normal build/test matrisini koru. Sanitizer uyumsuzlukları gerekçelendirilmeden kalite kapısı atlanmamalı.
+
+### P1 — Sürdürülebilir mimari ve bakım kalitesi
+
+1. **ScanWorkflow uygulama sınırı:** MainWindow'da kalan tarama isteği oluşturma, adaptör bağlamı, tarama başlat/durdur koordinasyonu, generation ve DNS/inventory olay yönlendirmesini ölçülü biçimde application katmanına taşı. Quick Scan tek tık davranışını ve mevcut UI sinyallerini koru; yeni workflow için deterministik testler ekle.
+2. **DevicesPage okunabilirliği:** Yoğun/tek satıra sıkıştırılmış menü, tablo, filtre ve CSV kodunu davranışı değiştirmeden küçük özel metotlara/bileşenlere ayır. Sadece gerçek ölçek veya tip güvenliği ihtiyacı kanıtlanırsa QStandardItemModel yerine typed QAbstractTableModel ve IP indekslemesine geç; sırf mimari görünüm için yeniden yazma yapma.
+3. **Model ve filtre doğruluğu:** DisplayRole metinlerine bağlı filtrelemeyi gerektiğinde typed role/alanlarla güçlendir; IP, durum, MAC ve hostname filtrelerinin tutarlı ve test edilebilir olmasını sağla. Mevcut sütunlar, sıralama, filtreler, kopyalama ve CSV dışa aktarma korunmalı.
+4. **Dokümantasyon senkronizasyonu:** README proje ağacını gerçek kaynak yapısıyla güncelle; mimari belgelerde tema seçenekleri, uygulama katmanları, keşif yöntemleri ve veri akışını gerçek kodla eşleştir; roadmap'teki tamamlanmış Reverse DNS ve CSV işaretlerini, UI/APP checklist'lerini doğrulanmış duruma göre düzelt. README'deki eski özellik ve sürüm durumu ifadelerini de güncelle.
+
+### P2 — Kullanıcıya dönük keşif özellikleri
+
+1. **Tarama profilleri:** Quick Scan mevcut varsayılan olarak kalacak şekilde formal Quick/Full/Port/Custom profil modeli, kapsam açıklaması ve güvenli varsayılanlar ekle.
+2. **Aktif ARP keşfini tamamla:** Linux uygulamasını gerçek yerel ağ entegrasyon testleriyle doğrula; Windows/macOS için uygun platform adaptörlerini ekle veya desteklenmeyen durumları açıkça göster. Komşu tablosu okuması ile aktif ARP'yi ayrı tut; sessiz cihazı Offline sayma.
+3. **TCP Connect taraması:** Kullanıcının açıkça seçtiği hedef ve port aralığında, sınırlı concurrency/timeout ile güvenli TCP connect taraması ekle; port sonuçlarını cihaz ayrıntılarına bağla.
+4. **MAC vendor lookup:** Sürümlenebilir OUI veri kaynağı, güncelleme/lisans açıklaması ve tahmin niteliğini belirten vendor sunumu ekle.
+5. **Kalıcı geçmiş ve ek dışa aktarma:** Mevcut CSV dışa aktarmayı koru; şema sürümü/migration testleriyle yerel tarama geçmişi, JSON ve TXT raporu, yeniden açma ve karşılaştırma ekle.
+6. **Network Map:** Yalnızca gerçek keşif verisinden türetilen, fiziksel bağlantı iddiasında bulunmayan ölçeklenebilir harita oluştur; Devices seçimiyle senkronize et.
+7. **UDP ve servis tespiti:** TCP kapsamı ve güvenlik kontrolleri olgunlaştıktan sonra açık kullanıcı kapsamı, timeout ve sınırlı kaynak kullanımıyla ekle.
+
+### P3 — Ürünleştirme ve son kalite kapıları
+
+- README/kullanıcı dokümantasyonu, erişilebilirlik, klavye navigasyonu, yüksek DPI ve dar pencere kontrolleri.
+- Arch/CachyOS kurulum-kaldırma testi; Debian/Ubuntu, AppImage, Fedora, Windows ve macOS paketleme öncelikleri.
+- Temiz ortam kabul testleri, performans profili, gizlilik/güvenlik incelemesi ve 1.0.0 hazırlığı.
+
+**Çalışma kuralı:** Her adımda önce main dalının güncel hali incelenir; değişiklik küçük ve odaklı tutulur; mevcut özelliklerin regresyon testleri eklenir; build/CTest ve ilgili CI sonuçları görülmeden tamamlandı işaretlenmez. Kullanıcı açıkça analiz/değişiklik yapma sınırı koymadıkça onaylanan sıradaki işe geçilir.
+
+---
+
 ## 1. Ürün vizyonu
 
 **LeoRadar**, kullanıcının sahip olduğu veya tarama izni bulunan ağları keşfetmek, ağdaki cihazları anlaşılır biçimde tanımlamak ve uygulanabilir teknik bilgi sunmak için geliştirilen modern, açık kaynaklı, modüler bir masaüstü ağ keşif ve analiz uygulamasıdır.
@@ -475,20 +515,20 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 
 - [x] Ağ arayüzü algılamasını sağlamlaştırmak (aktif/çalışan loopback olmayan IPv4 adaptörleri, kararlı seçim kimliği, desteklenen /20–/30 prefix filtresi ve otomatik CIDR; unit + CI smoke testleri).
 - [x] CIDR ve hedef aralığı doğrulamasını testlerle güvenceye almak.
-- [ ] ICMP keşfini platform bağımlılıklarıyla güvenilir hale getirmek.
+- [ ] ICMP keşfini platform bağımlılıklarıyla güvenilir hale getirmek (P0: Windows'ta yerel ICMP API ve gerçek hata/yanıtsız hedef ayrımı).
 - [x] ICMP taraması sonrasında işletim sisteminin IPv4 ARP/komşu tablosundan MAC bilgisi zenginleştirmesi (Linux rtnetlink, Windows GetIpNetTable, macOS route table; CI'da salt-okunur cache smoke testi; aktif raw-ARP taraması değildir).
 - [ ] Bağımsız aktif ARP probe modülünü tüm hedef platformlarda tamamlamak (Linux için arayüz kapsamı doğrulanan raw ARP ilk uygulaması eklendi; CAP_NET_RAW gerekir; Windows/macOS backend'leri ve gerçek ağ entegrasyon testleri bekliyor).
 - [x] Ortak Device modelini oluşturmak.
 - [x] Aynı IP'den gelen keşif bilgilerini birleştirmek.
 - [x] Canlı sonuç tablosu ve gerçek ilerleme/iptal akışı (worker tabanlı hedef sayımı, sıralı ilerleme bildirimleri, GUI kuyruğuna aktarım ve iptal özeti).
-- [ ] Online/Offline/Unknown durum mantığını doğru uygulamak.
+- [x] Yanıt alınmayan hedefi kesin Offline saymamak; yalnızca doğrulanmış pozitif keşifte Reachable, kanıt yoksa Unknown tutmak (Offline çıkarımı için güvenilir kanıt modeli henüz yok).
 
 ### Phase 2 — Onaylanan ana arayüz
 
 - [x] Ana pencere ve koyu tasarım sistemi (gömülü QSS, merkezi renk/piksel/font token'ları ve UI token testi).
 - [x] Sol gezinme ve Overview dashboard (gerçek sayfa navigasyonu, veri tabanlı KPI alanları ve açık geliştirme durumları).
 - [x] Devices tablosu: sıralama, filtreleme, arama (sayısal IPv4 sıralaması, tüm sütunlarda büyük/küçük harf duyarsız arama, Online/Unknown filtreleri ve UI testleri).
-- [ ] DevicesPage sunum sınırı (kod ve regresyon testleri eklendi; temiz derleme ve test doğrulaması bekliyor).
+- [x] DevicesPage sunum sınırı (ayrı sayfa bileşeni, model/filtre, ayrıntı paneli, CSV ve UI regresyon testleri; kalan bakım işi P1 okunabilirlik iyileştirmesidir).
 - [x] Device details paneli (Özet/Bağlantı/Portlar/Servisler/Geçmiş sekmeleri, yalnızca gözlemlenen veriler ve açık 'henüz taranmadı' durumları; UI regresyon testleri).
 - [x] Scanner sayfası ve ilk kullanım akışı (adaptör seçimi, otomatik CIDR, timeout, tek tıkla Quick Scan ve Stop).
 - [ ] Quick Scan / Full Scan / Port Scan / Custom profil modeli ve arayüzü (Quick Scan eylemi mevcut; formal profil sistemi henüz yok).
@@ -497,7 +537,7 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 
 ### Phase 3 — Cihaz bilgilerini zenginleştirme
 
-- [ ] Reverse DNS.
+- [x] Reverse DNS (DiscoveryService içinde bounded async resolver, generation iptali, deduplication ve stale-result koruması; unit testleri + CI).
 - [ ] MAC OUI/vendor verisi.
 - [ ] TCP Connect port taraması.
 - [ ] Port ve servis görünümü.
@@ -506,7 +546,7 @@ Derlenmemiş veya CI'da doğrulanmamış bir özellik tamamlandı olarak işaret
 
 ### Phase 4 — Geçmiş, dışa aktarma ve ağ haritası
 
-- [ ] CSV dışa aktarma.
+- [x] CSV dışa aktarma (Devices görünümünde uygulanmış; aktif taramada tutarlı envanter snapshot'ı davranışı ayrıca korunmalı).
 - [ ] JSON dışa aktarma.
 - [ ] TXT raporu.
 - [ ] Yerel tarama geçmişi.
@@ -636,7 +676,7 @@ The visual direction above is binding. The following stages are ordered to avoid
   - [x] Extract Scanner configuration into `src/ui/pages/ScannerPage`, exposing validated controls and explicit action signals.
 - [ ] Implement reusable buttons, metric cards, status indicators, empty/error states and table conventions.
   - [x] Extract and test reusable metric cards and explicit placeholder pages.
-- [ ] Validate minimum window size, keyboard navigation, accessibility and scaling.
+- [ ] Validate minimum window size, keyboard navigation, accessibility and scaling (P3 release gate).
 
 ### UI-2 — Overview and live Devices
 
@@ -653,7 +693,7 @@ The visual direction above is binding. The following stages are ordered to avoid
 ### UI-3 — Scanner experience
 - [x] Extract scan lifecycle into `src/application/ScanController` (injected tests cover request/environment validation, environment-check and worker exceptions, result/progress delivery, completion, concurrent starts and cancellation; six-platform build and CTest matrix passed).
 - [x] Move reverse-DNS lookup behind a bounded application discovery service; preserve scan-generation cancellation and avoid unbounded resolver work (injected tests cover an eight-lookup cap, 4096-entry queue ceiling, queue draining, deduplication, active lookup abortion and stale-result rejection; six-platform build and CTest matrix passed).
-- [ ] Move adapter context and scan lifecycle into a clear Scanner workflow while retaining one-click Quick Scan.
+- [ ] Move adapter context and scan lifecycle into a clear Scanner workflow while retaining one-click Quick Scan (P1: MainWindow koordinasyonunu application katmanına taşı; Quick Scan davranışını koru).
 - [ ] Add scan profile model and explain each profile's methods and impact.
 - [ ] Add elapsed time, truthful progress, warnings, cancellation and completion summary.
 - [ ] Add advanced target controls only as a separate advanced flow.
@@ -669,7 +709,7 @@ The visual direction above is binding. The following stages are ordered to avoid
 - [ ] Add settings only when each control is connected to runtime behavior.
 
 ### UI-6 — Polish and release readiness
-- [ ] Add UI tests for navigation, empty state, live results, selection, filtering and scan lifecycle.
+- [ ] Complete UI/integration lifecycle coverage for repeated scans, close-during-scan, simultaneous callbacks, duplicate observation aggregation and probe-originated cancellation (P0).
 - [ ] Verify accessibility, high-DPI scaling, narrow layouts and long text.
 - [ ] Capture real application screenshots on Linux and compare against this specification.
 - [ ] Update README/release screenshots only after the UI is actually shipped.
