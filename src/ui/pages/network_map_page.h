@@ -1,0 +1,70 @@
+#pragma once
+
+#include "network_map.h"
+
+#include <QMap>
+#include <QSet>
+#include <QWidget>
+
+class QComboBox;
+class QGraphicsScene;
+class QGraphicsView;
+class QLabel;
+class QLineEdit;
+class QPushButton;
+class QTimer;
+
+class NetworkMapPage final : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit NetworkMapPage(QWidget *parent = nullptr);
+    void setScope(const QHostAddress &network, int prefix, const QSet<QString> &localAddresses = {});
+    void upsertDevice(const Device &device);
+    void clearDevices();
+    void setScanning(bool scanning);
+    void retranslate();
+    void selectAddress(const QString &ip);
+    QString selectedAddress() const { return m_selected; }
+    int visibleDeviceCount() const { return m_visibleCount; }
+
+signals:
+    void openDeviceRequested(const QString &ip);
+    void scanRequested();
+
+protected:
+    void showEvent(QShowEvent *event) override;
+    void changeEvent(QEvent *event) override;
+
+private:
+    void scheduleUpdate();
+    void rebuild();
+    void updateDetails();
+    void fitMap();
+    void updateZoomLabel();
+    void exportView();
+
+    QHostAddress m_scope;
+    int m_prefix{0};
+    QSet<QString> m_localAddresses;
+    QMap<quint32, Device> m_devices;
+    QString m_selected;
+    bool m_scanning{false};
+    bool m_needsFit{true};
+    int m_visibleCount{0};
+    QTimer *m_timer{};
+    QGraphicsScene *m_scene{};
+    QGraphicsView *m_view{};
+    QLineEdit *m_search{};
+    QComboBox *m_status{};
+    QComboBox *m_group{};
+    QLabel *m_count{};
+    QLabel *m_scopeLabel{};
+    QLabel *m_zoom{};
+    QLabel *m_empty{};
+    QLabel *m_details{};
+    QPushButton *m_scan{};
+    QPushButton *m_open{};
+    QPushButton *m_copy{};
+    bool m_rebuilding{false};
+};

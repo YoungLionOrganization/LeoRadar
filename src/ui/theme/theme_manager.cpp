@@ -94,3 +94,8 @@ QString ThemeManager::themeName(ThemeId theme)
     }
     return {};
 }
+
+DesignTokens::Palette ThemeManager::currentPalette()
+{
+    return resolvedPalette(savedTheme());
+}

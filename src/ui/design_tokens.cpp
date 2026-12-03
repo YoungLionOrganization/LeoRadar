@@ -1,6 +1,7 @@
 #include "design_tokens.h"
 
 #include <QFile>
+#include <cstring>
 #include <QRegularExpression>
 
 namespace {
@@ -64,4 +65,12 @@ QString DesignTokens::styleSheet(Palette palette)
 QColor DesignTokens::successColor(Palette palette)
 {
     return QColor(palette == Palette::Light ? "#286344" : "#8CCBA4");
+}
+
+QColor DesignTokens::color(Palette palette, const char *name)
+{
+    for (const auto &token : Colors)
+        if (std::strcmp(token.name, name) == 0)
+            return QColor(palette == Palette::Light ? token.light : token.dark);
+    return {};
 }

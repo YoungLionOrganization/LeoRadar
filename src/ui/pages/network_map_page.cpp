@@ -1,0 +1,483 @@
+#include "network_map_page.h"
+
+#include "design_tokens.h"
+#include "theme_manager.h"
+
+#include <QApplication>
+#include <QPixmap>
+#include <QStyle>
+#include <QShowEvent>
+#include <QAbstractSocket>
+#include <QClipboard>
+#include <QComboBox>
+#include <QEvent>
+#include <QFileDialog>
+#include <QFrame>
+#include <QGraphicsItem>
+#include <QGraphicsScene>
+#include <QGraphicsView>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPainter>
+#include <QPushButton>
+#include <QSaveFile>
+#include <QSignalBlocker>
+#include <QStyleOptionGraphicsItem>
+#include <QTimer>
+#include <QVBoxLayout>
+#include <QWheelEvent>
+#include <algorithm>
+#include <functional>
+
+namespace {
+QString trMap(const char *key) { return QCoreApplication::translate("LeoRadar", key); }
+
+struct MapColors {
+    QColor canvas, surface, raised, border, text, muted, gold, selected, online;
+};
+
+MapColors colors()
+{
+    const auto p = ThemeManager::currentPalette();
+    using DesignTokens::color;
+    return {color(p,"CANVAS"), color(p,"SURFACE"), color(p,"RAISED"),
+            color(p,"BORDER"), color(p,"TEXT"), color(p,"SECONDARY_TEXT"),
+            color(p,"PRIMARY"), color(p,"SELECTED"), DesignTokens::successColor(p)};
+}
+
+class MapView final : public QGraphicsView
+{
+public:
+    using QGraphicsView::QGraphicsView;
+    std::function<void()> zoomChanged;
+    void zoomBy(qreal factor)
+    {
+        const qreal current = transform().m11();
+        const qreal desired = qBound<qreal>(0.005, current * factor, 3.0);
+        scale(desired / current, desired / current);
+        if (zoomChanged) zoomChanged();
+    }
+protected:
+    void wheelEvent(QWheelEvent *event) override
+    {
+        if (event->angleDelta().y() == 0) {
+            QGraphicsView::wheelEvent(event);
+            return;
+        }
+        const auto previous = transformationAnchor();
+        setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
+        zoomBy(event->angleDelta().y() > 0 ? 1.15 : 1.0 / 1.15);
+        setTransformationAnchor(previous);
+        event->accept();
+    }
+};
+
+constexpr qreal NodeWidth = 224;
+constexpr qreal NodeHeight = 100;
+constexpr qreal Gap = 14;
+constexpr int Columns = 4;
+constexpr qreal GroupWidth = Columns * NodeWidth + (Columns - 1) * Gap + 40;
+
+class DeviceNode final : public QGraphicsItem
+{
+public:
+    DeviceNode(const Device &device, bool local, const MapColors &palette)
+        : m_device(device), m_local(local), m_colors(palette)
+    {
+        setFlag(ItemIsSelectable);
+        setFlag(ItemIsFocusable);
+        setAcceptHoverEvents(true);
+        setCursor(Qt::PointingHandCursor);
+        setData(0, device.address.toString());
+        setToolTip(QStringLiteral("<qt>%1<br>%2<br>%3</qt>")
+            .arg(device.address.toString().toHtmlEscaped(), device.hostname.toHtmlEscaped(),
+                 device.macAddress.toHtmlEscaped()));
+    }
+
+    QRectF boundingRect() const override { return QRectF(-2, -2, NodeWidth + 4, NodeHeight + 4); }
+
+    void paint(QPainter *p, const QStyleOptionGraphicsItem *option, QWidget *) override
+    {
+        const bool online = m_device.reachability == DeviceReachability::Reachable;
+        const bool selected = option->state.testFlag(QStyle::State_Selected);
+        const bool hovered = option->state.testFlag(QStyle::State_MouseOver);
+        p->setRenderHint(QPainter::Antialiasing);
+        p->setPen(QPen(selected || hovered ? m_colors.gold : m_colors.border, selected ? 2 : 1));
+        p->setBrush(selected ? m_colors.selected : m_colors.raised);
+        p->drawRoundedRect(QRectF(0, 0, NodeWidth, NodeHeight), 10, 10);
+        p->setPen(Qt::NoPen);
+        p->setBrush(online ? m_colors.online : m_colors.muted);
+        p->drawEllipse(QRectF(13, 16, 10, 10));
+        QFont font = QApplication::font();
+        font.setPixelSize(15);
+        font.setBold(true);
+        p->setFont(font);
+        p->setPen(m_colors.text);
+        p->drawText(QRectF(32, 8, NodeWidth - 43, 25), Qt::AlignVCenter,
+                    m_device.address.toString());
+        font.setPixelSize(12);
+        font.setBold(false);
+        p->setFont(font);
+        p->setPen(m_colors.muted);
+        const QString host = m_device.hostname.isEmpty() ? trMap("Çözülmedi") : m_device.hostname;
+        p->drawText(QRectF(13, 35, NodeWidth - 26, 18), Qt::AlignVCenter,
+                    p->fontMetrics().elidedText(host, Qt::ElideRight, int(NodeWidth - 26)));
+        p->setPen(online ? m_colors.online : m_colors.muted);
+        const QString state = online ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
+        p->drawText(QRectF(13, 56, NodeWidth - 26, 18), Qt::AlignVCenter,
+                    p->fontMetrics().elidedText(state, Qt::ElideRight, int(NodeWidth - 26)));
+        p->setPen(m_local ? m_colors.gold : m_colors.muted);
+        const QString meta = m_local ? trMap("Bu cihaz") : m_device.latencyMs
+            ? QStringLiteral("%1 ms").arg(*m_device.latencyMs, 0, 'f', 1)
+            : m_device.macAddress.isEmpty() ? QStringLiteral("—") : m_device.macAddress;
+        p->drawText(QRectF(13, 77, NodeWidth - 26, 18), Qt::AlignVCenter,
+                    p->fontMetrics().elidedText(meta, Qt::ElideRight, int(NodeWidth - 26)));
+    }
+private:
+    Device m_device;
+    bool m_local;
+    MapColors m_colors;
+};
+
+QGraphicsSimpleTextItem *sceneText(QGraphicsScene *scene, const QString &text, const QColor &color,
+                                  QPointF position, int pixels, bool bold = false)
+{
+    QFont font = QApplication::font();
+    font.setPixelSize(pixels);
+    font.setBold(bold);
+    auto *item = scene->addSimpleText(text, font);
+    item->setBrush(color);
+    item->setPos(position);
+    return item;
+}
+
+QLabel *plainLabel(QWidget *parent, const char *name)
+{
+    auto *label = new QLabel(parent);
+    label->setObjectName(QString::fromLatin1(name));
+    label->setTextFormat(Qt::PlainText);
+    label->setWordWrap(true);
+    return label;
+}
+}
+
+NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
+{
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(4, 8, 4, 8);
+    layout->setSpacing(10);
+    auto *heading = new QHBoxLayout;
+    auto *title = new QLabel(trMap("Ağ Haritası"), this);
+    title->setObjectName("PageTitle");
+    heading->addWidget(title);
+    heading->addStretch();
+    m_count = plainLabel(this, "Subtitle");
+    heading->addWidget(m_count);
+    layout->addLayout(heading);
+
+    auto *hint = new QLabel(trMap("Mantıksal keşif haritası · Fiziksel bağlantılar ve ağ geçidi doğrulanmamıştır."), this);
+    hint->setObjectName("Subtitle");
+    hint->setWordWrap(true);
+    layout->addWidget(hint);
+
+    auto *filters = new QHBoxLayout;
+    m_search = new QLineEdit(this);
+    m_search->setObjectName("MapSearch");
+    m_search->setPlaceholderText(trMap("IP, ana makine adı, MAC veya üretici ara…"));
+    m_search->setAccessibleName(trMap("Cihazlarda ara"));
+    m_search->setClearButtonEnabled(true);
+    filters->addWidget(m_search, 1);
+    m_status = new QComboBox(this);
+    m_status->setObjectName("MapStatus");
+    m_status->setAccessibleName(trMap("Cihaz durumuna göre filtrele"));
+    m_status->addItem(trMap("Tüm durumlar"), int(MapStatusFilter::All));
+    m_status->addItem(trMap("Çevrimiçi"), int(MapStatusFilter::Reachable));
+    m_status->addItem(trMap("Bilinmiyor"), int(MapStatusFilter::Unknown));
+    filters->addWidget(m_status);
+    m_group = new QComboBox(this);
+    m_group->setObjectName("MapGroup");
+    m_group->setAccessibleName(trMap("Adres grubu"));
+    m_group->addItem(trMap("Tüm adres grupları"), QString());
+    filters->addWidget(m_group);
+    layout->addLayout(filters);
+
+    auto *toolbar = new QHBoxLayout;
+    m_scopeLabel = plainLabel(this, "MetricHint");
+    toolbar->addWidget(m_scopeLabel, 1);
+    auto *minus = new QPushButton(QStringLiteral("−"), this);
+    minus->setAccessibleName(trMap("Uzaklaştır"));
+    minus->setToolTip(trMap("Uzaklaştır"));
+    auto *plus = new QPushButton(QStringLiteral("+"), this);
+    plus->setAccessibleName(trMap("Yakınlaştır"));
+    plus->setToolTip(trMap("Yakınlaştır"));
+    m_zoom = plainLabel(this, "ContextValue");
+    m_zoom->setMinimumWidth(52);
+    m_zoom->setAlignment(Qt::AlignCenter);
+    auto *fit = new QPushButton(trMap("Haritaya sığdır"), this);
+    auto *reset = new QPushButton(trMap("Görünümü sıfırla"), this);
+    auto *save = new QPushButton(trMap("PNG kaydet"), this);
+    toolbar->addWidget(minus);
+    toolbar->addWidget(m_zoom);
+    toolbar->addWidget(plus);
+    toolbar->addWidget(fit);
+    toolbar->addWidget(reset);
+    toolbar->addWidget(save);
+    layout->addLayout(toolbar);
+
+    m_scene = new QGraphicsScene(this);
+    auto *view = new MapView(m_scene, this);
+    m_view = view;
+    m_view->setObjectName("NetworkMapView");
+    m_view->setAccessibleName(trMap("Ağ Haritası"));
+    m_view->setDragMode(QGraphicsView::ScrollHandDrag);
+    m_view->setRenderHint(QPainter::Antialiasing);
+    m_view->setTransformationAnchor(QGraphicsView::AnchorViewCenter);
+    m_view->setResizeAnchor(QGraphicsView::AnchorViewCenter);
+    m_view->setMinimumHeight(160);
+    view->zoomChanged = [this] { updateZoomLabel(); };
+    layout->addWidget(m_view, 1);
+
+    m_empty = plainLabel(this, "Subtitle");
+    m_empty->setAlignment(Qt::AlignCenter);
+    layout->addWidget(m_empty);
+
+    auto *panel = new QFrame(this);
+    panel->setObjectName("Panel");
+    auto *detailLayout = new QHBoxLayout(panel);
+    m_details = plainLabel(panel, "ContextValue");
+    m_details->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    detailLayout->addWidget(m_details, 1);
+    auto *actions = new QVBoxLayout;
+    m_copy = new QPushButton(trMap("IP adresini kopyala"), panel);
+    m_open = new QPushButton(trMap("Cihaz ayrıntılarını aç"), panel);
+    m_scan = new QPushButton(trMap("Taramayı başlat"), panel);
+    m_scan->setObjectName("Primary");
+    actions->addWidget(m_copy);
+    actions->addWidget(m_open);
+    actions->addWidget(m_scan);
+    detailLayout->addLayout(actions);
+    layout->addWidget(panel);
+
+    m_timer = new QTimer(this);
+    m_timer->setSingleShot(true);
+    m_timer->setInterval(120);
+    connect(m_timer, &QTimer::timeout, this, &NetworkMapPage::rebuild);
+    connect(m_search, &QLineEdit::textChanged, this, [this] { scheduleUpdate(); });
+    connect(m_status, &QComboBox::currentIndexChanged, this, [this] { scheduleUpdate(); });
+    connect(m_group, &QComboBox::currentIndexChanged, this, [this] {
+        m_needsFit = true;
+        scheduleUpdate();
+    });
+    connect(minus, &QPushButton::clicked, this, [view] { view->zoomBy(1.0 / 1.2); });
+    connect(plus, &QPushButton::clicked, this, [view] { view->zoomBy(1.2); });
+    connect(fit, &QPushButton::clicked, this, &NetworkMapPage::fitMap);
+    connect(reset, &QPushButton::clicked, this, [this] {
+        m_view->resetTransform();
+        m_view->centerOn(m_scene->sceneRect().topLeft() + QPointF(m_view->viewport()->width()/2.0,
+                                                                 m_view->viewport()->height()/2.0));
+        updateZoomLabel();
+    });
+    connect(save, &QPushButton::clicked, this, &NetworkMapPage::exportView);
+    connect(m_copy, &QPushButton::clicked, this, [this] {
+        if (!m_selected.isEmpty()) QApplication::clipboard()->setText(m_selected);
+    });
+    connect(m_open, &QPushButton::clicked, this, [this] {
+        if (!m_selected.isEmpty()) emit openDeviceRequested(m_selected);
+    });
+    connect(m_scan, &QPushButton::clicked, this, &NetworkMapPage::scanRequested);
+    connect(m_scene, &QGraphicsScene::selectionChanged, this, [this] {
+        if (m_rebuilding) return;
+        const auto selected = m_scene->selectedItems();
+        m_selected = selected.isEmpty() ? QString() : selected.first()->data(0).toString();
+        updateDetails();
+    });
+    rebuild();
+}
+
+void NetworkMapPage::setScope(const QHostAddress &network, int prefix, const QSet<QString> &localAddresses)
+{
+    m_scope = network;
+    m_prefix = prefix;
+    m_localAddresses = localAddresses;
+    m_needsFit = true;
+    const QSignalBlocker block(m_group);
+    m_group->setCurrentIndex(0);
+    scheduleUpdate();
+}
+
+void NetworkMapPage::upsertDevice(const Device &device)
+{
+    if (device.address.protocol() != QAbstractSocket::IPv4Protocol) return;
+    m_devices.insert(device.address.toIPv4Address(), device);
+    scheduleUpdate();
+}
+
+void NetworkMapPage::clearDevices()
+{
+    m_devices.clear();
+    m_selected.clear();
+    m_needsFit = true;
+    scheduleUpdate();
+}
+
+void NetworkMapPage::setScanning(bool scanning)
+{
+    m_scanning = scanning;
+    m_scan->setEnabled(!scanning);
+    scheduleUpdate();
+}
+
+void NetworkMapPage::retranslate()
+{
+    scheduleUpdate();
+    updateDetails();
+}
+
+void NetworkMapPage::selectAddress(const QString &ip)
+{
+    m_selected = ip;
+    if (isVisible()) scheduleUpdate();
+    updateDetails();
+}
+
+void NetworkMapPage::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    scheduleUpdate();
+}
+
+void NetworkMapPage::changeEvent(QEvent *event)
+{
+    QWidget::changeEvent(event);
+    if (m_timer && (event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange
+                    || event->type() == QEvent::LanguageChange))
+        scheduleUpdate();
+}
+
+void NetworkMapPage::scheduleUpdate()
+{
+    if (isVisible() && !m_timer->isActive()) m_timer->start();
+}
+
+void NetworkMapPage::rebuild()
+{
+    const QPointF previousCenter = m_view->mapToScene(m_view->viewport()->rect().center());
+    const MapColors palette = colors();
+    const auto all = NetworkMapModel::groups(m_devices.values(), m_scope, m_prefix);
+    const QString previousGroup = m_group->currentData().toString();
+    {
+        const QSignalBlocker block(m_group);
+        m_group->clear();
+        m_group->addItem(trMap("Tüm adres grupları"), QString());
+        for (const auto &group : all) m_group->addItem(group.cidr(), group.cidr());
+        const int index = m_group->findData(previousGroup);
+        m_group->setCurrentIndex(index < 0 ? 0 : index);
+    }
+    const QString groupFilter = m_group->currentData().toString();
+    const auto filtered = NetworkMapModel::groups(m_devices.values(), m_scope, m_prefix,
+        m_search->text(), static_cast<MapStatusFilter>(m_status->currentData().toInt()));
+
+    m_rebuilding = true;
+    m_scene->clear();
+    m_scene->setBackgroundBrush(palette.canvas);
+    m_visibleCount = 0;
+    qreal y = 20;
+    QGraphicsItem *selection = nullptr;
+    const QString scope = m_prefix > 0 ? QStringLiteral("%1/%2").arg(m_scope.toString()).arg(m_prefix) : QString();
+    if (!scope.isEmpty()) {
+        auto *header = m_scene->addRect(QRectF(0, y, GroupWidth, 65), QPen(palette.gold), QBrush(palette.surface));
+        header->setZValue(-1);
+        sceneText(m_scene, trMap("TARAMA HEDEFİ") + QStringLiteral("  ·  ") + scope, palette.gold, {20, y+9}, 17, true);
+        sceneText(m_scene, trMap("Adres grupları fiziksel alt ağları kanıtlamaz."), palette.muted, {20, y+37}, 13);
+        y += 88;
+    }
+    for (const auto &group : filtered) {
+        if (!groupFilter.isEmpty() && group.cidr() != groupFilter) continue;
+        const int count = int(group.devices.size());
+        const int rows = (count + Columns - 1) / Columns;
+        const qreal height = 58 + rows * (NodeHeight + Gap) + 6;
+        auto *background = m_scene->addRect(QRectF(0, y, GroupWidth, height), QPen(palette.border), QBrush(palette.surface));
+        background->setZValue(-1);
+        sceneText(m_scene, group.cidr(), palette.text, {20, y+12}, 17, true);
+        sceneText(m_scene, trMap("%1 cihaz").arg(count), palette.muted, {GroupWidth-180, y+15}, 13);
+        for (int i = 0; i < count; ++i) {
+            const Device &device = group.devices.at(i);
+            auto *node = new DeviceNode(device, m_localAddresses.contains(device.address.toString()), palette);
+            node->setPos(20 + (i % Columns) * (NodeWidth + Gap), y + 48 + (i / Columns) * (NodeHeight + Gap));
+            m_scene->addItem(node);
+            if (device.address.toString() == m_selected) selection = node;
+        }
+        m_visibleCount += count;
+        y += height + 22;
+    }
+    if (selection) selection->setSelected(true);
+    else m_selected.clear();
+    m_rebuilding = false;
+    m_scene->setSceneRect(QRectF(-20, 0, GroupWidth + 40, qMax<qreal>(y + 10, 200)));
+    m_count->setText(trMap("%1 / %2 cihaz").arg(m_visibleCount).arg(m_devices.size()));
+    m_scopeLabel->setText(scope.isEmpty() ? trMap("Hedef ağ belirtilmedi") : scope);
+    m_empty->setVisible(m_visibleCount == 0);
+    m_empty->setText(m_devices.isEmpty()
+        ? (m_scanning ? trMap("Tarama sürüyor…") : trMap("Henüz cihaz bulunamadı"))
+        : trMap("Eşleşen cihaz bulunamadı"));
+    if (m_needsFit && m_visibleCount > 0 && isVisible()) {
+        // Avoid automatic extreme zoom-out for large inventories. Fit is still available.
+        fitMap();
+        if (m_view->transform().m11() < 0.4) {
+            m_view->resetTransform();
+            static_cast<MapView *>(m_view)->zoomBy(0.6);
+            m_view->centerOn(QPointF(GroupWidth/2, 250));
+        }
+        m_needsFit = false;
+    } else if (!m_needsFit) {
+        m_view->centerOn(previousCenter);
+    }
+    updateZoomLabel();
+    updateDetails();
+}
+
+void NetworkMapPage::updateDetails()
+{
+    QHostAddress ip;
+    const bool valid = ip.setAddress(m_selected) && ip.protocol() == QAbstractSocket::IPv4Protocol;
+    const auto it = valid ? m_devices.constFind(ip.toIPv4Address()) : m_devices.cend();
+    const bool hasDevice = it != m_devices.cend();
+    m_open->setEnabled(hasDevice);
+    m_copy->setEnabled(hasDevice);
+    if (!hasDevice) {
+        m_details->setText(trMap("Ayrıntıları görmek için bir cihaz seçin."));
+        return;
+    }
+    const Device &d = it.value();
+    const QString status = d.reachability == DeviceReachability::Reachable ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
+    const auto value = [](const QString &text) { return text.isEmpty() ? QStringLiteral("—") : text; };
+    m_details->setText(QStringLiteral("%1  ·  %2%3\n%4: %5   ·   %6: %7\n%8: %9   ·   %10: %11")
+        .arg(d.address.toString(), status, m_localAddresses.contains(d.address.toString()) ? QStringLiteral("  ·  ") + trMap("Bu cihaz") : QString())
+        .arg(trMap("ANA MAKİNE ADI"), value(d.hostname), trMap("MAC ADRESİ"), value(d.macAddress))
+        .arg(trMap("ÜRETİCİ"), value(d.vendor), trMap("GECİKME"),
+             d.latencyMs ? QStringLiteral("%1 ms").arg(*d.latencyMs,0,'f',1) : QStringLiteral("—")));
+}
+
+void NetworkMapPage::fitMap()
+{
+    m_view->resetTransform();
+    m_view->fitInView(m_scene->sceneRect(), Qt::KeepAspectRatio);
+    updateZoomLabel();
+}
+
+void NetworkMapPage::updateZoomLabel()
+{
+    m_zoom->setText(QStringLiteral("%1%").arg(qRound(m_view->transform().m11()*100)));
+}
+
+void NetworkMapPage::exportView()
+{
+    QString path = QFileDialog::getSaveFileName(this, trMap("PNG kaydet"), QStringLiteral("leoradar-map.png"), trMap("PNG dosyası (*.png)"));
+    if (path.isEmpty()) return;
+    if (!path.endsWith(QStringLiteral(".png"), Qt::CaseInsensitive)) path += QStringLiteral(".png");
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || !m_view->viewport()->grab().save(&file, "PNG") || !file.commit())
+        QMessageBox::warning(this, trMap("Dışa aktarma başarısız"), file.errorString());
+}
