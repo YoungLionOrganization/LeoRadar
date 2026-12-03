@@ -40,6 +40,10 @@ QString methodName(DiscoveryMethod method)
         return QCoreApplication::translate("LeoRadar", "TCP Connect");
     case DiscoveryMethod::Udp:
         return QStringLiteral("UDP");
+    case DiscoveryMethod::Mdns:
+        return QStringLiteral("mDNS");
+    case DiscoveryMethod::Ssdp:
+        return QStringLiteral("SSDP");
     }
     return QCoreApplication::translate("LeoRadar", "Bilinmeyen yöntem");
 }

@@ -49,6 +49,8 @@ bool isValidDiscoveryMethod(DiscoveryMethod method)
     case DiscoveryMethod::ReverseDns:
     case DiscoveryMethod::TcpConnect:
     case DiscoveryMethod::Udp:
+    case DiscoveryMethod::Mdns:
+    case DiscoveryMethod::Ssdp:
         return true;
     }
     return false;

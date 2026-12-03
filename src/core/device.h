@@ -13,7 +13,9 @@ enum class DiscoveryMethod
     Arp,
     ReverseDns,
     TcpConnect,
-    Udp
+    Udp,
+    Mdns,
+    Ssdp
 };
 
 enum class DeviceReachability

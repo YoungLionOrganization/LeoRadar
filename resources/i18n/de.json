@@ -395,5 +395,7 @@
   "Alpha sürümü · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir.": "Alpha-Version · Nur autorisierte Netze scannen. Standort und Topologie sind experimentell.",
   "Harita modu": "Kartenmodus",
   "Aktif ARP (Linux, ek yetki gerekebilir)": "Aktives ARP (Linux, ggf. Rechte erforderlich)",
-  "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Aktives ARP erfordert das ausgewählte lokale Subnetz."
+  "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Aktives ARP erfordert das ausgewählte lokale Subnetz.",
+  "Yerel servis keşfi (mDNS / SSDP)": "Lokale Dienstsuche (mDNS / SSDP)",
+  "Yerel servis keşfi seçili yerel ağ gerektirir.": "Lokale Dienstsuche erfordert das gewählte lokale Subnetz."
 }

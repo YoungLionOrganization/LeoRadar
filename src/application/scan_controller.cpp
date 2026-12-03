@@ -1,6 +1,7 @@
 #include "scan_controller.h"
 
 #include "neighbor_table.h"
+#include "local_service_discovery.h"
 
 #include <QMetaObject>
 #include <QtConcurrent/QtConcurrentRun>
@@ -101,6 +102,15 @@ bool ScanController::start(const ScanRequest &request, QString &error)
                 if (!neighbors.error.isEmpty()) {
                     if (!report.neighborError.isEmpty()) report.neighborError+=QStringLiteral(" · ");
                     report.neighborError+=neighbors.error;
+                }
+            }
+            if (request.localServices && !report.cancelled && report.error.isEmpty()) {
+                const auto services=LocalServiceDiscovery::scan(request,shouldCancel);
+                report.neighborObservations+=services.observations;
+                report.cancelled=services.cancelled;
+                if (!services.error.isEmpty()) {
+                    if (!report.neighborError.isEmpty()) report.neighborError+=QStringLiteral(" · ");
+                    report.neighborError+=services.error;
                 }
             }
         } catch (const std::exception &exception) {

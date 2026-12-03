@@ -32,7 +32,7 @@ QJsonObject HistoryEntry::toJson() const
         {"durationMs",double(durationMs)},{"target",target},{"adapter",adapter},
         {"network",request.network.toString()},{"prefix",request.prefixLength},
         {"timeoutMs",request.timeoutMs},{"concurrency",request.concurrency},
-        {"interfaceIndex",request.interfaceIndex},{"dns",request.resolveHostnames},{"neighbors",request.readNeighborTable},{"activeArp",request.activeArp},
+        {"interfaceIndex",request.interfaceIndex},{"dns",request.resolveHostnames},{"neighbors",request.readNeighborTable},{"activeArp",request.activeArp},{"localServices",request.localServices},
         {"completed",int(report.completedTargets)},{"total",int(report.totalTargets)},
         {"cancelled",report.cancelled},{"error",report.error},{"neighborError",report.neighborError},
         {"devices",items}};
@@ -54,6 +54,7 @@ std::optional<HistoryEntry> HistoryEntry::fromJson(const QJsonObject &o)
     e.request.resolveHostnames=o.value("dns").toBool();
     e.request.readNeighborTable=o.value("neighbors").toBool();
     e.request.activeArp=o.value("activeArp").toBool(false);
+    e.request.localServices=o.value("localServices").toBool(false);
     const int completed=o.value("completed").toInt(-1), total=o.value("total").toInt(-1);
     QString error;
     if (e.id.isEmpty() || !e.startedUtc.isValid() || e.durationMs<0 || e.target.isEmpty()
@@ -86,7 +87,7 @@ std::optional<HistoryEntry> HistoryEntry::fromJson(const QJsonObject &o)
         }
         for (const auto &method : d.value("methods").toArray()) {
             const int n=method.toInt(-1);
-            if(n<0||n>int(DiscoveryMethod::Udp)) return std::nullopt;
+            if(n<0||n>int(DiscoveryMethod::Ssdp)) return std::nullopt;
             device.discoveryMethods.append(static_cast<DiscoveryMethod>(n));
         }
         e.devices.append(device);

@@ -28,6 +28,7 @@ struct ScanRequest
     bool readNeighborTable{true};
     bool resolveHostnames{true};
     bool activeArp{false};
+    bool localServices{false};
 };
 
 struct ScanReport

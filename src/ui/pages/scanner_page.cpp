@@ -112,6 +112,9 @@ ScannerPage::ScannerPage(QWidget *parent)
     m_activeArp->setEnabled(false);
 #endif
     form->addWidget(m_activeArp,8,1);
+    m_localServices=new QCheckBox(QCoreApplication::translate("LeoRadar","Yerel servis keşfi (mDNS / SSDP)"),card);
+    m_localServices->setObjectName("LocalServices");
+    form->addWidget(m_localServices,9,1);
     connect(m_profile, &QComboBox::activated, this, [this](int index) {
         if (index == 3)
             return;
@@ -127,6 +130,7 @@ ScannerPage::ScannerPage(QWidget *parent)
     connect(m_dns, &QCheckBox::toggled, this, custom);
     connect(m_neighbors, &QCheckBox::toggled, this, custom);
     connect(m_activeArp, &QCheckBox::toggled, this, custom);
+    connect(m_localServices, &QCheckBox::toggled, this, custom);
     form->setColumnStretch(1, 1);
     cardLayout->addLayout(form);
 
@@ -174,6 +178,7 @@ int ScannerPage::concurrency() const { return m_concurrency->value(); }
 bool ScannerPage::resolveHostnames() const { return m_dns->isChecked(); }
 bool ScannerPage::readNeighborTable() const { return m_neighbors->isChecked(); }
 bool ScannerPage::activeArp() const { return m_activeArp->isChecked(); }
+bool ScannerPage::localServices() const { return m_localServices->isChecked(); }
 
 void ScannerPage::setConfigurationEnabled(bool enabled)
 {
@@ -181,6 +186,7 @@ void ScannerPage::setConfigurationEnabled(bool enabled)
     m_concurrency->setEnabled(enabled);
     m_dns->setEnabled(enabled);
     m_neighbors->setEnabled(enabled);
+    m_localServices->setEnabled(enabled);
 #ifdef Q_OS_LINUX
     m_activeArp->setEnabled(enabled);
 #endif

@@ -385,6 +385,7 @@ void MainWindow::startScan()
     request.readNeighborTable = m_scannerPage->readNeighborTable();
     request.resolveHostnames = m_scannerPage->resolveHostnames();
     request.activeArp=m_scannerPage->activeArp();
+    request.localServices=m_scannerPage->localServices();
     const bool customTarget = m_targetEdit
         && m_targetEdit->property("customTarget").toBool();
     // For manual CIDRs, let the neighbor-table reader resolve the actual

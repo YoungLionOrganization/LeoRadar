@@ -22,6 +22,7 @@ public:
     bool resolveHostnames() const;
     bool readNeighborTable() const;
     bool activeArp() const;
+    bool localServices() const;
     void setConfigurationEnabled(bool enabled);
     void setScanEnabled(bool enabled);
 
@@ -38,5 +39,6 @@ private:
     QCheckBox *m_dns{};
     QCheckBox *m_neighbors{};
     QCheckBox *m_activeArp{};
+    QCheckBox *m_localServices{};
     QPushButton *m_useAdapter{};
 };

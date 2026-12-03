@@ -35,6 +35,8 @@ add_library(leoradar_core STATIC
     src/discovery/icmp_probe.h
     src/discovery/active_arp_probe.cpp
     src/discovery/active_arp_probe.h
+    src/discovery/local_service_discovery.cpp
+    src/discovery/local_service_discovery.h
     src/core/device.cpp
     src/core/device.h
     src/core/oui_database.cpp
@@ -148,6 +150,11 @@ endif()
 include(CTest)
 if(BUILD_TESTING)
     find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
+
+    add_executable(leoradar-service-tests tests/unit/test_local_service_discovery.cpp)
+    target_link_libraries(leoradar-service-tests PRIVATE leoradar_core Qt6::Test)
+    leoradar_enable_warnings(leoradar-service-tests)
+    add_test(NAME local-service-discovery-tests COMMAND leoradar-service-tests)
 
     add_executable(leoradar-oui-tests tests/unit/test_oui_database.cpp)
     target_link_libraries(leoradar-oui-tests PRIVATE leoradar_core Qt6::Test)
