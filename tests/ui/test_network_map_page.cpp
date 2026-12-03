@@ -2,6 +2,7 @@
 
 #include <QComboBox>
 #include <QGraphicsScene>
+#include <QGraphicsItem>
 #include <QGraphicsView>
 #include <QLabel>
 #include <QLineEdit>

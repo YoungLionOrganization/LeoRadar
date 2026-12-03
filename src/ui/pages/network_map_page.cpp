@@ -55,7 +55,7 @@ public:
     void zoomBy(qreal factor)
     {
         const qreal current = transform().m11();
-        const qreal desired = qBound<qreal>(0.005, current * factor, 3.0);
+        const qreal desired = qBound<qreal>(0.0001, current * factor, 3.0);
         scale(desired / current, desired / current);
         if (zoomChanged) zoomChanged();
     }
@@ -232,6 +232,7 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_view->setAccessibleName(trMap("Ağ Haritası"));
     m_view->setDragMode(QGraphicsView::ScrollHandDrag);
     m_view->setRenderHint(QPainter::Antialiasing);
+    m_view->setViewportUpdateMode(QGraphicsView::BoundingRectViewportUpdate);
     m_view->setTransformationAnchor(QGraphicsView::AnchorViewCenter);
     m_view->setResizeAnchor(QGraphicsView::AnchorViewCenter);
     m_view->setMinimumHeight(160);
@@ -422,7 +423,9 @@ void NetworkMapPage::rebuild()
     else m_selected.clear();
     m_rebuilding = false;
     m_scene->setSceneRect(QRectF(-20, 0, GroupWidth + 40, qMax<qreal>(y + 10, 200)));
-    m_count->setText(trMap("%1 / %2 cihaz").arg(m_visibleCount).arg(m_devices.size()));
+    qsizetype total = 0;
+    for (const auto &group : all) total += group.devices.size();
+    m_count->setText(trMap("%1 / %2 cihaz").arg(m_visibleCount).arg(total));
     m_scopeLabel->setText(scope.isEmpty() ? trMap("Hedef ağ belirtilmedi") : scope);
     m_empty->setVisible(m_visibleCount == 0);
     m_empty->setText(m_devices.isEmpty()
@@ -482,7 +485,8 @@ void NetworkMapPage::fitMap()
 
 void NetworkMapPage::updateZoomLabel()
 {
-    m_zoom->setText(QStringLiteral("%1%").arg(qRound(m_view->transform().m11()*100)));
+    const qreal percent = m_view->transform().m11() * 100;
+    m_zoom->setText(QStringLiteral("%1%").arg(percent, 0, 'f', percent < 1 ? 2 : 0));
 }
 
 void NetworkMapPage::exportView()
