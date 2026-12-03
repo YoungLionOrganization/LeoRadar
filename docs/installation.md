@@ -11,3 +11,7 @@ Optional Linux measurement tools: `iw`, `openssh`, `lldpd` (running readable dae
 The application stores network history, floor plans and settings locally. Delete history in the application; uninstalling binaries does not automatically remove local data. The exact Qt release used by the build workflow is 6.8.3; upstream Qt source archives and licensing information are at https://download.qt.io/archive/qt/6.8/6.8.3/ and https://www.qt.io/licensing/. Distribution of bundled Qt binaries must include applicable third-party notices and corresponding source arrangements before public publication.
 
 See the README for building from source. Native installers and package repositories are planned separately.
+
+## Native Linux packages
+
+The release candidate builds DEB packages using Debian 13 and RPM packages using Fedora 43 for x86-64 and ARM64. Install with `sudo apt install ./leoradar-*.deb` or `sudo dnf install ./leoradar-*.rpm` on the matching supported distribution. The packages use distribution Qt libraries, not bundled Qt. On Arch/CachyOS, from a reviewed checkout, run `bash packaging/arch/build-local.sh` as a normal user and install the resulting `.pkg.tar.zst` with `sudo pacman -U`. These packages are not yet published to YoungLion package repositories or AUR; do not assume repository signing credentials are configured.

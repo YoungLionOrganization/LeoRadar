@@ -32,8 +32,13 @@ jobs:
     with:
       package: true
       prefix: ${{ needs.candidate.outputs.prefix }}
+  native:
+    needs: candidate
+    uses: ./.github/workflows/linux-packages.yml
+    with:
+      prefix: ${{ needs.candidate.outputs.prefix }}
   aggregate:
-    needs: [candidate, platform]
+    needs: [candidate, platform, native]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6

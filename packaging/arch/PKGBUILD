@@ -1,0 +1,22 @@
+# Local source build recipe. Run makepkg from a checkout of the intended tag.
+pkgname=leoradar
+pkgver=0.1.0_alpha.1
+pkgrel=1
+pkgdesc='Local IPv4 network discovery and analysis'
+arch=('x86_64' 'aarch64')
+url='https://github.com/YoungLionOrganization/LeoRadar'
+license=('GPL-3.0-only')
+depends=('qt6-base' 'iputils')
+makedepends=('cmake' 'ninja' 'gcc')
+optdepends=('iw: wireless telemetry' 'openssh: authorized router telemetry' 'lldpd: LLDP/CDP discovery' 'qt6-wayland: Wayland integration')
+# Source archive must be generated from the reviewed release SHA; no SKIP checksum.
+source=("leoradar-source.tar.gz")
+sha256sums=('CHECKSUM_PLACEHOLDER')
+
+build() {
+  cmake -S "$srcdir/leoradar-source" -B "$srcdir/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DLEORADAR_NATIVE_PACKAGES=ON -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/build"
+}
+package() {
+  DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+}

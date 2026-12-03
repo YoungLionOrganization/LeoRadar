@@ -5,5 +5,9 @@
   "{name}-{tag}-windows-x64.zip",
   "{name}-{tag}-windows-arm64.zip",
   "{name}-{tag}-macos-x64.zip",
-  "{name}-{tag}-macos-arm64.zip"
+  "{name}-{tag}-macos-arm64.zip",
+  "{name}-{tag}-linux-x64.deb",
+  "{name}-{tag}-linux-x64.rpm",
+  "{name}-{tag}-linux-arm64.deb",
+  "{name}-{tag}-linux-arm64.rpm"
 ]

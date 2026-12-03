@@ -1,0 +1,66 @@
+name: Native Linux packages
+on:
+  workflow_call:
+    inputs:
+      prefix:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  packages:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: deb-x64, runner: ubuntu-24.04, target: linux-x64, image: 'debian:13', generator: DEB, extension: deb}
+          - {label: deb-arm64, runner: ubuntu-24.04-arm, target: linux-arm64, image: 'debian:13', generator: DEB, extension: deb}
+          - {label: rpm-x64, runner: ubuntu-24.04, target: linux-x64, image: 'fedora:43', generator: RPM, extension: rpm}
+          - {label: rpm-arm64, runner: ubuntu-24.04-arm, target: linux-arm64, image: 'fedora:43', generator: RPM, extension: rpm}
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install Debian build tools
+        if: matrix.generator == 'DEB'
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git cmake ninja-build g++ dpkg-dev file qt6-base-dev iputils-ping
+      - name: Install Fedora build tools
+        if: matrix.generator == 'RPM'
+        run: dnf -y --setopt=install_weak_deps=False install ca-certificates git cmake ninja-build gcc-c++ rpm-build file qt6-qtbase-devel iputils
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build using distro Qt
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DLEORADAR_NATIVE_PACKAGES=ON -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build --parallel 2
+      - name: Create package
+        env:
+          PREFIX: ${{ inputs.prefix }}-${{ matrix.target }}
+          GENERATOR: ${{ matrix.generator }}
+        run: cpack --config build/CPackConfig.cmake -G "$GENERATOR" -B dist -D "CPACK_PACKAGE_FILE_NAME=$PREFIX"
+      - name: Install Debian package
+        if: matrix.generator == 'DEB'
+        run: apt-get install -y --no-install-recommends ./dist/*.deb
+      - name: Install Fedora package
+        if: matrix.generator == 'RPM'
+        run: dnf -y --setopt=install_weak_deps=False install ./dist/*.rpm
+      - name: Verify installed binary and metadata
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          /usr/bin/leoradar --version
+          ldd /usr/bin/leoradar | tee /tmp/leoradar-ldd
+          ! grep -q 'not found' /tmp/leoradar-ldd
+          test -f /usr/share/applications/xyz.younglion.leoradar.desktop
+          test -f /usr/share/metainfo/xyz.younglion.leoradar.metainfo.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.label }}
+          path: dist/*.${{ matrix.extension }}
+          if-no-files-found: error
