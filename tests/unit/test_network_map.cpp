@@ -1,4 +1,5 @@
 #include "network_map.h"
+#include "network_topology.h"
 #include "physical_map.h"
 #include "physical_location.h"
 #include <QJsonArray>
@@ -10,6 +11,38 @@ class NetworkMapTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void topologyDistinguishesRoutesAssociationsAndLogicalMembership()
+    {
+        const auto routes=NetworkTopology::linuxDefaultRoutes(
+            "Iface Destination Gateway Flags RefCnt Use Metric Mask MTU Window IRTT\n"
+            "wlan0 00000000 FE01A8C0 0003 0 0 600 00000000 0 0 0\n"
+            "eth0 00000000 0101A8C0 0003 0 0 100 00000000 0 0 0\n"
+            "eth1 00000000 0101A8C0 0001 0 0 0 00000000 0 0 0\n");
+        QCOMPARE(routes.size(),2);
+        QCOMPARE(routes.first().interfaceName,QStringLiteral("eth0"));
+        QCOMPARE(routes.last().gateway,QHostAddress("192.168.1.254"));
+        Device local;local.address=QHostAddress("192.168.1.10");local.macAddress="aa:bb:cc:11:22:33";
+        Device peer;peer.address=QHostAddress("192.168.1.11");peer.macAddress="aa:bb:cc:11:22:44";
+        Device other;other.address=QHostAddress("192.168.1.12");other.macAddress="aa:bb:cc:11:22:55";
+        const auto now=QDateTime::currentDateTimeUtc();
+        QJsonObject feed{{"schema",1},{"scope","192.168.1.0/24"},{"measuredUtc",now.toString(Qt::ISODateWithMs)},
+            {"links",QJsonArray{QJsonObject{{"fromMac",peer.macAddress},{"toMac",other.macAddress},{"type","lldp"},{"port","eth1"},{"vlan",10}}}}};
+        const auto graph=NetworkTopology::build({local,peer,other},QHostAddress("192.168.1.0"),24,"wlan0",
+            {local.address.toString()},routes,{},{{peer.macAddress,{"phy0-ap0",-55,2412}}},"router",feed,now);
+        QCOMPARE(graph.links.size(),3);
+        QVERIFY(graph.infrastructure.contains("gateway:192.168.1.254"));
+        QVERIFY(!graph.infrastructure.contains("gateway:192.168.1.1"));
+        QVERIFY(graph.links.first().evidence==TopologyEvidence::Route);
+        QVERIFY(graph.links.last().evidence==TopologyEvidence::Lldp);
+        const auto history=NetworkTopology::build({local,peer,other},QHostAddress("192.168.1.0"),24,"wlan0",
+            {local.address.toString()},routes,{},{},"router",feed,now,true);
+        QCOMPARE(history.links.size(),3);
+        for (const auto &link:history.links) QVERIFY(link.evidence==TopologyEvidence::Logical);
+        const auto stale=NetworkTopology::build({peer,other},QHostAddress("192.168.1.0"),24,"",{}, {},{},{},"",feed,now.addSecs(180));
+        QVERIFY(stale.links.first().evidence==TopologyEvidence::Stale);
+        QCOMPARE(stale.links.size(),3);
+    }
+
     void wirelessAssociationsUseExplicitEvidence()
     {
         const auto link=PhysicalLocation::connectedLink("Connected to aa:bb:cc:11:22:33 (on wlan0)\n\tfreq: 2412\n\tsignal: -61 dBm\n");
