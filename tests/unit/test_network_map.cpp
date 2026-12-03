@@ -1,4 +1,5 @@
 #include "network_map.h"
+#include "physical_map.h"
 #include <QtTest>
 #include <QTimeZone>
 
@@ -6,6 +7,32 @@ class NetworkMapTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void physicalMapPersistsOnlyExplicitMacPlacement()
+    {
+        PhysicalMap map;
+        const auto ground = map.addFloor("Ground");
+        const auto upper = map.addFloor("Upper");
+        QVERIFY(!ground.isEmpty() && ground != upper);
+        Device d; d.address = QHostAddress("192.168.1.2");
+        QVERIFY(!map.place(d, ground, {0.2,0.5}));
+        d.macAddress = "aa:bb:cc:11:22:33";
+        QVERIFY(!map.place(d, "invalid", {0.2,0.5}));
+        QVERIFY(!map.place(d, ground, {-0.1,0.5}));
+        QVERIFY(map.place(d, ground, {0.2,0.5}, "Office"));
+        auto moved = d; moved.address = QHostAddress("192.168.1.30");
+        auto restored = PhysicalMap::fromJson(map.toJson());
+        QVERIFY(restored.has_value());
+        QVERIFY(restored->location(moved).has_value());
+        QCOMPARE(restored->location(moved)->room, QStringLiteral("Office"));
+        QCOMPARE(restored->location(moved)->position, QPointF(0.2,0.5));
+        moved.macAddress = "aa:bb:cc:11:22:44";
+        QVERIFY(!restored->location(moved).has_value());
+        QVERIFY(restored->removeFloor(ground));
+        QVERIFY(!restored->location(d).has_value());
+        QVERIFY(restored->hasFloor(upper));
+        QVERIFY(!PhysicalMap::fromJson(QJsonObject{{"schema",2}}).has_value());
+    }
+
     void recognizesRealWorldHostnames()
     {
         using K = MapDeviceKind;
