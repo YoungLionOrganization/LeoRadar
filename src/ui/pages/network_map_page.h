@@ -24,7 +24,7 @@ class NetworkMapPage final : public QWidget
 {
     Q_OBJECT
 public:
-    explicit NetworkMapPage(QWidget *parent = nullptr);
+    explicit NetworkMapPage(QWidget *parent = nullptr, const QString &physicalStoragePath = {});
     void setScope(const QHostAddress &network, int prefix, const QSet<QString> &localAddresses = {}, int interfaceIndex = 0);
     void setHistory(const QVector<HistoryEntry> &entries);
     void upsertDevice(const Device &device);
@@ -88,7 +88,9 @@ private:
     MapDetectionHistory m_detectionHistory;
     QVector<Device> m_liveSecurityBaseline;
     bool m_hasLiveSecurityBaseline{false};
+    QString m_physicalStoragePath;
     PhysicalMap m_physical;
+    bool m_previousPhysicalMode{false};
     bool m_physicalWritable{true};
     QPixmap m_floorImage;
     QRectF m_floorRect;

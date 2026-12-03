@@ -83,3 +83,7 @@ The replay model orders saved scan attempts by UTC timestamp and compares comple
 ## Intelligent device and security map
 
 `NetworkSecurityModel` classifies current device records from hostname and manufacturer hints, normalizes usable unicast MAC identities, and derives review signals against an explicitly chosen baseline. Classification uncertainty is separate from security status. The map renders scalable local vector thumbnails across all modes and an independent security presentation mode in the existing selector. Trust marks use local QSettings and are keyed by MAC; historical assessments exclude present-day marks. No threat scoring, network enforcement, new service probing or verified IP-conflict detection is implied.
+
+## Physical Location Map
+
+`PhysicalMap` is a Qt Core model for UUID-addressed floors, normalized manual coordinates and optional room labels. MAC-keyed annotations survive DHCP changes and are independent of scan history. It validates versioned JSON, capacity limits and coordinates; floor removal also removes its annotations. The map page owns local atomic metadata persistence and imported raster plan copies. Graphics items support manual drag placement; rebuilding is deferred while an item owns the mouse grab. The physical view reuses the existing classified device thumbnails and search/status filters. Historical snapshots do not show or edit present-day physical coordinates. No location telemetry is inferred from LAN scans.

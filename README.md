@@ -46,6 +46,33 @@ Open **Network Map** and start a scan (or open the map after scanning). The disp
 This is a logical discovery map, not a physical topology or routing graph. Address grouping is not evidence of switches, links, actual subnet boundaries, gateway identity or internet connectivity. No synthetic devices or guessed gateway nodes are created.
 
 
+### Physical Location Map
+
+Select **Physical location** in the map-mode selector. Add named floors (up to 32),
+then use the floor options menu to import a local PNG or JPEG floor plan, or SVG
+when supported by the installed Qt image-format plugin. A blank grid is available
+without an image. Imported plans are copied as PNG into application-local storage;
+images are limited to 20 MiB input and rasterized/downscaled to at most 4096 pixels
+per dimension. Drag a device card from the unplaced tray onto the current plan,
+or drag an existing marker to a new position. Use the selected-device inspector
+to give a room name or remove the placement. Selecting a different floor lets you
+move a device to that floor. Floor deletion requires confirmation.
+
+Positions are manual annotations stored as normalized coordinates, keyed by valid
+MAC addresses, not DHCP addresses. A single local layout is shared across scans;
+use it only for the physical site it describes. Devices without a usable MAC or
+with ambiguous multiple-IP observations are shown in the tray and cannot be
+persistently placed. The layout is stored in `physical-map/layout.json` under the
+application data directory, alongside copied floor-plan images. Metadata updates
+are atomic; invalid stored metadata is protected against overwrites.
+
+Ordinary LAN scans do not provide physical coordinates. The map does not infer
+rooms from IP addresses, latency, or hostname. A manually placed mobile device may
+have moved since the user last annotated it. Time Machine shows historical device
+observations but does not apply current physical annotations to old snapshots.
+Automatic RSSI/RTT/BLE/UWB/GPS positioning, calibrated distances and historical
+position tracking require additional measurement and are not implemented.
+
 ### Intelligent Device & Security Map
 
 All map modes now show a small theme-aware device thumbnail (generic when the type

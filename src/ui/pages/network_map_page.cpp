@@ -21,6 +21,7 @@
 #include <QGraphicsSceneMouseEvent>
 #include <QGraphicsPixmapItem>
 #include <QImageReader>
+#include <QImage>
 #include <QInputDialog>
 #include <QStandardPaths>
 #include <QFile>
@@ -394,7 +395,8 @@ QLabel *plainLabel(QWidget *parent, const char *name)
 }
 }
 
-NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
+NetworkMapPage::NetworkMapPage(QWidget *parent, const QString &physicalStoragePath)
+    : QWidget(parent), m_physicalStoragePath(physicalStoragePath)
 {
     auto *layout = new QVBoxLayout(this);
     setObjectName("NetworkMapPage");
@@ -721,7 +723,10 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     connect(m_performance, &QComboBox::currentIndexChanged, this, [this] {
         updatePerformanceLegend();
         refreshPhysicalControls();
-        m_needsFit = true;
+        if (physicalMode() != m_previousPhysicalMode) {
+            m_needsFit = true;
+            m_previousPhysicalMode = physicalMode();
+        }
         updateDetails();
         scheduleUpdate();
     });
@@ -990,7 +995,9 @@ void NetworkMapPage::updatePerformanceLegend()
         legend = trMap("Bu katman için ek ölçüm kaynağı gerekiyor. Gri: ölçüm yok.");
         break;
     }
-    if (physicalMode()) legend = isReplay() ? trMap("Geçmiş fiziksel konum kaydedilmedi.") : trMap("Elle yerleştirme · Cihazı plana sürükleyin.");
+    if (physicalMode()) legend = isReplay() ? trMap("Geçmiş fiziksel konum kaydedilmedi.")
+        : !m_physicalWritable ? trMap("Kat planı okunamadı. Kayıtlar korunuyor.")
+        : trMap("Elle yerleştirme · Cihazı plana sürükleyin.");
     if (securityMode()) legend = trMap("Sarı: inceleme sinyali · Yeşil: kullanıcı işareti · Gri: değerlendirilmedi");
     m_performanceLegend->setText(legend);
     m_performanceLegend->setVisible(!legend.isEmpty());
@@ -1339,6 +1346,7 @@ bool NetworkMapPage::physicalMode() const
 
 QString NetworkMapPage::physicalDirectory() const
 {
+    if (!m_physicalStoragePath.isEmpty()) return m_physicalStoragePath;
     return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
         .filePath(QStringLiteral("physical-map"));
 }
@@ -1402,7 +1410,7 @@ void NetworkMapPage::refreshPhysicalControls()
 
 void NetworkMapPage::loadFloorImage()
 {
-    m_floorImage = {};
+    m_floorImage = QPixmap();
     if (currentFloor().isEmpty()) return;
     const QString path = QDir(physicalDirectory()).filePath(currentFloor() + QStringLiteral(".png"));
     QImageReader reader(path);
@@ -1538,7 +1546,7 @@ void NetworkMapPage::rebuildPhysical(const QVector<NetworkMapGroup> &groups, con
     m_scene->setBackgroundBrush(palette.canvas);
     m_visibleOrder.clear();
     m_visibleCount = 0;
-    m_floorRect = {};
+    m_floorRect = QRectF();
     QGraphicsItem *selection = nullptr;
     constexpr qreal width = 900;
     qreal y = 14;
@@ -1619,8 +1627,17 @@ void NetworkMapPage::rebuildPhysical(const QVector<NetworkMapGroup> &groups, con
     m_count->setText(trMap("%1 / %2 cihaz").arg(m_visibleCount).arg(total));
     m_scopeLabel->setText(historical ? trMap("Geçmiş") : trMap("Fiziksel konum"));
     m_empty->hide();
-    if (m_needsFit && isVisible()) { fitMap(); m_needsFit = false; }
-    else m_view->centerOn(previousCenter);
+    if (m_needsFit && isVisible()) {
+        fitMap();
+        // A large unplaced inventory should not shrink the floor plan into
+        // unreadable thumbnails. Users can still explicitly fit all items.
+        if (hasFloor && m_view->transform().m11() < 0.45) {
+            m_view->resetTransform();
+            static_cast<MapView *>(m_view)->zoomBy(0.65);
+            m_view->centerOn(m_floorRect.center());
+        }
+        m_needsFit = false;
+    } else m_view->centerOn(previousCenter);
     if (m_focusSelection && selection) m_view->ensureVisible(selection,30,30);
     m_focusSelection = false;
     updateZoomLabel();

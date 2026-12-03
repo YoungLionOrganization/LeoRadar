@@ -11,11 +11,64 @@
 #include <QToolButton>
 #include <QSlider>
 #include <QtTest>
+#include <QTemporaryDir>
+#include <QFile>
+#include <QJsonDocument>
 
 class NetworkMapPageTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void physicalModeShowsOnlyExplicitLiveLocations()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        PhysicalMap model;
+        const auto floor = model.addFloor("Office");
+        Device d; d.address = QHostAddress("192.168.1.2"); d.macAddress = "aa:bb:cc:11:22:33";
+        QVERIFY(model.place(d, floor, {0.5,0.5}, "Meeting room"));
+        QFile file(directory.filePath("layout.json"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        const auto bytes = QJsonDocument(model.toJson()).toJson();
+        QCOMPARE(file.write(bytes), bytes.size());
+        file.close();
+
+        NetworkMapPage page(nullptr,directory.path());
+        page.resize(1150,800);
+        page.show();
+        page.setScope(QHostAddress("192.168.1.0"),24);
+        d.address = QHostAddress("192.168.1.20");
+        page.upsertDevice(d);
+        auto *mode = page.findChild<QComboBox *>("MapPerformanceLayer");
+        auto *floorSelector = page.findChild<QComboBox *>("MapFloorSelector");
+        auto *view = page.findChild<QGraphicsView *>("NetworkMapView");
+        auto *controls = page.findChild<QWidget *>("MapPhysicalControls");
+        auto *slider = page.findChild<QSlider *>("MapReplayTimeline");
+        QVERIFY(mode && floorSelector && view && controls && slider);
+        QVERIFY(!controls->isVisible());
+        const int index = mode->findText(QStringLiteral("Fiziksel konum"));
+        QVERIFY(index >= 0);
+        mode->setCurrentIndex(index);
+        QVERIFY(controls->isVisible());
+        QCOMPARE(floorSelector->currentText(),QStringLiteral("Office"));
+        page.selectAddress(d.address.toString());
+        QTRY_VERIFY(!view->scene()->selectedItems().isEmpty());
+        QTRY_VERIFY(view->scene()->selectedItems().first()->data(6).toBool());
+        QVERIFY(view->scene()->selectedItems().first()->flags().testFlag(QGraphicsItem::ItemIsMovable));
+        HistoryEntry entry; entry.id = "historical";
+        entry.startedUtc = QDateTime::currentDateTimeUtc().addSecs(-10);
+        entry.request.network = QHostAddress("192.168.1.0");
+        entry.request.prefixLength = 24;
+        entry.devices = {d};
+        page.setHistory({entry});
+        slider->setValue(0);
+        page.selectAddress(d.address.toString());
+        QVERIFY(!controls->isVisible());
+        QTRY_VERIFY(!view->scene()->selectedItems().isEmpty()
+            && !view->scene()->selectedItems().first()->data(6).toBool());
+        QVERIFY(!view->scene()->selectedItems().first()->flags().testFlag(QGraphicsItem::ItemIsMovable));
+    }
+
     void deviceThumbnailsAndSecurityMode()
     {
         NetworkMapPage page;
