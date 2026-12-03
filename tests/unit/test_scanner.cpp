@@ -114,10 +114,12 @@ private slots:
         QCOMPARE(invalidTimeout.outcome, NetworkScanner::ProbeOutcome::Failed);
         QVERIFY(invalidTimeout.error.contains("zaman aşımı"));
 
+#if !defined(Q_OS_WIN)
         const auto emptyExecutable = IcmpProbe::run(
             {}, "192.0.2.1", 1000, [] { return false; });
         QCOMPARE(emptyExecutable.outcome, NetworkScanner::ProbeOutcome::Failed);
         QVERIFY(!emptyExecutable.error.isEmpty());
+#endif
 
         const auto cancelled = IcmpProbe::run(
             missingExecutable, "192.0.2.1", 1000, [] { return true; });
@@ -297,9 +299,26 @@ private slots:
         QVERIFY(emptySearchPath.isValid());
 
         QString error;
+#if defined(Q_OS_WIN)
+        QVERIFY(NetworkScanner::validateEnvironment(error, {emptySearchPath.path()}));
+        QVERIFY(error.isEmpty());
+#else
         QVERIFY(!NetworkScanner::validateEnvironment(error, {emptySearchPath.path()}));
         QVERIFY(!error.isEmpty());
+#endif
     }
+
+#if defined(Q_OS_WIN)
+    void windowsNativeIcmpDoesNotRequirePingExecutable()
+    {
+        const auto result = IcmpProbe::run(
+            {}, "192.0.2.1", 100, [] { return false; });
+        QVERIFY(result.outcome == NetworkScanner::ProbeOutcome::NoResponse
+                || result.outcome == NetworkScanner::ProbeOutcome::Reachable);
+        if (result.outcome == NetworkScanner::ProbeOutcome::NoResponse)
+            QVERIFY(result.error.isEmpty());
+    }
+#endif
 
     void scanRejectsInvalidRequestsWithoutProbing()
     {
