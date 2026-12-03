@@ -298,7 +298,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     connect(m_stopButton, &QPushButton::clicked, this, &MainWindow::stopScan);
     connect(m_scanController, &ScanController::resultAvailable, this,
             [this](const ScanResult &result) {
-        addResult(result);
+        if (m_pendingHistory) addResult(result);
     });
     connect(m_discoveryService, &DiscoveryService::hostnameResolved, this,
             [this](const QString &ip, const QString &hostname) {
@@ -327,7 +327,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
         m_progress->setValue(static_cast<int>(completed));
         setStatusMessage([this, completed, total] {
             return QString(QCoreApplication::translate("LeoRadar", "Tarama sürüyor · %1/%2 hedef kontrol edildi · %3 cihaz bulundu"))
-                .arg(completed).arg(total).arg(m_deviceInventory->size());
+                .arg(completed).arg(total).arg(m_liveCycle?m_liveCycle->observations().size():m_deviceInventory->size());
         });
     });
     connect(m_scanController, &ScanController::scanFinished,
@@ -561,7 +561,8 @@ void MainWindow::handleScanFinished(const ScanReport &report)
         ++m_liveCompleted;
         m_liveLastComplete=QDateTime::currentDateTimeUtc();
     }
-    if (m_liveMonitoring && (report.cancelled || !report.error.isEmpty())) {
+    if (m_liveMonitoring && (report.cancelled || !report.error.isEmpty()
+        || report.totalTargets==0 || report.completedTargets!=report.totalTargets)) {
         m_liveMonitoring=false;
         m_liveTimer->stop();
         m_liveClock->stop();

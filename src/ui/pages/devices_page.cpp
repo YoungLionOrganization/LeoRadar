@@ -1,5 +1,6 @@
 #include "devices_page.h"
 #include <QCoreApplication>
+#include <QLocale>
 #include "device_filter_proxy_model.h"
 #include "device_details_widget.h"
 #include "design_tokens.h"
@@ -34,6 +35,8 @@
 
 namespace {
 constexpr int DeviceOnlineRole = Qt::UserRole + 1;
+constexpr int DeviceMissedRole = Qt::UserRole + 2;
+constexpr int DeviceObservedRole = Qt::UserRole + 3;
 
 class DeviceStatusDelegate final : public QStyledItemDelegate
 {
@@ -258,7 +261,15 @@ void DevicesPage::clearDevices(){m_model->removeRows(0,m_model->rowCount());m_de
 void DevicesPage::upsertDevice(const Device &d)
 {
     const QString ip=d.address.toString(); if(ip.isEmpty())return;
-    const QString status=d.reachability==DeviceReachability::Reachable?QCoreApplication::translate("LeoRadar", "Çevrimiçi"):QCoreApplication::translate("LeoRadar", "Bilinmiyor");
+    const QString status=d.notObservedInLatestScan?QCoreApplication::translate("LeoRadar","Son turda görülmedi"):
+        d.reachability==DeviceReachability::Reachable?QCoreApplication::translate("LeoRadar", "Çevrimiçi"):QCoreApplication::translate("LeoRadar", "Bilinmiyor");
+    const auto applyStatus=[&](QStandardItem *item) {
+        item->setData(d.reachability == DeviceReachability::Reachable,DeviceOnlineRole);
+        item->setData(d.notObservedInLatestScan,DeviceMissedRole);
+        item->setData(d.lastObservedUtc,DeviceObservedRole);
+        item->setToolTip(d.lastObservedUtc.isValid()?QCoreApplication::translate("LeoRadar","Son gözlem: %1")
+            .arg(QLocale().toString(d.lastObservedUtc.toLocalTime(),QLocale::ShortFormat)):QString());
+    };
     const QString host=d.hostname.isEmpty()?"—":d.hostname;
     const QString mac=d.macAddress.isEmpty()?"—":d.macAddress;
     const QString vendor=d.vendor.isEmpty()?"—":d.vendor;
@@ -269,14 +280,14 @@ void DevicesPage::upsertDevice(const Device &d)
         m_model->item(row,0)->setText(status);m_model->item(row,2)->setText(host);
         m_model->item(row,3)->setText(mac);m_model->item(row,4)->setText(vendor);
         m_model->item(row,5)->setText(latency);
-        m_model->item(row,0)->setData(d.reachability == DeviceReachability::Reachable, DeviceOnlineRole);
+        applyStatus(m_model->item(row,0));
         const QModelIndex current = m_table->currentIndex();
         if (current.isValid() && m_proxy->mapToSource(current).row() == row)
             m_details->setDevice(&d);
         return;
     }
     auto *statusItem=new QStandardItem(status);
-    statusItem->setData(d.reachability == DeviceReachability::Reachable, DeviceOnlineRole);
+    applyStatus(statusItem);
     auto *ipItem=new QStandardItem(ip);ipItem->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     m_model->appendRow({statusItem,ipItem,new QStandardItem(host),new QStandardItem(mac),new QStandardItem(vendor),new QStandardItem(latency),new QStandardItem("—"),new QStandardItem("—")});
     if(!m_table->currentIndex().isValid()&&m_proxy->rowCount()>0){const auto first=m_proxy->index(0,0);m_table->setCurrentIndex(first);m_table->selectRow(first.row());}
@@ -294,9 +305,12 @@ void DevicesPage::retranslateDynamic()
 {
     for (int row = 0; row < m_model->rowCount(); ++row) {
         auto *item = m_model->item(row, 0);
-        item->setText(item->data(DeviceOnlineRole).toBool()
-            ? QCoreApplication::translate("LeoRadar", "Çevrimiçi")
+        item->setText(item->data(DeviceMissedRole).toBool()?QCoreApplication::translate("LeoRadar","Son turda görülmedi"):
+            item->data(DeviceOnlineRole).toBool()?QCoreApplication::translate("LeoRadar", "Çevrimiçi")
             : QCoreApplication::translate("LeoRadar", "Bilinmiyor"));
+        const auto seen=item->data(DeviceObservedRole).toDateTime();
+        item->setToolTip(seen.isValid()?QCoreApplication::translate("LeoRadar","Son gözlem: %1")
+            .arg(QLocale().toString(seen.toLocalTime(),QLocale::ShortFormat)):QString());
     }
     updateCount();
 }

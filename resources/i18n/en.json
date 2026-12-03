@@ -411,5 +411,7 @@
   "Canlı izleme · Tarama sürüyor": "Live monitoring · Scanning",
   "Canlı izleme · Sonraki tarama %1 s": "Live monitoring · Next scan in %1 s",
   "%1 tamamlanan tur": "%1 completed rounds",
-  "Son: %1": "Last: %1"
+  "Son: %1": "Last: %1",
+  "Son turda görülmedi": "Not seen in last round",
+  "Son gözlem: %1": "Last observation: %1"
 }

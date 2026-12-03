@@ -411,5 +411,7 @@
   "Canlı izleme · Tarama sürüyor": "Canlı izləmə · Skan davam edir",
   "Canlı izleme · Sonraki tarama %1 s": "Canlı izləmə · Növbəti skan %1 s",
   "%1 tamamlanan tur": "%1 tamamlanmış tur",
-  "Son: %1": "Son: %1"
+  "Son: %1": "Son: %1",
+  "Son turda görülmedi": "Son turda görünmədi",
+  "Son gözlem: %1": "Son müşahidə: %1"
 }

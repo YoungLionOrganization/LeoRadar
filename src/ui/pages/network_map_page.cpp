@@ -302,6 +302,7 @@ public:
         setData(4, int(m_assessment.kind));
         setData(5, m_assessment.trusted);
         setToolTip(toolTip() + QStringLiteral(" · ") + kindText(m_assessment.kind).toHtmlEscaped());
+        if (device.notObservedInLatestScan) setToolTip(toolTip()+QStringLiteral(" · ")+trMap("Son turda görülmedi"));
         if (m_layer != MapPerformanceLayer::Off) {
             setData(1, readingText(m_layer, m_reading));
             setData(2, int(m_reading.level));
@@ -366,7 +367,8 @@ public:
             ? kindText(m_assessment.kind) : m_device.hostname;
         p->drawText(QRectF(50, 30, NodeWidth - 62, 18), Qt::AlignVCenter,
                     p->fontMetrics().elidedText(host, Qt::ElideRight, int(NodeWidth - 62)));
-        const QString state = m_security ? securitySignals(m_assessment).first() : !m_replayStatus.isEmpty() ? m_replayStatus : online ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
+        const QString state = m_device.notObservedInLatestScan ? trMap("Son turda görülmedi") :
+            m_security ? securitySignals(m_assessment).first() : !m_replayStatus.isEmpty() ? m_replayStatus : online ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
         const QString meta = m_security ? QString() : heat ? readingText(m_layer, m_reading) : m_local ? trMap("Bu cihaz") : m_device.latencyMs
             ? QStringLiteral("%1 ms").arg(*m_device.latencyMs, 0, 'f', 1) : QString();
         const int available = int(NodeWidth - 24);
@@ -1353,7 +1355,8 @@ void NetworkMapPage::updateDetails()
     }
     const Device &d = it.value();
     const bool missing = historical && m_replayFilter->currentData().toInt() == int(MapReplayFilter::Missing);
-    const QString status = missing ? trMap("Artık görülmeyen") : d.reachability == DeviceReachability::Reachable ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
+    const QString status = missing ? trMap("Artık görülmeyen") : d.notObservedInLatestScan ? trMap("Son turda görülmedi") :
+        d.reachability == DeviceReachability::Reachable ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
     const auto value = [](const QString &text) { return text.isEmpty() ? QStringLiteral("—") : text; };
     const QString identity = QStringLiteral("%1  ·  %2%3").arg(d.address.toString(), status,
         !historical && m_localAddresses.contains(d.address.toString()) ? QStringLiteral("  ·  ") + trMap("Bu cihaz") : QString());
@@ -1363,6 +1366,8 @@ void NetworkMapPage::updateDetails()
         trMap("ÜRETİCİ"), value(d.vendor), trMap("GECİKME"),
         d.latencyMs ? QStringLiteral("%1 ms").arg(*d.latencyMs,0,'f',1) : QStringLiteral("—"));
     QString details = identity + QLatin1Char('\n') + addresses + QLatin1Char('\n') + metadata;
+    if (!historical && d.lastObservedUtc.isValid())
+        details+=QLatin1Char('\n')+trMap("Son gözlem: %1").arg(d.lastObservedUtc.toLocalTime().toString(Qt::ISODate));
     const auto layer = performanceLayer();
     if (layer != MapPerformanceLayer::Off)
         details += QLatin1Char('\n') + m_performance->currentText() + QStringLiteral(": ")

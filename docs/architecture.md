@@ -107,3 +107,7 @@ The read-only router collector supports explicitly authorized SSH targets with h
 ## Alpha discovery and packaging changes
 
 The OUI database reads local IEEE MA-L text/CSV data without contacting an external service or guessing randomized MAC vendors. Opt-in active ARP runs only after unanswered ICMP on the selected local subnet, and a provider failure disables the additional probe rather than failing the main scan. Optional local service discovery sends bounded multicast mDNS and SSDP queries on that selected interface; only in-scope responder addresses are accepted, and no description URL is retrieved. The device inspector uses saved history observations rather than unimplemented tabs. Qt runtime deployment for Windows/macOS and system-Qt native Linux builds are separated from ordinary development builds.
+
+## Live monitoring
+
+MainWindow schedules the next scan with a single-shot timer after completion. The `LiveScanCycle` model separates current observations from retained inventory; only a complete scan may downgrade absent entries to unknown and remove stale latency. DNS cannot create or refresh liveness evidence. The per-round snapshot, not the retained inventory, is stored in history. Timers stop on shutdown, user stop, scan failure or selected adapter subnet change. No background service is installed.

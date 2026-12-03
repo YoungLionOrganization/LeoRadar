@@ -20,6 +20,18 @@ private slots:
         QVERIFY(!widget.findChild<QLabel *>("ports-empty-state"));
     }
 
+    void missedObservationDoesNotDisplayOnline()
+    {
+        Device device;device.address=QHostAddress("192.168.1.20");
+        device.notObservedInLatestScan=true;device.lastObservedUtc=QDateTime::currentDateTimeUtc();
+        DeviceDetailsWidget widget;
+        widget.setDevice(&device);
+        const auto status=widget.findChild<QLabel *>("detail-status")->text();
+        QVERIFY(status.contains(QStringLiteral("Son turda görülmedi")));
+        QVERIFY(status.contains(QStringLiteral("Son gözlem:")));
+        QVERIFY(!status.contains(QStringLiteral("Çevrimiçi")));
+    }
+
     void historyMatchesMacAcrossDhcpChanges()
     {
         Device device; device.address=QHostAddress("192.168.1.20"); device.macAddress="aa:bb:cc:11:22:33";

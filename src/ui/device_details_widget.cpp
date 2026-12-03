@@ -127,8 +127,12 @@ void DeviceDetailsWidget::setDevice(const Device *device)
     m_selectedDevice = *device;
     m_ip->setText(device->address.toString());
     m_hostname->setText(displayValue(device->hostname, QCoreApplication::translate("LeoRadar", "Çözülmedi")));
-    m_status->setText(device->reachability == DeviceReachability::Reachable
-        ? QCoreApplication::translate("LeoRadar", "Çevrimiçi") : QCoreApplication::translate("LeoRadar", "Bilinmiyor · erişilebilirlik doğrulanmadı"));
+    QString status=device->notObservedInLatestScan?QCoreApplication::translate("LeoRadar","Son turda görülmedi"):
+        device->reachability == DeviceReachability::Reachable
+        ? QCoreApplication::translate("LeoRadar", "Çevrimiçi") : QCoreApplication::translate("LeoRadar", "Bilinmiyor · erişilebilirlik doğrulanmadı");
+    if (device->lastObservedUtc.isValid()) status+=QLatin1Char('\n')+QCoreApplication::translate("LeoRadar","Son gözlem: %1")
+        .arg(QLocale().toString(device->lastObservedUtc.toLocalTime(),QLocale::ShortFormat));
+    m_status->setText(status);
     m_mac->setText(displayValue(device->macAddress, QCoreApplication::translate("LeoRadar", "Bulunamadı")));
     m_vendor->setText(displayValue(device->vendor, QCoreApplication::translate("LeoRadar", "Tanımlanmadı")));
 
