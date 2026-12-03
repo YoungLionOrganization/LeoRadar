@@ -14,6 +14,8 @@ class DeviceInventoryService final : public QObject
 public:
     explicit DeviceInventoryService(QObject *parent = nullptr);
 
+    void publishDevice(const Device &device);
+    void publishDevices(const QVector<Device> &devices);
     bool mergeObservation(const DeviceObservation &observation, QString &error);
     std::optional<Device> find(const QHostAddress &address) const;
     QVector<Device> snapshot() const;

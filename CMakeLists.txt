@@ -39,6 +39,8 @@ add_library(leoradar_core STATIC
     src/discovery/local_service_discovery.h
     src/core/device.cpp
     src/core/device.h
+    src/core/live_scan_cycle.cpp
+    src/core/live_scan_cycle.h
     src/core/oui_database.cpp
     src/core/oui_database.h
     src/core/network_map.cpp
@@ -150,6 +152,11 @@ endif()
 include(CTest)
 if(BUILD_TESTING)
     find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
+
+    add_executable(leoradar-live-scan-tests tests/unit/test_live_scan_cycle.cpp)
+    target_link_libraries(leoradar-live-scan-tests PRIVATE leoradar_core Qt6::Test)
+    leoradar_enable_warnings(leoradar-live-scan-tests)
+    add_test(NAME live-scan-cycle-tests COMMAND leoradar-live-scan-tests)
 
     add_executable(leoradar-service-tests tests/unit/test_local_service_discovery.cpp)
     target_link_libraries(leoradar-service-tests PRIVATE leoradar_core Qt6::Test)

@@ -111,6 +111,12 @@ bool DeviceRegistry::merge(const DeviceObservation &observation, QString &error)
     return true;
 }
 
+void DeviceRegistry::replace(const Device &device)
+{
+    if (device.address.protocol()==QAbstractSocket::IPv4Protocol && !device.address.isNull())
+        m_devices.insert(device.address.toIPv4Address(),device);
+}
+
 const Device *DeviceRegistry::find(const QHostAddress &address) const
 {
     if (address.protocol() != QAbstractSocket::IPv4Protocol || address.isNull())

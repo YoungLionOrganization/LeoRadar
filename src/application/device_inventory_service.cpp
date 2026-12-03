@@ -20,6 +20,21 @@ bool DeviceInventoryService::mergeObservation(const DeviceObservation &observati
     return true;
 }
 
+void DeviceInventoryService::publishDevice(const Device &device)
+{
+    publishDevices({device});
+}
+
+void DeviceInventoryService::publishDevices(const QVector<Device> &devices)
+{
+    if (devices.isEmpty()) return;
+    for (const auto &device:devices) {
+        m_registry.replace(device);
+        emit deviceUpdated(device);
+    }
+    emit inventoryChanged(m_registry.size());
+}
+
 std::optional<Device> DeviceInventoryService::find(const QHostAddress &address) const
 {
     const Device *device = m_registry.find(address);

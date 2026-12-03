@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QHostAddress>
+#include <QDateTime>
 #include <QMap>
 #include <QString>
 #include <QVector>
@@ -44,6 +45,8 @@ struct Device
     std::optional<double> latencyMs{};
     QVector<DiscoveryMethod> discoveryMethods;
     DeviceReachability reachability{DeviceReachability::Unknown};
+    QDateTime lastObservedUtc;
+    bool notObservedInLatestScan{false};
 };
 
 class DeviceRegistry final
@@ -53,6 +56,8 @@ public:
     // information collected by another discovery method.
     bool merge(const DeviceObservation &observation, QString &error);
 
+    // Replace a previously validated observation snapshot (including negative state).
+    void replace(const Device &device);
     const Device *find(const QHostAddress &address) const;
     QVector<Device> snapshot() const;
     qsizetype size() const;
