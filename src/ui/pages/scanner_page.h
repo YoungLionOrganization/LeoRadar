@@ -21,6 +21,7 @@ public:
     int concurrency() const;
     bool resolveHostnames() const;
     bool readNeighborTable() const;
+    bool activeArp() const;
     void setConfigurationEnabled(bool enabled);
     void setScanEnabled(bool enabled);
 
@@ -36,5 +37,6 @@ private:
     QComboBox *m_profile{};
     QCheckBox *m_dns{};
     QCheckBox *m_neighbors{};
+    QCheckBox *m_activeArp{};
     QPushButton *m_useAdapter{};
 };

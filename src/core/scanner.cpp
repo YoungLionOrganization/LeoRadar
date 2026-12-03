@@ -1,6 +1,9 @@
 #include "scanner.h"
 #include <QCoreApplication>
 #include "icmp_probe.h"
+#include "active_arp_probe.h"
+#include <QNetworkInterface>
+#include <QSet>
 
 #include <QMutex>
 #include <QMutexLocker>
@@ -158,6 +161,23 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
     QMutex resultMutex;
     QMutex progressMutex;
     QVector<ScanResult> found;
+    QVector<DeviceObservation> arpFound;
+    QString arpError;
+    std::atomic_bool arpDisabled{false};
+    QSet<quint32> localIps;
+    if (request.activeArp && !probe) {
+        const auto iface=QNetworkInterface::interfaceFromIndex(request.interfaceIndex);
+        bool sameSubnet=false;
+        for (const auto &entry:iface.addressEntries()) {
+            if (entry.ip().protocol()!=QAbstractSocket::IPv4Protocol) continue;
+            localIps.insert(entry.ip().toIPv4Address());
+            if (entry.prefixLength()==request.prefixLength && entry.ip().isInSubnet(request.network,request.prefixLength)) sameSubnet=true;
+        }
+        if (!sameSubnet) {
+            arpDisabled.store(true);
+            arpError=QCoreApplication::translate("LeoRadar","Aktif ARP yalnızca seçili yerel ağda kullanılabilir.");
+        }
+    }
     QString firstError;
     quint32 lastReportedProgress = 0;
     std::atomic_bool abortForError{false};
@@ -217,6 +237,23 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
                     return;
                 }
 
+                // Optional ARP is a second probe only for nonresponding hosts.
+                // A permission or platform failure disables ARP, not ICMP.
+                if (request.activeArp && !probe && !arpDisabled.load() && !localIps.contains(value)
+                    && probeResult.outcome==ProbeOutcome::NoResponse && !shouldStop()) {
+                    const auto arp=ActiveArpProbe::run(request,ip,qMin(request.timeoutMs,500),shouldStop);
+                    if (arp.outcome==ArpProbeResult::Outcome::Cancelled) {
+                        probeCancelled.store(true);return;
+                    }
+                    if (arp.observation) {
+                        QMutexLocker lock(&resultMutex);
+                        arpFound.append(*arp.observation);
+                    } else if (arp.outcome==ArpProbeResult::Outcome::Failed) {
+                        QMutexLocker lock(&resultMutex);
+                        if (arpError.isEmpty()) arpError=arp.error;
+                        arpDisabled.store(true);
+                    }
+                }
                 const quint32 completed =
                     completedTargets.fetch_add(1, std::memory_order_relaxed) + 1;
                 reportProgress(completed);
@@ -261,6 +298,8 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
             < QHostAddress(right.ip).toIPv4Address();
     });
     report.results = std::move(found);
+    report.neighborObservations=std::move(arpFound);
+    report.neighborError=std::move(arpError);
     report.error = std::move(firstError);
     report.cancelled = report.error.isEmpty()
         && (cancelled() || probeCancelled.load(std::memory_order_relaxed));

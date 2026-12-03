@@ -393,5 +393,7 @@
   "Eşleşen geçmiş gözlemi yok.": "Uyğun tarixi müşahidə yoxdur.",
   "LeoRadar hakkında": "LeoRadar haqqında",
   "Alpha sürümü · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir.": "Alfa buraxılışı · Yalnız icazəli şəbəkələri skan edin. Fiziki məkan və topologiya eksperimentaldır.",
-  "Harita modu": "Xəritə rejimi"
+  "Harita modu": "Xəritə rejimi",
+  "Aktif ARP (Linux, ek yetki gerekebilir)": "Aktiv ARP (Linux, əlavə icazə tələb oluna bilər)",
+  "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Aktiv ARP yalnız seçilmiş yerli şəbəkədə işləyir."
 }

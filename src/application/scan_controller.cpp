@@ -97,8 +97,11 @@ bool ScanController::start(const ScanRequest &request, QString &error)
             report = m_scanFunction(request, shouldCancel, onResult, onProgress);
             if (request.readNeighborTable && !report.cancelled && report.error.isEmpty()) {
                 const NeighborTableReport neighbors = NeighborTableReader::read(request);
-                report.neighborObservations = neighbors.observations;
-                report.neighborError = neighbors.error;
+                report.neighborObservations += neighbors.observations;
+                if (!neighbors.error.isEmpty()) {
+                    if (!report.neighborError.isEmpty()) report.neighborError+=QStringLiteral(" · ");
+                    report.neighborError+=neighbors.error;
+                }
             }
         } catch (const std::exception &exception) {
             report.error = tr("Tarama sırasında beklenmeyen hata: %1")

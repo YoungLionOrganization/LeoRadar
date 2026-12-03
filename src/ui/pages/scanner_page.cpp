@@ -106,6 +106,12 @@ ScannerPage::ScannerPage(QWidget *parent)
     m_neighbors->setChecked(true);
     form->addWidget(m_dns, 6, 1);
     form->addWidget(m_neighbors, 7, 1);
+    m_activeArp=new QCheckBox(QCoreApplication::translate("LeoRadar","Aktif ARP (Linux, ek yetki gerekebilir)"),card);
+    m_activeArp->setObjectName("ActiveArp");
+#ifndef Q_OS_LINUX
+    m_activeArp->setEnabled(false);
+#endif
+    form->addWidget(m_activeArp,8,1);
     connect(m_profile, &QComboBox::activated, this, [this](int index) {
         if (index == 3)
             return;
@@ -120,6 +126,7 @@ ScannerPage::ScannerPage(QWidget *parent)
     connect(m_concurrency, &QSpinBox::valueChanged, this, custom);
     connect(m_dns, &QCheckBox::toggled, this, custom);
     connect(m_neighbors, &QCheckBox::toggled, this, custom);
+    connect(m_activeArp, &QCheckBox::toggled, this, custom);
     form->setColumnStretch(1, 1);
     cardLayout->addLayout(form);
 
@@ -166,6 +173,7 @@ void ScannerPage::setScanEnabled(bool enabled)
 int ScannerPage::concurrency() const { return m_concurrency->value(); }
 bool ScannerPage::resolveHostnames() const { return m_dns->isChecked(); }
 bool ScannerPage::readNeighborTable() const { return m_neighbors->isChecked(); }
+bool ScannerPage::activeArp() const { return m_activeArp->isChecked(); }
 
 void ScannerPage::setConfigurationEnabled(bool enabled)
 {
@@ -173,5 +181,8 @@ void ScannerPage::setConfigurationEnabled(bool enabled)
     m_concurrency->setEnabled(enabled);
     m_dns->setEnabled(enabled);
     m_neighbors->setEnabled(enabled);
+#ifdef Q_OS_LINUX
+    m_activeArp->setEnabled(enabled);
+#endif
     m_useAdapter->setEnabled(enabled);
 }

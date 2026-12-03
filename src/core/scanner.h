@@ -27,6 +27,7 @@ struct ScanRequest
     int concurrency{32};
     bool readNeighborTable{true};
     bool resolveHostnames{true};
+    bool activeArp{false};
 };
 
 struct ScanReport

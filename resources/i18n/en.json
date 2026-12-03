@@ -393,5 +393,7 @@
   "Eşleşen geçmiş gözlemi yok.": "No matching historical observation.",
   "LeoRadar hakkında": "About LeoRadar",
   "Alpha sürümü · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir.": "Alpha release · Scan only authorized networks. Physical location and topology are experimental.",
-  "Harita modu": "Map mode"
+  "Harita modu": "Map mode",
+  "Aktif ARP (Linux, ek yetki gerekebilir)": "Active ARP (Linux, may require privileges)",
+  "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Active ARP requires the selected local subnet."
 }

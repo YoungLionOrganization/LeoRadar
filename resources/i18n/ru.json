@@ -393,5 +393,7 @@
   "Eşleşen geçmiş gözlemi yok.": "Нет совпадающих наблюдений.",
   "LeoRadar hakkında": "О LeoRadar",
   "Alpha sürümü · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir.": "Альфа-версия · Сканируйте только разрешённые сети. Расположение и топология экспериментальны.",
-  "Harita modu": "Режим карты"
+  "Harita modu": "Режим карты",
+  "Aktif ARP (Linux, ek yetki gerekebilir)": "Активный ARP (Linux, могут требоваться права)",
+  "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Активный ARP требует выбранной локальной подсети."
 }

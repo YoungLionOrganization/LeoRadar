@@ -32,7 +32,7 @@ QJsonObject HistoryEntry::toJson() const
         {"durationMs",double(durationMs)},{"target",target},{"adapter",adapter},
         {"network",request.network.toString()},{"prefix",request.prefixLength},
         {"timeoutMs",request.timeoutMs},{"concurrency",request.concurrency},
-        {"interfaceIndex",request.interfaceIndex},{"dns",request.resolveHostnames},{"neighbors",request.readNeighborTable},
+        {"interfaceIndex",request.interfaceIndex},{"dns",request.resolveHostnames},{"neighbors",request.readNeighborTable},{"activeArp",request.activeArp},
         {"completed",int(report.completedTargets)},{"total",int(report.totalTargets)},
         {"cancelled",report.cancelled},{"error",report.error},{"neighborError",report.neighborError},
         {"devices",items}};
@@ -53,6 +53,7 @@ std::optional<HistoryEntry> HistoryEntry::fromJson(const QJsonObject &o)
     e.request.interfaceIndex=o.value("interfaceIndex").toInt(0);
     e.request.resolveHostnames=o.value("dns").toBool();
     e.request.readNeighborTable=o.value("neighbors").toBool();
+    e.request.activeArp=o.value("activeArp").toBool(false);
     const int completed=o.value("completed").toInt(-1), total=o.value("total").toInt(-1);
     QString error;
     if (e.id.isEmpty() || !e.startedUtc.isValid() || e.durationMs<0 || e.target.isEmpty()
