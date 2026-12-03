@@ -43,6 +43,33 @@ Open **Network Map** and start a scan (or open the map after scanning). The disp
 
 This is a logical discovery map, not a physical topology or routing graph. Address grouping is not evidence of switches, links, actual subnet boundaries, gateway identity or internet connectivity. No synthetic devices or guessed gateway nodes are created.
 
+
+### Network Performance Heatmap
+
+Choose a performance layer above the map. The default is off; switching layers preserves
+the selected host, current search and viewport. Each visible device shows the selected metric
+as a color-coded border and numeric/text label; green, amber, red and gray are explained in the legend.
+
+- **Latency (ICMP):** latest observed round-trip time from the current scan. Green ≤20 ms,
+  amber >20–100 ms, red >100 ms; no latency sample is gray. These are indicative LAN thresholds,
+  not service-level guarantees.
+- **Reachability:** green for observed reachable devices, gray for unknown. Unknown is not offline.
+- **Historical IP detection rate:** reachable observations divided by the number of matching,
+  successfully completed saved scans (minimum two). Matches the exact CIDR and interface index;
+  cancelled, failed and incomplete scans are excluded. Green ≥90%, amber ≥60%, red <60%.
+  The rate is per IP, not per physical device, and is not uptime or packet loss. DHCP reassignment,
+  adapter index changes, different probing options and custom targets can affect comparability.
+  Deleting history immediately updates the metric.
+- **Packet loss, traffic, bandwidth, Wi-Fi signal and link quality:** explicitly unavailable
+  until dedicated measurement sources exist. No fabricated telemetry is displayed. Repeated
+  probes, authorized interface/managed-device counters and radio telemetry are needed.
+  Address-membership lines remain unchanged: they are not verified physical links.
+
+The heatmap is a passive visualization of current scan observations and local saved history;
+switching layers does not start additional probes or transmit history. Only devices in the
+current filtered map are displayed. It does not locate devices geographically.
+
+
 ## Scope and safety
 
 LeoRadar is intended for networks you own or are explicitly authorized to assess. Only scan networks for which you have permission.

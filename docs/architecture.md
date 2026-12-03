@@ -71,3 +71,7 @@ The source tree is organized by responsibility:
 ## Scan history
 
 `core/ScanHistory` owns schema-versioned local JSON persistence, validation, a 50-entry retention limit and IP-keyed comparison. It atomically writes through QSaveFile and retains the previous file on failed writes. MainWindow captures scan parameters after successful submission and snapshots the inventory in the scan-finished handler. This deliberately excludes later asynchronous DNS callbacks. HistoryPage renders independent snapshots; it does not replace or modify live inventory or map state. No cloud transfer occurs.
+
+## Network performance layers
+
+`NetworkPerformanceModel` classifies measured latency and observed reachability independently of the UI. Historical detection counts are cached per exact scan network, prefix and interface index when scope or history changes; the map page renders readings for the current filtered inventory. Only complete non-cancelled error-free saved scans enter the denominator, with a minimum of two samples. Missing data stays unknown. Traffic, throughput, packet loss, radio signal and physical link quality are not inferred from ICMP discovery; their layer options communicate the missing measurement source. Logical address membership edges retain their original semantics.
