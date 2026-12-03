@@ -1,6 +1,9 @@
 #pragma once
 
 #include "network_map.h"
+#include "physical_map.h"
+#include <QPixmap>
+#include <QRectF>
 
 #include <QMap>
 #include <QSet>
@@ -15,6 +18,7 @@ class QLineEdit;
 class QPushButton;
 class QTimer;
 class QSlider;
+class QToolButton;
 
 class NetworkMapPage final : public QWidget
 {
@@ -47,6 +51,22 @@ private:
     void updateDetails();
     void updateFilterIndicator();
     bool securityMode() const;
+    bool physicalMode() const;
+    void loadPhysicalMap();
+    bool savePhysicalMap(const PhysicalMap &map);
+    void refreshFloors(const QString &preferred = {});
+    void refreshPhysicalControls();
+    void loadFloorImage();
+    void addPhysicalFloor();
+    void renamePhysicalFloor();
+    void removePhysicalFloor();
+    void importFloorImage();
+    void editPhysicalRoom();
+    void clearPhysicalPlacement();
+    void dropPhysicalDevice(const QString &ip, QPointF center);
+    void rebuildPhysical(const QVector<NetworkMapGroup> &groups, const QString &groupFilter, qsizetype total);
+    QString physicalDirectory() const;
+    QString currentFloor() const;
     void updateSecurityAssessments();
     void toggleTrust();
     void updatePerformanceLegend();
@@ -68,6 +88,16 @@ private:
     MapDetectionHistory m_detectionHistory;
     QVector<Device> m_liveSecurityBaseline;
     bool m_hasLiveSecurityBaseline{false};
+    PhysicalMap m_physical;
+    bool m_physicalWritable{true};
+    QPixmap m_floorImage;
+    QRectF m_floorRect;
+    QWidget *m_physicalPanel{};
+    QComboBox *m_floorSelector{};
+    QToolButton *m_floorMenu{};
+    QPushButton *m_addFloor{};
+    QPushButton *m_room{};
+    QPushButton *m_unplace{};
     QSet<QString> m_trusted;
     QMap<quint32, MapDeviceAssessment> m_security;
     QPushButton *m_trust{};

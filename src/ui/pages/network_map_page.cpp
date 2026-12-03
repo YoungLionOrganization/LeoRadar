@@ -18,11 +18,21 @@
 #include <QFileDialog>
 #include <QFrame>
 #include <QGraphicsItem>
+#include <QGraphicsSceneMouseEvent>
+#include <QGraphicsPixmapItem>
+#include <QImageReader>
+#include <QInputDialog>
+#include <QStandardPaths>
+#include <QFile>
+#include <QFileInfo>
+#include <QDir>
+#include <QJsonDocument>
 #include <QGraphicsScene>
 #include <QGraphicsView>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLineF>
 #include <QMessageBox>
 #include <QMenu>
 #include <QToolButton>
@@ -72,10 +82,12 @@ constexpr ReplayOption ReplayFilters[] = {
 };
 
 constexpr int SecurityMode = 100;
+constexpr int PhysicalMode = 101;
 struct LayerOption { int mode; const char *label; };
 constexpr LayerOption Layers[] = {
     {int(MapPerformanceLayer::Off), "Standart harita"},
     {SecurityMode, "Cihaz ve güvenlik"},
+    {PhysicalMode, "Fiziksel konum"},
     {int(MapPerformanceLayer::Latency), "Gecikme (ICMP)"},
     {int(MapPerformanceLayer::Reachability), "Erişilebilirlik"},
     {int(MapPerformanceLayer::DetectionRate), "Geçmiş IP tespit oranı"}
@@ -277,6 +289,21 @@ public:
 
     QRectF boundingRect() const override { return QRectF(-2, -2, NodeWidth + 4, NodeHeight + 4); }
 
+    std::function<void(QPointF)> positionDropped;
+protected:
+    void mousePressEvent(QGraphicsSceneMouseEvent *event) override
+    {
+        m_pressPosition = pos();
+        QGraphicsItem::mousePressEvent(event);
+    }
+    void mouseReleaseEvent(QGraphicsSceneMouseEvent *event) override
+    {
+        QGraphicsItem::mouseReleaseEvent(event);
+        if (positionDropped && QLineF(m_pressPosition, pos()).length() > 2)
+            positionDropped(mapToScene(QPointF(NodeWidth/2, NodeHeight/2)));
+    }
+public:
+
     void paint(QPainter *p, const QStyleOptionGraphicsItem *option, QWidget *) override
     {
         const bool online = m_device.reachability == DeviceReachability::Reachable;
@@ -342,6 +369,7 @@ private:
     QColor m_replayColor;
     MapDeviceAssessment m_assessment;
     bool m_security;
+    QPointF m_pressPosition;
 };
 
 QGraphicsSimpleTextItem *sceneText(QGraphicsScene *scene, const QString &text, const QColor &color,
@@ -428,6 +456,43 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     more->setMenu(menu);
     controls->addWidget(more);
     layout->addLayout(controls);
+
+    m_physicalPanel = new QWidget(this);
+    m_physicalPanel->setObjectName("MapPhysicalControls");
+    auto *physicalControls = new QHBoxLayout(m_physicalPanel);
+    physicalControls->setContentsMargins(0,0,0,0);
+    m_floorSelector = new QComboBox(m_physicalPanel);
+    m_floorSelector->setObjectName("MapFloorSelector");
+    m_floorSelector->setAccessibleName(trMap("Kat seç"));
+    m_floorSelector->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_floorSelector->setMinimumContentsLength(12);
+    physicalControls->addWidget(m_floorSelector, 1);
+    m_addFloor = new QPushButton(trMap("Kat ekle"), m_physicalPanel);
+    m_addFloor->setObjectName("MapAddFloor");
+    physicalControls->addWidget(m_addFloor);
+    m_floorMenu = new QToolButton(m_physicalPanel);
+    m_floorMenu->setText(QStringLiteral("⋯"));
+    m_floorMenu->setAccessibleName(trMap("Kat seçenekleri"));
+    m_floorMenu->setToolTip(trMap("Kat seçenekleri"));
+    m_floorMenu->setPopupMode(QToolButton::InstantPopup);
+    auto *floorMenu = new QMenu(m_floorMenu);
+    floorMenu->addAction(trMap("Kat planı yükle"), this, &NetworkMapPage::importFloorImage);
+    floorMenu->addAction(trMap("Katı yeniden adlandır"), this, &NetworkMapPage::renamePhysicalFloor);
+    floorMenu->addAction(trMap("Katı sil"), this, &NetworkMapPage::removePhysicalFloor);
+    m_floorMenu->setMenu(floorMenu);
+    physicalControls->addWidget(m_floorMenu);
+    layout->addWidget(m_physicalPanel);
+    m_physicalPanel->hide();
+    loadPhysicalMap();
+    refreshFloors();
+    connect(m_addFloor, &QPushButton::clicked, this, &NetworkMapPage::addPhysicalFloor);
+    connect(m_floorSelector, &QComboBox::currentIndexChanged, this, [this] {
+        loadFloorImage();
+        refreshPhysicalControls();
+        m_needsFit = true;
+        scheduleUpdate();
+        updateDetails();
+    });
 
     m_filterPanel = new QWidget(this);
     m_filterPanel->setObjectName("MapFilterPanel");
@@ -601,6 +666,14 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_open = new QPushButton(trMap("Cihaz ayrıntılarını aç"), panel);
     m_trust = new QPushButton(trMap("Güvenilir işaretle"), panel);
     m_trust->setObjectName("MapTrustDevice");
+    m_room = new QPushButton(trMap("Oda adı"), panel);
+    m_room->setObjectName("MapPhysicalRoom");
+    m_unplace = new QPushButton(trMap("Konumu kaldır"), panel);
+    m_unplace->setObjectName("MapPhysicalUnplace");
+    actions->addWidget(m_room);
+    actions->addWidget(m_unplace);
+    connect(m_room, &QPushButton::clicked, this, &NetworkMapPage::editPhysicalRoom);
+    connect(m_unplace, &QPushButton::clicked, this, &NetworkMapPage::clearPhysicalPlacement);
     actions->addWidget(m_trust);
     connect(m_trust, &QPushButton::clicked, this, &NetworkMapPage::toggleTrust);
     actions->addWidget(m_copy);
@@ -647,6 +720,9 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     });
     connect(m_performance, &QComboBox::currentIndexChanged, this, [this] {
         updatePerformanceLegend();
+        refreshPhysicalControls();
+        m_needsFit = true;
+        updateDetails();
         scheduleUpdate();
     });
     connect(m_group, &QComboBox::currentIndexChanged, this, [this] {
@@ -706,6 +782,7 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
         updateDetails();
     });
     updateReplayLabels();
+    refreshPhysicalControls();
     rebuild();
 }
 
@@ -800,6 +877,7 @@ void NetworkMapPage::applyReplay()
         m_group->setCurrentIndex(0);
     }
     updateReplayLabels();
+    refreshPhysicalControls();
     updatePerformanceLegend();
     updateSecurityAssessments();
     updateDetails();
@@ -842,7 +920,7 @@ void NetworkMapPage::updateReplayLabels()
 
 MapPerformanceLayer NetworkMapPage::performanceLayer() const
 {
-    return securityMode() ? MapPerformanceLayer::Off : static_cast<MapPerformanceLayer>(m_performance->currentData().toInt());
+    return (securityMode() || physicalMode()) ? MapPerformanceLayer::Off : static_cast<MapPerformanceLayer>(m_performance->currentData().toInt());
 }
 
 bool NetworkMapPage::securityMode() const
@@ -912,6 +990,7 @@ void NetworkMapPage::updatePerformanceLegend()
         legend = trMap("Bu katman için ek ölçüm kaynağı gerekiyor. Gri: ölçüm yok.");
         break;
     }
+    if (physicalMode()) legend = isReplay() ? trMap("Geçmiş fiziksel konum kaydedilmedi.") : trMap("Elle yerleştirme · Cihazı plana sürükleyin.");
     if (securityMode()) legend = trMap("Sarı: inceleme sinyali · Yeşil: kullanıcı işareti · Gri: değerlendirilmedi");
     m_performanceLegend->setText(legend);
     m_performanceLegend->setVisible(!legend.isEmpty());
@@ -962,6 +1041,7 @@ void NetworkMapPage::retranslate()
     for (int i = 0; i < m_replayFilter->count(); ++i)
         m_replayFilter->setItemText(i, trMap(ReplayFilters[i].label));
     updateReplayLabels();
+    refreshPhysicalControls();
     updateFilterIndicator();
     updatePerformanceLegend();
     scheduleUpdate();
@@ -1002,6 +1082,8 @@ void NetworkMapPage::scheduleUpdate()
 
 void NetworkMapPage::rebuild()
 {
+    // A refresh must not destroy the graphics item currently being dragged.
+    if (m_scene->mouseGrabberItem()) { m_timer->start(); return; }
     const QPointF previousCenter = m_view->mapToScene(m_view->viewport()->rect().center());
     const MapColors palette = colors();
     const auto layer = performanceLayer();
@@ -1029,6 +1111,13 @@ void NetworkMapPage::rebuild()
     const QString groupFilter = m_group->currentData().toString();
     const auto filtered = NetworkMapModel::groups(inventory.values(), scopeAddress, scopePrefix,
         m_search->text(), static_cast<MapStatusFilter>(m_status->currentData().toInt()));
+
+    if (physicalMode()) {
+        qsizetype total = 0;
+        for (const auto &group : all) total += group.devices.size();
+        rebuildPhysical(filtered, groupFilter, total);
+        return;
+    }
 
     m_rebuilding = true;
     m_scene->clear();
@@ -1133,6 +1222,11 @@ void NetworkMapPage::updateDetails()
     const auto &inventory = historical ? m_replayDevices : m_devices;
     const auto it = valid ? inventory.constFind(ip.toIPv4Address()) : inventory.cend();
     const bool hasDevice = it != inventory.cend();
+    const bool canEditLocation = hasDevice && !historical && physicalMode() && m_physicalWritable
+        && !m_security.value(ip.toIPv4Address()).multipleAddresses;
+    const auto location = hasDevice && !historical ? m_physical.location(it.value()) : std::nullopt;
+    m_room->setVisible(canEditLocation && location.has_value());
+    m_unplace->setVisible(canEditLocation && location.has_value());
     m_open->setEnabled(hasDevice && !historical);
     m_trust->setVisible(hasDevice && !historical && securityMode());
     m_trust->setEnabled(hasDevice && !historical && !NetworkSecurityModel::identity(it.value()).isEmpty());
@@ -1186,6 +1280,19 @@ void NetworkMapPage::updateDetails()
         if (assessment.hostnameEvidence) details += QStringLiteral(" · ") + trMap("Ana makine adı kanıtı");
         if (assessment.vendorEvidence) details += QStringLiteral(" · ") + trMap("Üretici kanıtı");
     }
+    if (physicalMode() && !historical) {
+        if (location) {
+            QString floorName;
+            for (const auto &floor : m_physical.floors)
+                if (floor.id == location->floorId) floorName = floor.name;
+            details += QLatin1Char('\n') + trMap("Elle yerleştirildi") + QStringLiteral(" · ") + floorName;
+            if (!location->room.isEmpty()) details += QStringLiteral(" · ") + location->room;
+        } else {
+            details += QLatin1Char('\n') + trMap("Konum bilinmiyor");
+            if (NetworkSecurityModel::identity(d).isEmpty())
+                details += QStringLiteral(" · ") + trMap("Konum kaydı için MAC adresi gerekir.");
+        }
+    }
     m_trust->setText(assessment.trusted ? trMap("Güven işaretini kaldır") : trMap("Güvenilir işaretle"));
     m_details->setText(details);
 }
@@ -1223,4 +1330,299 @@ void NetworkMapPage::selectAdjacent(int direction)
     const qsizetype next = current < 0 ? (direction > 0 ? 0 : count - 1)
         : (current + direction + count) % count;
     selectAddress(m_visibleOrder.at(next));
+}
+
+bool NetworkMapPage::physicalMode() const
+{
+    return m_performance->currentData().toInt() == PhysicalMode;
+}
+
+QString NetworkMapPage::physicalDirectory() const
+{
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+        .filePath(QStringLiteral("physical-map"));
+}
+
+QString NetworkMapPage::currentFloor() const
+{
+    return m_floorSelector->currentData().toString();
+}
+
+void NetworkMapPage::loadPhysicalMap()
+{
+    QFile file(QDir(physicalDirectory()).filePath(QStringLiteral("layout.json")));
+    if (!file.exists()) return;
+    if (!file.open(QIODevice::ReadOnly) || file.size() > 4 * 1024 * 1024) {
+        m_physicalWritable = false;
+        return;
+    }
+    QJsonParseError error;
+    const auto document = QJsonDocument::fromJson(file.readAll(), &error);
+    const auto model = error.error == QJsonParseError::NoError && document.isObject()
+        ? PhysicalMap::fromJson(document.object()) : std::nullopt;
+    if (model) m_physical = *model;
+    else m_physicalWritable = false;
+}
+
+bool NetworkMapPage::savePhysicalMap(const PhysicalMap &map)
+{
+    if (!m_physicalWritable || !QDir().mkpath(physicalDirectory())) {
+        QMessageBox::warning(this, trMap("Fiziksel konum"), trMap("Kat planı kaydedilemedi."));
+        return false;
+    }
+    QSaveFile file(QDir(physicalDirectory()).filePath(QStringLiteral("layout.json")));
+    const auto bytes = QJsonDocument(map.toJson()).toJson(QJsonDocument::Compact);
+    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit()) {
+        QMessageBox::warning(this, trMap("Fiziksel konum"), trMap("Kat planı kaydedilemedi."));
+        return false;
+    }
+    m_physical = map;
+    return true;
+}
+
+void NetworkMapPage::refreshFloors(const QString &preferred)
+{
+    const QString selection = preferred.isEmpty() ? currentFloor() : preferred;
+    const QSignalBlocker blocker(m_floorSelector);
+    m_floorSelector->clear();
+    for (const auto &floor : m_physical.floors) m_floorSelector->addItem(floor.name, floor.id);
+    const int index = m_floorSelector->findData(selection);
+    if (index >= 0) m_floorSelector->setCurrentIndex(index);
+    loadFloorImage();
+}
+
+void NetworkMapPage::refreshPhysicalControls()
+{
+    const bool livePhysical = physicalMode() && !isReplay();
+    m_physicalPanel->setVisible(livePhysical);
+    m_addFloor->setEnabled(m_physicalWritable && m_physical.floors.size() < PhysicalMap::MaximumFloors);
+    m_floorSelector->setEnabled(!m_physical.floors.isEmpty());
+    m_floorMenu->setEnabled(m_physicalWritable && !currentFloor().isEmpty());
+}
+
+void NetworkMapPage::loadFloorImage()
+{
+    m_floorImage = {};
+    if (currentFloor().isEmpty()) return;
+    const QString path = QDir(physicalDirectory()).filePath(currentFloor() + QStringLiteral(".png"));
+    QImageReader reader(path);
+    const QSize size = reader.size();
+    if (!size.isValid() || size.width() > 4096 || size.height() > 4096) return;
+    m_floorImage = QPixmap::fromImage(reader.read());
+}
+
+void NetworkMapPage::addPhysicalFloor()
+{
+    if (!physicalMode() || isReplay() || !m_physicalWritable) return;
+    bool ok = false;
+    const auto name = QInputDialog::getText(this, trMap("Kat ekle"), trMap("Kat adı"), QLineEdit::Normal, {}, &ok);
+    if (!ok) return;
+    auto next = m_physical;
+    const auto id = next.addFloor(name);
+    if (id.isEmpty() || !savePhysicalMap(next)) return;
+    refreshFloors(id);
+    refreshPhysicalControls();
+    m_needsFit = true;
+    scheduleUpdate();
+}
+
+void NetworkMapPage::renamePhysicalFloor()
+{
+    if (!physicalMode() || isReplay() || currentFloor().isEmpty()) return;
+    bool ok = false;
+    const auto name = QInputDialog::getText(this, trMap("Katı yeniden adlandır"), trMap("Kat adı"),
+        QLineEdit::Normal, m_floorSelector->currentText(), &ok);
+    auto next = m_physical;
+    if (!ok || !next.renameFloor(currentFloor(), name) || !savePhysicalMap(next)) return;
+    refreshFloors();
+    scheduleUpdate();
+}
+
+void NetworkMapPage::removePhysicalFloor()
+{
+    if (!physicalMode() || isReplay() || currentFloor().isEmpty()) return;
+    if (QMessageBox::question(this, trMap("Katı sil"),
+        trMap("Bu kat ve cihaz konumları silinsin mi?")) != QMessageBox::Yes) return;
+    const QString id = currentFloor();
+    auto next = m_physical;
+    if (!next.removeFloor(id) || !savePhysicalMap(next)) return;
+    QFile::remove(QDir(physicalDirectory()).filePath(id + QStringLiteral(".png")));
+    refreshFloors();
+    refreshPhysicalControls();
+    m_needsFit = true;
+    scheduleUpdate();
+}
+
+void NetworkMapPage::importFloorImage()
+{
+    if (!physicalMode() || isReplay() || currentFloor().isEmpty() || !m_physicalWritable) return;
+    const QString path = QFileDialog::getOpenFileName(this, trMap("Kat planı yükle"), {},
+        trMap("Kat planı görselleri (*.png *.jpg *.jpeg *.svg)"));
+    if (path.isEmpty()) return;
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const QSize sourceSize = reader.size();
+    if (QFileInfo(path).size() > 20 * 1024 * 1024 || !sourceSize.isValid()
+        || sourceSize.width() > 12000 || sourceSize.height() > 12000) {
+        QMessageBox::warning(this, trMap("Kat planı yükle"), trMap("Görsel okunamadı veya çok büyük."));
+        return;
+    }
+    if (sourceSize.width() > 4096 || sourceSize.height() > 4096)
+        reader.setScaledSize(sourceSize.scaled(4096,4096,Qt::KeepAspectRatio));
+    const auto image = reader.read();
+    if (image.isNull() || image.width() > 4096 || image.height() > 4096) {
+        QMessageBox::warning(this, trMap("Kat planı yükle"), trMap("Görsel okunamadı veya çok büyük."));
+        return;
+    }
+    if (!m_floorImage.isNull() && QMessageBox::question(this, trMap("Kat planı yükle"),
+        trMap("Plan değiştirilsin mi? Mevcut işaretlerin konumlarını kontrol edin.")) != QMessageBox::Yes) return;
+    QSaveFile file(QDir(physicalDirectory()).filePath(currentFloor() + QStringLiteral(".png")));
+    if (!QDir().mkpath(physicalDirectory()) || !file.open(QIODevice::WriteOnly)
+        || !image.save(&file,"PNG") || !file.commit()) {
+        QMessageBox::warning(this,trMap("Fiziksel konum"),trMap("Kat planı kaydedilemedi."));
+        return;
+    }
+    m_floorImage = QPixmap::fromImage(image);
+    m_needsFit = true;
+    scheduleUpdate();
+}
+
+void NetworkMapPage::editPhysicalRoom()
+{
+    if (!physicalMode() || isReplay()) return;
+    const auto d = m_devices.value(QHostAddress(m_selected).toIPv4Address());
+    const auto location = m_physical.location(d);
+    if (!location || m_security.value(d.address.toIPv4Address()).multipleAddresses) return;
+    bool ok = false;
+    const auto room = QInputDialog::getText(this,trMap("Oda adı"),trMap("Oda adı"),QLineEdit::Normal,location->room,&ok);
+    auto next = m_physical;
+    if (ok && next.place(d,location->floorId,location->position,room) && savePhysicalMap(next)) {
+        updateDetails();
+        scheduleUpdate();
+    }
+}
+
+void NetworkMapPage::clearPhysicalPlacement()
+{
+    if (!physicalMode() || isReplay()) return;
+    const auto d = m_devices.value(QHostAddress(m_selected).toIPv4Address());
+    if (m_security.value(d.address.toIPv4Address()).multipleAddresses) return;
+    auto next = m_physical;
+    if (next.unplace(d) && savePhysicalMap(next)) { updateDetails(); scheduleUpdate(); }
+}
+
+void NetworkMapPage::dropPhysicalDevice(const QString &ip, QPointF center)
+{
+    if (!physicalMode() || isReplay() || !m_physicalWritable || !m_floorRect.contains(center)
+        || currentFloor().isEmpty()) { scheduleUpdate(); return; }
+    const auto d = m_devices.value(QHostAddress(ip).toIPv4Address());
+    if (m_security.value(d.address.toIPv4Address()).multipleAddresses) { scheduleUpdate(); return; }
+    const QPointF normalized((center.x()-m_floorRect.left())/m_floorRect.width(),
+        (center.y()-m_floorRect.top())/m_floorRect.height());
+    const auto old = m_physical.location(d);
+    auto next = m_physical;
+    if (next.place(d,currentFloor(),normalized,old && old->floorId == currentFloor() ? old->room : QString()))
+        savePhysicalMap(next);
+    scheduleUpdate();
+}
+
+void NetworkMapPage::rebuildPhysical(const QVector<NetworkMapGroup> &groups, const QString &groupFilter, qsizetype total)
+{
+    const QPointF previousCenter = m_view->mapToScene(m_view->viewport()->rect().center());
+    const auto palette = colors();
+    const bool historical = isReplay();
+    const auto floor = historical ? QString() : currentFloor();
+    const bool hasFloor = !floor.isEmpty();
+    m_rebuilding = true;
+    m_scene->clear();
+    m_scene->setBackgroundBrush(palette.canvas);
+    m_visibleOrder.clear();
+    m_visibleCount = 0;
+    m_floorRect = {};
+    QGraphicsItem *selection = nullptr;
+    constexpr qreal width = 900;
+    qreal y = 14;
+    if (hasFloor) {
+        sceneText(m_scene,m_floorSelector->currentText(),palette.gold,{12,y},16,true);
+        y += 32;
+        QSizeF planSize(900,550);
+        if (!m_floorImage.isNull()) {
+            planSize = m_floorImage.size();
+            planSize.scale(900,650,Qt::KeepAspectRatio);
+        }
+        m_floorRect = QRectF(QPointF(12,y),planSize);
+        auto *outline = m_scene->addRect(m_floorRect,QPen(palette.border),QBrush(palette.surface));
+        outline->setZValue(-3);
+        if (!m_floorImage.isNull()) {
+            auto *image = m_scene->addPixmap(m_floorImage);
+            image->setTransformationMode(Qt::SmoothTransformation);
+            image->setScale(planSize.width()/m_floorImage.width());
+            image->setPos(m_floorRect.topLeft());
+            image->setZValue(-2);
+        } else {
+            QPen grid(palette.border);
+            grid.setCosmetic(true);
+            for (qreal x=m_floorRect.left()+30; x<m_floorRect.right(); x+=30)
+                m_scene->addLine(x,m_floorRect.top(),x,m_floorRect.bottom(),grid)->setZValue(-2);
+            for (qreal yy=m_floorRect.top()+30; yy<m_floorRect.bottom(); yy+=30)
+                m_scene->addLine(m_floorRect.left(),yy,m_floorRect.right(),yy,grid)->setZValue(-2);
+        }
+        y = m_floorRect.bottom()+28;
+    } else {
+        sceneText(m_scene, historical ? trMap("Geçmiş fiziksel konum kaydedilmedi.")
+            : !m_physicalWritable ? trMap("Kat planı okunamadı. Kayıtlar korunuyor.")
+            : trMap("Başlamak için kat ekleyin."),palette.muted,{12,y},15);
+        y += 36;
+    }
+    sceneText(m_scene,trMap("Konumsuz ve diğer kattaki cihazlar"),palette.text,{12,y},15,true);
+    y += 32;
+    int trayIndex = 0;
+    for (const auto &group : groups) {
+        if (!groupFilter.isEmpty() && group.cidr() != groupFilter) continue;
+        for (const auto &device : group.devices) {
+            const auto ip = device.address.toString();
+            const auto assessment = m_security.value(device.address.toIPv4Address());
+            const auto location = historical ? std::nullopt : m_physical.location(device);
+            const bool placed = hasFloor && location && location->floorId == floor && !assessment.multipleAddresses;
+            const QString status = placed ? (location->room.isEmpty() ? trMap("Elle yerleştirildi") : location->room)
+                : location && !assessment.multipleAddresses ? trMap("Diğer kat") : trMap("Konum bilinmiyor");
+            auto *node = new DeviceNode(device,!historical && m_localAddresses.contains(ip),palette,
+                MapPerformanceLayer::Off,{},status,placed ? palette.gold : palette.muted,assessment,false);
+            m_scene->addItem(node);
+            if (placed) {
+                constexpr qreal scale = 0.65;
+                node->setScale(scale);
+                node->setPos(m_floorRect.left()+location->position.x()*m_floorRect.width()-NodeWidth*scale/2,
+                    m_floorRect.top()+location->position.y()*m_floorRect.height()-NodeHeight*scale/2);
+            } else {
+                node->setPos(12+(trayIndex%4)*(NodeWidth+Gap),y+(trayIndex/4)*(NodeHeight+Gap));
+                ++trayIndex;
+            }
+            const bool movable = hasFloor && m_physicalWritable && !historical
+                && !NetworkSecurityModel::identity(device).isEmpty() && !assessment.multipleAddresses;
+            node->setFlag(QGraphicsItem::ItemIsMovable,movable);
+            if (movable) {
+                node->setCursor(Qt::OpenHandCursor);
+                node->positionDropped = [this,ip](QPointF point) { dropPhysicalDevice(ip,point); };
+            }
+            node->setData(6,placed);
+            m_visibleOrder.append(ip);
+            ++m_visibleCount;
+            if (ip == m_selected) selection = node;
+        }
+    }
+    if (selection) selection->setSelected(true);
+    else m_selected.clear();
+    m_rebuilding = false;
+    const qreal bottom = y+qMax(1,(trayIndex+3)/4)*(NodeHeight+Gap);
+    m_scene->setSceneRect(m_scene->itemsBoundingRect().united(QRectF(0,0,width+24,bottom+16)).adjusted(-12,-12,12,12));
+    m_count->setText(trMap("%1 / %2 cihaz").arg(m_visibleCount).arg(total));
+    m_scopeLabel->setText(historical ? trMap("Geçmiş") : trMap("Fiziksel konum"));
+    m_empty->hide();
+    if (m_needsFit && isVisible()) { fitMap(); m_needsFit = false; }
+    else m_view->centerOn(previousCenter);
+    if (m_focusSelection && selection) m_view->ensureVisible(selection,30,30);
+    m_focusSelection = false;
+    updateZoomLabel();
+    updateDetails();
 }
