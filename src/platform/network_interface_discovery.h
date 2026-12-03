@@ -4,6 +4,8 @@
 #include <QString>
 #include <QVector>
 
+#include <optional>
+
 struct NetworkInterfaceInfo
 {
     int interfaceIndex{0};
@@ -20,5 +22,7 @@ class NetworkInterfaceDiscovery final
 {
 public:
     static QVector<NetworkInterfaceInfo> activeIpv4Interfaces();
+    // Resolves the OS-selected egress interface without sending a UDP datagram.
+    static std::optional<int> routeInterfaceIndex(const QHostAddress &destination);
     static bool isSupportedIpv4Address(const QHostAddress &address, int prefixLength);
 };
