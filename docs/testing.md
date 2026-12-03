@@ -102,7 +102,7 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 
 ### Application scan controller tests
 
-`scan-controller-unit-tests` uses injected scan and environment functions to verify request/environment rejection, result and progress forwarding, completion reporting, concurrent-start rejection, worker-exception conversion and cancellation without depending on a live network or the system `ping` executable.
+`scan-controller-unit-tests` uses injected scan and environment functions to verify request/environment rejection, environment-check exception conversion (including unknown exceptions and missing error details), result and progress forwarding, completion reporting, concurrent-start rejection, worker-exception conversion and cancellation without depending on a live network or the system `ping` executable.
 
 ### Application discovery service tests
 
