@@ -6,6 +6,8 @@
 #include <QUdpSocket>
 #include <QRandomGenerator>
 #include <QSet>
+#include <QVariant>
+#include <QStringList>
 
 namespace {
 quint16 word(const QByteArray &b,qsizetype p) {

@@ -104,7 +104,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     m_liveTimer->setSingleShot(true);
     m_liveClock=new QTimer(this);
     m_liveClock->setInterval(1000);
-    connect(m_liveTimer,&QTimer::timeout,this,&MainWindow::startScan);
+    connect(m_liveTimer,&QTimer::timeout,this,[this] { if (m_liveMonitoring) startScan(); });
     connect(m_liveClock,&QTimer::timeout,this,&MainWindow::updateLiveControls);
     connect(m_liveButton,&QPushButton::clicked,this,&MainWindow::toggleLiveMonitoring);
 
@@ -327,7 +327,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
         m_progress->setValue(static_cast<int>(completed));
         setStatusMessage([this, completed, total] {
             return QString(QCoreApplication::translate("LeoRadar", "Tarama sürüyor · %1/%2 hedef kontrol edildi · %3 cihaz bulundu"))
-                .arg(completed).arg(total).arg(m_liveCycle?m_liveCycle->observations().size():m_deviceInventory->size());
+                .arg(completed).arg(total).arg(m_liveCycle?m_liveCycle->size():m_deviceInventory->size());
         });
     });
     connect(m_scanController, &ScanController::scanFinished,
@@ -521,7 +521,7 @@ void MainWindow::handleScanFinished(const ScanReport &report)
         m_discoveryService->beginGeneration(++m_scanGeneration);
         m_deviceInventory->publishDevices(m_liveCycle->missed(m_deviceInventory->snapshot(),report));
     }
-    const int count = static_cast<int>(liveCycle?m_liveCycle->observations().size():m_deviceInventory->size());
+    const int count = static_cast<int>(liveCycle?m_liveCycle->size():m_deviceInventory->size());
     setStatusMessage([count, completed = report.completedTargets, total = report.totalTargets,
                       error = report.error, cancelled = report.cancelled, neighborError = report.neighborError] {
         const QString progress = QString(QCoreApplication::translate("LeoRadar", "%1/%2 hedef kontrol edildi"))
