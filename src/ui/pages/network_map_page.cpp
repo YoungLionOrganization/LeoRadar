@@ -22,6 +22,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QMenu>
+#include <QToolButton>
+#include <QSizePolicy>
 #include <QPainter>
 #include <QPushButton>
 #include <QSaveFile>
@@ -64,15 +67,10 @@ constexpr ReplayOption ReplayFilters[] = {
 
 struct LayerOption { MapPerformanceLayer layer; const char *label; };
 constexpr LayerOption Layers[] = {
-    {MapPerformanceLayer::Off, "Performans katmanı: kapalı"},
+    {MapPerformanceLayer::Off, "Standart harita"},
     {MapPerformanceLayer::Latency, "Gecikme (ICMP)"},
     {MapPerformanceLayer::Reachability, "Erişilebilirlik"},
-    {MapPerformanceLayer::DetectionRate, "Geçmiş IP tespit oranı"},
-    {MapPerformanceLayer::PacketLoss, "Paket kaybı (ölçülmüyor)"},
-    {MapPerformanceLayer::Traffic, "Trafik (ölçülmüyor)"},
-    {MapPerformanceLayer::Bandwidth, "Bant genişliği (ölçülmüyor)"},
-    {MapPerformanceLayer::WifiSignal, "Wi-Fi sinyali (ölçülmüyor)"},
-    {MapPerformanceLayer::LinkQuality, "Bağlantı kalitesi (ölçülmüyor)"}
+    {MapPerformanceLayer::DetectionRate, "Geçmiş IP tespit oranı"}
 };
 
 QColor heatColor(MapHeatLevel level, const MapColors &p)
@@ -238,8 +236,9 @@ QLabel *plainLabel(QWidget *parent, const char *name)
 NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
 {
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(4, 8, 4, 8);
-    layout->setSpacing(10);
+    setObjectName("NetworkMapPage");
+    layout->setContentsMargins(4, 6, 4, 6);
+    layout->setSpacing(6);
     auto *heading = new QHBoxLayout;
     auto *title = new QLabel(trMap("Ağ Haritası"), this);
     title->setObjectName("PageTitle");
@@ -247,45 +246,81 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     heading->addStretch();
     m_count = plainLabel(this, "Subtitle");
     heading->addWidget(m_count);
+    m_scan = new QPushButton(trMap("Taramayı başlat"), this);
+    m_scan->setObjectName("Primary");
+    heading->addWidget(m_scan);
     layout->addLayout(heading);
 
-    auto *hint = new QLabel(trMap("Mantıksal keşif haritası · Fiziksel bağlantılar ve ağ geçidi doğrulanmamıştır."), this);
-    hint->setObjectName("Subtitle");
-    hint->setWordWrap(true);
-    layout->addWidget(hint);
-
-    auto *filters = new QHBoxLayout;
+    auto *controls = new QHBoxLayout;
+    controls->setSpacing(6);
     m_search = new QLineEdit(this);
     m_search->setObjectName("MapSearch");
-    m_search->setPlaceholderText(trMap("IP, ana makine adı, MAC veya üretici ara…"));
+    m_search->setPlaceholderText(trMap("Cihaz ara…"));
+    m_search->setToolTip(trMap("IP, ana makine adı, MAC veya üretici ara…"));
+    m_search->setMinimumWidth(80);
     m_search->setAccessibleName(trMap("Cihazlarda ara"));
     m_search->setClearButtonEnabled(true);
-    filters->addWidget(m_search, 1);
-    m_status = new QComboBox(this);
+    controls->addWidget(m_search, 1);
+    m_performance = new QComboBox(this);
+    m_performance->setObjectName("MapPerformanceLayer");
+    m_performance->setAccessibleName(trMap("Network Performance Heatmap"));
+    m_performance->setToolTip(trMap("Network Performance Heatmap"));
+    m_performance->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_performance->setMinimumContentsLength(12);
+    for (const auto &option : Layers)
+        m_performance->addItem(trMap(option.label), int(option.layer));
+    controls->addWidget(m_performance);
+    m_filtersToggle = new QPushButton(trMap("Filtreler"), this);
+    m_filtersToggle->setObjectName("MapFiltersToggle");
+    m_filtersToggle->setCheckable(true);
+    controls->addWidget(m_filtersToggle);
+    m_historyToggle = new QPushButton(trMap("Geçmiş"), this);
+    m_historyToggle->setObjectName("MapHistoryToggle");
+    m_historyToggle->setCheckable(true);
+    m_historyToggle->setToolTip(trMap("Network Time Machine"));
+    controls->addWidget(m_historyToggle);
+    auto *more = new QToolButton(this);
+    more->setObjectName("MapMore");
+    more->setText(QStringLiteral("⋯"));
+    more->setAccessibleName(trMap("Diğer harita seçenekleri"));
+    more->setToolTip(trMap("Diğer harita seçenekleri"));
+    more->setPopupMode(QToolButton::InstantPopup);
+    auto *menu = new QMenu(more);
+    auto *reset = menu->addAction(trMap("Görünümü sıfırla"));
+    auto *save = menu->addAction(trMap("PNG kaydet"));
+    menu->addSeparator();
+    auto *info = menu->addAction(trMap("Harita hakkında"));
+    more->setMenu(menu);
+    controls->addWidget(more);
+    layout->addLayout(controls);
+
+    m_filterPanel = new QWidget(this);
+    m_filterPanel->setObjectName("MapFilterPanel");
+    auto *filters = new QHBoxLayout(m_filterPanel);
+    filters->setContentsMargins(0, 0, 0, 0);
+    m_status = new QComboBox(m_filterPanel);
     m_status->setObjectName("MapStatus");
     m_status->setAccessibleName(trMap("Cihaz durumuna göre filtrele"));
     m_status->addItem(trMap("Tüm durumlar"), int(MapStatusFilter::All));
     m_status->addItem(trMap("Çevrimiçi"), int(MapStatusFilter::Reachable));
     m_status->addItem(trMap("Bilinmiyor"), int(MapStatusFilter::Unknown));
     filters->addWidget(m_status);
-    m_group = new QComboBox(this);
+    m_group = new QComboBox(m_filterPanel);
+    m_group->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_group->setMinimumContentsLength(12);
     m_group->setObjectName("MapGroup");
     m_group->setAccessibleName(trMap("Adres grubu"));
     m_group->addItem(trMap("Tüm adres grupları"), QString());
-    filters->addWidget(m_group);
-    layout->addLayout(filters);
+    filters->addWidget(m_group, 1);
+    auto *clearFilters = new QPushButton(trMap("Filtreleri temizle"), m_filterPanel);
+    filters->addWidget(clearFilters);
+    layout->addWidget(m_filterPanel);
+    m_filterPanel->hide();
 
-    auto *performanceRow = new QHBoxLayout;
-    m_performance = new QComboBox(this);
-    m_performance->setObjectName("MapPerformanceLayer");
-    m_performance->setAccessibleName(trMap("Network Performance Heatmap"));
-    for (const auto &option : Layers)
-        m_performance->addItem(trMap(option.label), int(option.layer));
-    performanceRow->addWidget(m_performance);
     m_performanceLegend = plainLabel(this, "MapPerformanceLegend");
     m_performanceLegend->setMinimumWidth(0);
-    performanceRow->addWidget(m_performanceLegend, 1);
-    layout->addLayout(performanceRow);
+    layout->addWidget(m_performanceLegend);
+    m_performanceLegend->hide();
 
     auto *toolbar = new QHBoxLayout;
     m_scopeLabel = plainLabel(this, "MetricHint");
@@ -299,15 +334,14 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_zoom = plainLabel(this, "ContextValue");
     m_zoom->setMinimumWidth(52);
     m_zoom->setAlignment(Qt::AlignCenter);
-    auto *fit = new QPushButton(trMap("Haritaya sığdır"), this);
-    auto *reset = new QPushButton(trMap("Görünümü sıfırla"), this);
-    auto *save = new QPushButton(trMap("PNG kaydet"), this);
+    auto *fit = new QPushButton(QStringLiteral("⊡"), this);
+    fit->setAccessibleName(trMap("Haritaya sığdır"));
+    fit->setToolTip(trMap("Haritaya sığdır"));
     toolbar->addWidget(minus);
     toolbar->addWidget(m_zoom);
     toolbar->addWidget(plus);
     toolbar->addWidget(fit);
-    toolbar->addWidget(reset);
-    layout->addLayout(toolbar);
+    m_scopeLabel->setToolTip(trMap("Mantıksal keşif haritası · Fiziksel bağlantılar ve ağ geçidi doğrulanmamıştır."));
 
     m_scene = new QGraphicsScene(this);
     auto *view = new MapView(m_scene, this);
@@ -323,14 +357,15 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_view->setMinimumHeight(160);
     view->zoomChanged = [this] { updateZoomLabel(); };
     layout->addWidget(m_view, 1);
+    layout->addLayout(toolbar);
 
     auto *timePanel = new QFrame(this);
+    m_timePanel = timePanel;
     timePanel->setObjectName("Panel");
     auto *timeLayout = new QVBoxLayout(timePanel);
+    timeLayout->setContentsMargins(8, 6, 8, 6);
+    timeLayout->setSpacing(4);
     auto *timeHeading = new QHBoxLayout;
-    auto *timeTitle = new QLabel(trMap("Network Time Machine"), timePanel);
-    timeTitle->setObjectName("ContextValue");
-    timeHeading->addWidget(timeTitle);
     m_timeLabel = plainLabel(timePanel, "MapReplayTime");
     timeHeading->addWidget(m_timeLabel, 1);
     m_live = new QPushButton(trMap("Canlı harita"), timePanel);
@@ -339,8 +374,10 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     auto *timeControls = new QHBoxLayout;
     m_previous = new QPushButton(QStringLiteral("◀"), timePanel);
     m_previous->setAccessibleName(trMap("Önceki kayıt"));
+    m_previous->setToolTip(trMap("Önceki kayıt"));
     m_next = new QPushButton(QStringLiteral("▶"), timePanel);
     m_next->setAccessibleName(trMap("Sonraki kayıt"));
+    m_next->setToolTip(trMap("Sonraki kayıt"));
     m_play = new QPushButton(trMap("Oynat"), timePanel);
     m_play->setObjectName("MapReplayPlay");
     m_timeSlider = new QSlider(Qt::Horizontal, timePanel);
@@ -351,6 +388,8 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_timeSlider->setTickInterval(1);
     m_replayFilter = new QComboBox(timePanel);
     m_replayFilter->setObjectName("MapReplayFilter");
+    m_replayFilter->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_replayFilter->setMinimumContentsLength(12);
     m_replayFilter->setAccessibleName(trMap("Geçmiş cihaz filtresi"));
     for (const auto &option : ReplayFilters)
         m_replayFilter->addItem(trMap(option.label), int(option.filter));
@@ -363,6 +402,7 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_replaySummary = plainLabel(timePanel, "MapReplaySummary");
     timeLayout->addWidget(m_replaySummary);
     layout->addWidget(timePanel);
+    timePanel->hide();
 
     m_playback = new QTimer(this);
     m_playback->setInterval(1200);
@@ -402,47 +442,75 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     layout->addWidget(m_empty);
 
     auto *panel = new QFrame(this);
+    m_detailsPanel = panel;
     panel->setObjectName("Panel");
-    auto *detailLayout = new QHBoxLayout(panel);
+    panel->setProperty("mapInspector", true);
+    auto *detailLayout = new QVBoxLayout(panel);
+    detailLayout->setContentsMargins(8, 6, 8, 6);
+    detailLayout->setSpacing(4);
     m_details = plainLabel(panel, "ContextValue");
     m_details->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    detailLayout->addWidget(m_details, 1);
-    auto *actions = new QVBoxLayout;
+    detailLayout->addWidget(m_details);
+    auto *actions = new QHBoxLayout;
+    actions->addStretch();
     m_copy = new QPushButton(trMap("IP adresini kopyala"), panel);
     m_open = new QPushButton(trMap("Cihaz ayrıntılarını aç"), panel);
-    m_scan = new QPushButton(trMap("Taramayı başlat"), panel);
-    m_scan->setObjectName("Primary");
     actions->addWidget(m_copy);
     actions->addWidget(m_open);
-    actions->addWidget(m_scan);
-    actions->addWidget(save);
     detailLayout->addLayout(actions);
     layout->addWidget(panel);
+    panel->hide();
 
     m_timer = new QTimer(this);
     m_timer->setSingleShot(true);
     m_timer->setInterval(120);
     connect(m_timer, &QTimer::timeout, this, &NetworkMapPage::rebuild);
+    connect(m_filtersToggle, &QPushButton::toggled, m_filterPanel, &QWidget::setVisible);
+    connect(m_historyToggle, &QPushButton::toggled, this, [this](bool checked) {
+        if (!checked) {
+            stopPlayback();
+            m_timeSlider->setValue(m_timeSlider->maximum());
+        }
+        m_timePanel->setVisible(checked);
+    });
+    connect(clearFilters, &QPushButton::clicked, this, [this] {
+        m_search->clear();
+        m_status->setCurrentIndex(0);
+        m_group->setCurrentIndex(0);
+        updateFilterIndicator();
+        scheduleUpdate();
+    });
     connect(m_search, &QLineEdit::textChanged, this, [this] { m_needsFit = true; scheduleUpdate(); });
-    connect(m_status, &QComboBox::currentIndexChanged, this, [this] { m_needsFit = true; scheduleUpdate(); });
+    connect(m_status, &QComboBox::currentIndexChanged, this, [this] {
+        updateFilterIndicator();
+        m_needsFit = true;
+        scheduleUpdate();
+    });
     connect(m_performance, &QComboBox::currentIndexChanged, this, [this] {
         updatePerformanceLegend();
         scheduleUpdate();
     });
     connect(m_group, &QComboBox::currentIndexChanged, this, [this] {
+        updateFilterIndicator();
         m_needsFit = true;
         scheduleUpdate();
     });
     connect(minus, &QPushButton::clicked, this, [view] { view->zoomBy(1.0 / 1.2); });
     connect(plus, &QPushButton::clicked, this, [view] { view->zoomBy(1.2); });
     connect(fit, &QPushButton::clicked, this, &NetworkMapPage::fitMap);
-    connect(reset, &QPushButton::clicked, this, [this] {
+    connect(reset, &QAction::triggered, this, [this] {
         m_view->resetTransform();
         m_view->centerOn(m_scene->sceneRect().topLeft() + QPointF(m_view->viewport()->width()/2.0,
                                                                  m_view->viewport()->height()/2.0));
         updateZoomLabel();
     });
-    connect(save, &QPushButton::clicked, this, &NetworkMapPage::exportView);
+    connect(save, &QAction::triggered, this, &NetworkMapPage::exportView);
+    connect(info, &QAction::triggered, this, [this] {
+        QMessageBox::information(this, trMap("Harita hakkında"),
+            trMap("Mantıksal keşif haritası · Fiziksel bağlantılar ve ağ geçidi doğrulanmamıştır.")
+            + QStringLiteral("\n\n")
+            + trMap("N/P: sonraki/önceki cihaz · Enter: ayrıntılar · +/-: yakınlaştırma · 0: sığdır"));
+    });
     const auto shortcut = [this](const QKeySequence &key, const std::function<void()> &action) {
         auto *item = new QShortcut(key, m_view);
         item->setContext(Qt::WidgetWithChildrenShortcut);
@@ -531,6 +599,7 @@ void NetworkMapPage::stopPlayback()
 void NetworkMapPage::applyReplay()
 {
     const bool historical = isReplay();
+    if (historical && !m_historyToggle->isChecked()) m_historyToggle->setChecked(true);
     const QString previousId = m_replayId;
     m_replayDevices.clear();
     m_replayAdded.clear();
@@ -579,6 +648,9 @@ void NetworkMapPage::updateReplayLabels()
     m_play->setEnabled(count > 0);
     m_play->setText(m_playback->isActive() ? trMap("Duraklat") : trMap("Oynat"));
     m_replayFilter->setEnabled(historical && m_replayFrame.comparable);
+    m_replayFilter->setVisible(historical);
+    m_historyToggle->setText(historical ? trMap("Canlıya dön") : trMap("Geçmiş"));
+    m_scan->setVisible(!historical);
     if (!historical) {
         m_timeLabel->setText(trMap("Canlı harita"));
         m_replaySummary->setText(count == 0 ? trMap("Henüz kayıtlı tarama yok.")
@@ -609,7 +681,6 @@ void NetworkMapPage::updatePerformanceLegend()
     QString legend;
     switch (performanceLayer()) {
     case MapPerformanceLayer::Off:
-        legend = trMap("Network Performance Heatmap");
         break;
     case MapPerformanceLayer::Latency:
         legend = trMap("Yeşil ≤20 ms · Sarı ≤100 ms · Kırmızı >100 ms · Gri: ölçüm yok");
@@ -626,6 +697,14 @@ void NetworkMapPage::updatePerformanceLegend()
         break;
     }
     m_performanceLegend->setText(legend);
+    m_performanceLegend->setVisible(!legend.isEmpty());
+}
+
+void NetworkMapPage::updateFilterIndicator()
+{
+    const int active = int(m_status->currentIndex() > 0) + int(m_group->currentIndex() > 0);
+    m_filtersToggle->setText(active == 0 ? trMap("Filtreler")
+        : trMap("Filtreler (%1)").arg(active));
 }
 
 void NetworkMapPage::upsertDevice(const Device &device)
@@ -665,6 +744,7 @@ void NetworkMapPage::retranslate()
     for (int i = 0; i < m_replayFilter->count(); ++i)
         m_replayFilter->setItemText(i, trMap(ReplayFilters[i].label));
     updateReplayLabels();
+    updateFilterIndicator();
     updatePerformanceLegend();
     scheduleUpdate();
     updateDetails();
@@ -723,6 +803,7 @@ void NetworkMapPage::rebuild()
         const int index = m_group->findData(previousGroup);
         m_group->setCurrentIndex(index < 0 ? 0 : index);
     }
+    updateFilterIndicator();
     const QString groupFilter = m_group->currentData().toString();
     const auto filtered = NetworkMapModel::groups(inventory.values(), scopeAddress, scopePrefix,
         m_search->text(), static_cast<MapStatusFilter>(m_status->currentData().toInt()));
@@ -797,7 +878,8 @@ void NetworkMapPage::rebuild()
     qsizetype total = 0;
     for (const auto &group : all) total += group.devices.size();
     m_count->setText(trMap("%1 / %2 cihaz").arg(m_visibleCount).arg(total));
-    m_scopeLabel->setText(scope.isEmpty() ? trMap("Hedef ağ belirtilmedi") : scope);
+    const QString mode = historical ? trMap("Geçmiş") : trMap("Canlı harita");
+    m_scopeLabel->setText(mode + QStringLiteral(" · ") + (scope.isEmpty() ? trMap("Hedef ağ belirtilmedi") : scope));
     m_empty->setVisible(m_visibleCount == 0);
     m_empty->setText(inventory.isEmpty()
         ? (m_scanning && !historical ? trMap("Tarama sürüyor…") : trMap("Henüz cihaz bulunamadı"))
@@ -829,7 +911,9 @@ void NetworkMapPage::updateDetails()
     const auto it = valid ? inventory.constFind(ip.toIPv4Address()) : inventory.cend();
     const bool hasDevice = it != inventory.cend();
     m_open->setEnabled(hasDevice && !historical);
+    m_open->setVisible(!historical);
     m_copy->setEnabled(hasDevice);
+    m_detailsPanel->setVisible(hasDevice);
     if (!hasDevice) {
         m_details->setText(trMap("Ayrıntıları görmek için bir cihaz seçin."));
         return;

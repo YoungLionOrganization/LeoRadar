@@ -274,5 +274,13 @@
   "IP değişimi: %1 → %2": "IP dəyişikliyi: %1 → %2",
   "Ana makine adı değişimi: %1 → %2": "Host adı dəyişikliyi: %1 → %2",
   "Gecikme farkı: %1 ms": "Gecikmə fərqi: %1 ms",
-  "Erişilebilirlik gözlemi değişti.": "Əlçatanlıq müşahidəsi dəyişdi."
+  "Erişilebilirlik gözlemi değişti.": "Əlçatanlıq müşahidəsi dəyişdi.",
+  "Standart harita": "Standart xəritə",
+  "Cihaz ara…": "Cihaz axtar…",
+  "Filtreler": "Filtrlər",
+  "Filtreler (%1)": "Filtrlər (%1)",
+  "Filtreleri temizle": "Filtrləri təmizlə",
+  "Diğer harita seçenekleri": "Digər xəritə seçimləri",
+  "Harita hakkında": "Xəritə haqqında",
+  "Canlıya dön": "Canlıya qayıt"
 }

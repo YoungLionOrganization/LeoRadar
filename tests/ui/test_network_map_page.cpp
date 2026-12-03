@@ -15,6 +15,43 @@ class NetworkMapPageTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void secondaryControlsAreProgressivelyDisclosed()
+    {
+        NetworkMapPage page;
+        page.resize(900, 650);
+        page.show();
+        auto *filters = page.findChild<QPushButton *>("MapFiltersToggle");
+        auto *filterPanel = page.findChild<QWidget *>("MapFilterPanel");
+        auto *history = page.findChild<QPushButton *>("MapHistoryToggle");
+        auto *slider = page.findChild<QSlider *>("MapReplayTimeline");
+        auto *legend = page.findChild<QLabel *>("MapPerformanceLegend");
+        auto *layer = page.findChild<QComboBox *>("MapPerformanceLayer");
+        auto *status = page.findChild<QComboBox *>("MapStatus");
+        QVERIFY(filters && filterPanel && history && slider && legend && layer && status);
+        QVERIFY(!filterPanel->isVisible() && !slider->isVisible() && !legend->isVisible());
+        filters->click();
+        QVERIFY(filterPanel->isVisible());
+        status->setCurrentIndex(1);
+        filters->click();
+        QVERIFY(!filterPanel->isVisible());
+        QCOMPARE(status->currentIndex(), 1);
+        QCOMPARE(filters->text(), QStringLiteral("Filtreler (1)"));
+        history->click();
+        QVERIFY(slider->isVisible());
+        HistoryEntry entry; entry.id = "snapshot";
+        entry.startedUtc = QDateTime::currentDateTimeUtc();
+        page.setHistory({entry});
+        slider->setValue(0);
+        QVERIFY(history->isChecked());
+        history->click();
+        QCOMPARE(slider->value(), slider->maximum());
+        QVERIFY(!slider->isVisible());
+        layer->setCurrentIndex(layer->findData(int(MapPerformanceLayer::Latency)));
+        QVERIFY(legend->isVisible());
+        layer->setCurrentIndex(0);
+        QVERIFY(!legend->isVisible());
+    }
+
     void replayIsIndependentFromLiveInventory()
     {
         NetworkMapPage page;
@@ -79,7 +116,9 @@ private slots:
         layer->setCurrentIndex(layer->findData(int(MapPerformanceLayer::Latency)));
         QTRY_COMPARE(view->scene()->selectedItems().first()->data(2).toInt(), int(MapHeatLevel::Poor));
         QCOMPARE(view->scene()->selectedItems().first()->data(1).toString(), QStringLiteral("120.0 ms"));
-        layer->setCurrentIndex(layer->findData(int(MapPerformanceLayer::PacketLoss)));
+        QCOMPARE(layer->findData(int(MapPerformanceLayer::PacketLoss)), -1);
+        d.latencyMs.reset();
+        page.upsertDevice(d);
         QTRY_COMPARE(view->scene()->selectedItems().first()->data(2).toInt(), int(MapHeatLevel::Unknown));
         QCOMPARE(view->scene()->selectedItems().first()->data(1).toString(), QStringLiteral("Ölçüm yok"));
         QCOMPARE(page.selectedAddress(), d.address.toString());

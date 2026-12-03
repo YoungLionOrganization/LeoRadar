@@ -274,5 +274,13 @@
   "IP değişimi: %1 → %2": "IP change: %1 → %2",
   "Ana makine adı değişimi: %1 → %2": "Hostname change: %1 → %2",
   "Gecikme farkı: %1 ms": "Latency delta: %1 ms",
-  "Erişilebilirlik gözlemi değişti.": "Reachability observation changed."
+  "Erişilebilirlik gözlemi değişti.": "Reachability observation changed.",
+  "Standart harita": "Standard map",
+  "Cihaz ara…": "Find device…",
+  "Filtreler": "Filters",
+  "Filtreler (%1)": "Filters (%1)",
+  "Filtreleri temizle": "Clear filters",
+  "Diğer harita seçenekleri": "More map options",
+  "Harita hakkında": "About the map",
+  "Canlıya dön": "Back to live"
 }

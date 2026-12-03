@@ -274,5 +274,13 @@
   "IP değişimi: %1 → %2": "IP-Änderung: %1 → %2",
   "Ana makine adı değişimi: %1 → %2": "Hostnamenänderung: %1 → %2",
   "Gecikme farkı: %1 ms": "Latenzdifferenz: %1 ms",
-  "Erişilebilirlik gözlemi değişti.": "Erreichbarkeitsbeobachtung geändert."
+  "Erişilebilirlik gözlemi değişti.": "Erreichbarkeitsbeobachtung geändert.",
+  "Standart harita": "Standardkarte",
+  "Cihaz ara…": "Gerät suchen…",
+  "Filtreler": "Filter",
+  "Filtreler (%1)": "Filter (%1)",
+  "Filtreleri temizle": "Filter zurücksetzen",
+  "Diğer harita seçenekleri": "Weitere Kartenoptionen",
+  "Harita hakkında": "Über die Karte",
+  "Canlıya dön": "Zur Live-Karte"
 }

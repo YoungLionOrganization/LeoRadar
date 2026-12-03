@@ -45,6 +45,7 @@ private:
     void scheduleUpdate();
     void rebuild();
     void updateDetails();
+    void updateFilterIndicator();
     void updatePerformanceLegend();
     void applyReplay();
     void updateReplayLabels();
@@ -76,6 +77,11 @@ private:
     QPushButton *m_play{};
     QPushButton *m_live{};
     QPushButton *m_previous{};
+    QPushButton *m_historyToggle{};
+    QPushButton *m_filtersToggle{};
+    QWidget *m_filterPanel{};
+    QWidget *m_timePanel{};
+    QWidget *m_detailsPanel{};
     QPushButton *m_next{};
     QMap<quint32, Device> m_devices;
     QString m_selected;

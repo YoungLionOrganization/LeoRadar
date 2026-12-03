@@ -274,5 +274,13 @@
   "IP değişimi: %1 → %2": "Изменение IP: %1 → %2",
   "Ana makine adı değişimi: %1 → %2": "Изменение имени хоста: %1 → %2",
   "Gecikme farkı: %1 ms": "Изменение задержки: %1 мс",
-  "Erişilebilirlik gözlemi değişti.": "Наблюдение доступности изменилось."
+  "Erişilebilirlik gözlemi değişti.": "Наблюдение доступности изменилось.",
+  "Standart harita": "Обычная карта",
+  "Cihaz ara…": "Поиск устройства…",
+  "Filtreler": "Фильтры",
+  "Filtreler (%1)": "Фильтры (%1)",
+  "Filtreleri temizle": "Сбросить фильтры",
+  "Diğer harita seçenekleri": "Другие параметры карты",
+  "Harita hakkında": "О карте",
+  "Canlıya dön": "К текущей карте"
 }
