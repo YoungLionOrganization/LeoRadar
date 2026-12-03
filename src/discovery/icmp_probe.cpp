@@ -117,6 +117,7 @@ NetworkScanner::ProbeResult classifyExitCode(int exitCode, const QByteArray &out
 #endif
 
 #if defined(Q_OS_WIN)
+namespace {
 NetworkScanner::ProbeResult runWindowsIcmp(
     const QString &ip,
     int timeoutMs,
@@ -188,6 +189,7 @@ NetworkScanner::ProbeResult runWindowsIcmp(
             QString(QCoreApplication::translate(
                 "LeoRadar", "Windows ICMP isteği başarısız oldu (sistem hata kodu: %1)."))
                 .arg(errorCode)};
+}
 }
 #endif
 
