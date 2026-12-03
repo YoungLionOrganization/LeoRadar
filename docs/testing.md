@@ -2,7 +2,7 @@
 
 ## Local quality gate
 
-CI keeps the six-platform Qt 6.8.3 matrix and adds a dedicated Linux x64 build + CTest job on Qt 6.4.3, the minimum supported Qt 6.4 patch release.
+CI keeps the six-platform Qt 6.8.3 matrix, adds a dedicated Linux x64 build + CTest job on Qt 6.4.3, and runs the Linux test suite under AddressSanitizer + UndefinedBehaviorSanitizer.
 
 Configure and build with tests enabled:
 
