@@ -363,6 +363,28 @@ if(BUILD_TESTING)
         TIMEOUT 20
     )
 
+    add_executable(leoradar-network-map-ui-tests
+        tests/ui/test_network_map_page.cpp
+        src/ui/pages/network_map_page.cpp
+        src/ui/pages/network_map_page.h
+        src/ui/design_tokens.cpp
+        src/ui/theme/theme_manager.cpp
+        src/ui/theme/theme_manager.h
+        resources/leoradar.qrc
+    )
+    target_include_directories(leoradar-network-map-ui-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/pages
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/theme
+    )
+    target_link_libraries(leoradar-network-map-ui-tests PRIVATE leoradar_core Qt6::Widgets Qt6::Test)
+    leoradar_enable_warnings(leoradar-network-map-ui-tests)
+    add_test(NAME ui-network-map-tests COMMAND leoradar-network-map-ui-tests)
+    set_tests_properties(ui-network-map-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+    )
+
     add_executable(leoradar-language-tests
         tests/ui/test_language_manager.cpp
         src/ui/language_manager.cpp
