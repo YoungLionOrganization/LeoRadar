@@ -1,5 +1,6 @@
 #include "network_map.h"
 #include <QtTest>
+#include <QTimeZone>
 
 class NetworkMapTests final : public QObject
 {
@@ -31,7 +32,7 @@ private slots:
     void timeMachineTracksDhcpAndAvoidsIncompleteComparisons()
     {
         HistoryEntry old;
-        old.startedUtc = QDateTime::fromMSecsSinceEpoch(1000, Qt::UTC);
+        old.startedUtc = QDateTime::fromMSecsSinceEpoch(1000, QTimeZone::utc());
         old.request.network = QHostAddress("192.168.1.0");
         old.request.prefixLength = 24;
         old.report.completedTargets = old.report.totalTargets = 254;

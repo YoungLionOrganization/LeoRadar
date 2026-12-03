@@ -143,7 +143,10 @@ void drawThumbnail(QPainter *p, MapDeviceKind kind, const MapColors &palette)
         p->drawPoint(QPointF(6,16)); p->drawPoint(QPointF(10,16)); break;
     case K::Switch:
         p->drawRoundedRect(QRectF(1,7,22,11),2,2);
-        for (int i=0;i<4;++i) p->drawRect(QRectF(4+i*5,10,3,4)); break;
+        for (int i = 0; i < 4; ++i) {
+            p->drawRect(QRectF(4 + i * 5, 10, 3, 4));
+        }
+        break;
     case K::Phone:
     case K::Tablet:
         p->drawRoundedRect(QRectF(kind == K::Phone ? 6 : 3,1,kind == K::Phone ? 12 : 18,22),2,2);
@@ -154,7 +157,10 @@ void drawThumbnail(QPainter *p, MapDeviceKind kind, const MapColors &palette)
         p->drawRoundedRect(QRectF(1,3,22,15),2,2);
         p->drawLine(QPointF(12,18),QPointF(12,22)); p->drawLine(QPointF(7,22),QPointF(17,22));
         if (kind == K::VirtualMachine) p->drawRect(QRectF(7,7,10,7));
-        if (kind == K::Television) p->drawLine(QPointF(9,6),QPointF(15,6)); break;
+        if (kind == K::Television) {
+            p->drawLine(QPointF(9, 6), QPointF(15, 6));
+        }
+        break;
     case K::Server:
     case K::Nas:
         for (int i=0;i<3;++i) { p->drawRoundedRect(QRectF(3,2+i*7,18,6),1,1); p->drawPoint(QPointF(6,5+i*7)); }
