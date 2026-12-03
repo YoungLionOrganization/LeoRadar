@@ -375,3 +375,7 @@ On Linux, LeoRadar checks distribution-provided `oui.txt` files (including `/usr
 ## Live monitoring
 
 Use **Start live monitoring** in the global control strip. It repeats the chosen scanner configuration without overlap, waiting the selected 1–300 seconds after each scan finishes (default 5 seconds). The target and scan configuration remain locked during monitoring. Stop either with the live button or the global Stop action; a fatal scan error or selected interface/subnet change also stops monitoring. Results update the device table, overview and live maps without clearing the list between rounds. A complete round that does not observe a previously recorded device retains its identity with unknown reachability and no old latency value; this is not proof that it disconnected. Cancelled/failed/incomplete rounds do not mark absent devices. The last observation timestamp is when discovery evidence was collected, including cached neighbor data, not necessarily the device's last actual activity. The optional history checkbox records each round using only that round's observations; the existing 50-record retention limit applies. Monitoring runs only while the application is open, and never starts automatically on launch.
+
+## Desktop widgets (experimental)
+
+Opt-in monitoring summaries for native Plasma 6 and GNOME panel widgets, Xfce Generic Monitor, Conky and a portable window. See [desktop widget installation](docs/desktop-widgets.md). Widgets do not scan independently or expose device identifiers.

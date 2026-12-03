@@ -15,3 +15,7 @@ See the README for building from source. Native installers and package repositor
 ## Native Linux packages
 
 The release candidate builds DEB packages using Debian 13 and RPM packages using Fedora 43 for x86-64 and ARM64. Install with `sudo apt install ./leoradar-*.deb` or `sudo dnf install ./leoradar-*.rpm` on the matching supported distribution. The packages use distribution Qt libraries, not bundled Qt. The archive is built and tested separately. For Debian 13/Fedora 43 prefer the native package over a generic Linux ZIP. On Arch/CachyOS, from a reviewed checkout, run `bash packaging/arch/build-local.sh` as a normal user and install the resulting `.pkg.tar.zst` with `sudo pacman -U`. These packages are not yet published to YoungLion package repositories or AUR; do not assume repository signing credentials are configured.
+
+## Optional desktop widgets
+
+Linux packages include widget files and status helper. See [desktop-widgets.md](desktop-widgets.md) for installation and compatibility.

@@ -138,6 +138,9 @@ else()
 endif()
 install(FILES tools/location_collect.py DESTINATION share/leoradar/tools)
 if(UNIX AND NOT APPLE)
+    install(PROGRAMS desktop/widgets/leoradar-widget-status desktop/widgets/leoradar-desktop-widget DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(DIRECTORY desktop/widgets/ DESTINATION ${CMAKE_INSTALL_DATADIR}/leoradar/widgets
+        USE_SOURCE_PERMISSIONS PATTERN "tests" EXCLUDE PATTERN "__pycache__" EXCLUDE)
     install(FILES packaging/linux/xyz.younglion.leoradar.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES packaging/linux/xyz.younglion.leoradar.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
     install(FILES resources/icons/leoradar.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps

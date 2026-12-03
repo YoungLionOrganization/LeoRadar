@@ -1,0 +1,15 @@
+{
+  "uuid": "leoradar@younglion.xyz",
+  "name": "LeoRadar Monitor",
+  "description": "Read-only network monitoring summary",
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50"
+  ],
+  "version": 1,
+  "url": "https://github.com/YoungLionOrganization/LeoRadar"
+}
