@@ -334,5 +334,10 @@
   "Kat planı okunamadı. Kayıtlar korunuyor.": "Grundriss nicht lesbar. Daten bleiben erhalten.",
   "Başlamak için kat ekleyin.": "Zum Start eine Etage hinzufügen.",
   "Konumsuz ve diğer kattaki cihazlar": "Nicht platzierte Geräte und andere Etagen",
-  "Diğer kat": "Andere Etage"
+  "Diğer kat": "Andere Etage",
+  "Otomatik konum: %1 · Wi-Fi ölçümü: %2": "Automatische Standorte: %1 · WLAN-Messungen: %2",
+  "Otomatik tahmin": "Automatische Schätzung",
+  "%1 referans · Ölçüm uyumsuzluğu %2 m": "%1 Anker · Messresiduum %2 m",
+  "Yerel Wi-Fi eş sinyali: %1 dBm": "Lokales WLAN-Peersignal: %1 dBm",
+  "Tek sinyalden koordinat hesaplanamaz.": "Ein Signal reicht nicht für Koordinaten."
 }

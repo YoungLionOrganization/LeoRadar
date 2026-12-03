@@ -334,5 +334,10 @@
   "Kat planı okunamadı. Kayıtlar korunuyor.": "Could not read floor plan. Existing records are protected.",
   "Başlamak için kat ekleyin.": "Add a floor to get started.",
   "Konumsuz ve diğer kattaki cihazlar": "Unplaced devices and devices on other floors",
-  "Diğer kat": "Other floor"
+  "Diğer kat": "Other floor",
+  "Otomatik konum: %1 · Wi-Fi ölçümü: %2": "Automatic locations: %1 · Wi-Fi readings: %2",
+  "Otomatik tahmin": "Automatic estimate",
+  "%1 referans · Ölçüm uyumsuzluğu %2 m": "%1 anchors · Range residual %2 m",
+  "Yerel Wi-Fi eş sinyali: %1 dBm": "Local Wi-Fi peer signal: %1 dBm",
+  "Tek sinyalden koordinat hesaplanamaz.": "One signal cannot determine coordinates."
 }

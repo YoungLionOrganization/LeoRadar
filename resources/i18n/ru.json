@@ -334,5 +334,10 @@
   "Kat planı okunamadı. Kayıtlar korunuyor.": "План не читается. Записи сохранены.",
   "Başlamak için kat ekleyin.": "Добавьте этаж, чтобы начать.",
   "Konumsuz ve diğer kattaki cihazlar": "Неразмещённые устройства и другие этажи",
-  "Diğer kat": "Другой этаж"
+  "Diğer kat": "Другой этаж",
+  "Otomatik konum: %1 · Wi-Fi ölçümü: %2": "Автоматические позиции: %1 · Измерения Wi-Fi: %2",
+  "Otomatik tahmin": "Автоматическая оценка",
+  "%1 referans · Ölçüm uyumsuzluğu %2 m": "%1 опорных точек · Невязка %2 м",
+  "Yerel Wi-Fi eş sinyali: %1 dBm": "Сигнал локального Wi-Fi: %1 dBm",
+  "Tek sinyalden koordinat hesaplanamaz.": "Одного сигнала недостаточно для координат."
 }

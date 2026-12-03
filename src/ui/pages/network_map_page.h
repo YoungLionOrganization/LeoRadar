@@ -2,6 +2,7 @@
 
 #include "network_map.h"
 #include "physical_map.h"
+#include "physical_location.h"
 #include <QPixmap>
 #include <QRectF>
 
@@ -19,6 +20,7 @@ class QPushButton;
 class QTimer;
 class QSlider;
 class QToolButton;
+class QProcess;
 
 class NetworkMapPage final : public QWidget
 {
@@ -53,6 +55,9 @@ private:
     bool securityMode() const;
     bool physicalMode() const;
     void loadPhysicalMap();
+    void refreshAutomaticLocation();
+    void nextWirelessInterface();
+    void finishWirelessRead(QProcess *process, bool success);
     bool savePhysicalMap(const PhysicalMap &map);
     void refreshFloors(const QString &preferred = {});
     void refreshPhysicalControls();
@@ -90,6 +95,12 @@ private:
     bool m_hasLiveSecurityBaseline{false};
     QString m_physicalStoragePath;
     PhysicalMap m_physical;
+    QMap<QString, PhysicalEstimate> m_autoLocations;
+    QMap<QString, int> m_stationSignals;
+    QMap<QString, int> m_pendingSignals;
+    QStringList m_wirelessInterfaces;
+    QTimer *m_locationTimer{};
+    QProcess *m_wirelessProcess{};
     bool m_previousPhysicalMode{false};
     bool m_physicalWritable{true};
     QPixmap m_floorImage;

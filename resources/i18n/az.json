@@ -334,5 +334,10 @@
   "Kat planı okunamadı. Kayıtlar korunuyor.": "Mərtəbə planı oxunmadı. Qeydlər qorunur.",
   "Başlamak için kat ekleyin.": "Başlamaq üçün mərtəbə əlavə edin.",
   "Konumsuz ve diğer kattaki cihazlar": "Məkansız və digər mərtəbədəki cihazlar",
-  "Diğer kat": "Digər mərtəbə"
+  "Diğer kat": "Digər mərtəbə",
+  "Otomatik konum: %1 · Wi-Fi ölçümü: %2": "Avtomatik məkan: %1 · Wi-Fi ölçümü: %2",
+  "Otomatik tahmin": "Avtomatik təxmin",
+  "%1 referans · Ölçüm uyumsuzluğu %2 m": "%1 istinad · Ölçmə uyğunsuzluğu %2 m",
+  "Yerel Wi-Fi eş sinyali: %1 dBm": "Yerli Wi-Fi siqnalı: %1 dBm",
+  "Tek sinyalden koordinat hesaplanamaz.": "Bir siqnaldan koordinat hesablana bilməz."
 }
