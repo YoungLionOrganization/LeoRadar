@@ -64,7 +64,7 @@ The scanner returns a structured report containing discovered hosts, an error (w
 - Native ping behavior and process lifecycle must be manually validated on Windows and macOS in addition to the Linux fake-process tests.
 - Integration tests with a controlled local target rather than depending on public networks.
 - Tests for simultaneous result callbacks and duplicate result aggregation.
-- UI lifecycle tests for start, stop, close-window-during-scan and repeated scans.
+- ScanController lifecycle tests cover cancellation during active work, destruction while a scan is active (cancel + wait), concurrent-start rejection and starting a new scan after completion. A full MainWindow close-during-scan UI test remains a release integration check.
 - Manual validation on Linux, Windows and macOS, including systems where ICMP is filtered or ping is unavailable.
 - Manual validation of neighbor-table behavior on real Linux, Windows and macOS networks, including ICMP-filtered hosts and multiple interfaces; CI performs a safe read-only cache smoke test but does not prove discovery quality on every network.
 - Sanitizer runs (AddressSanitizer and UndefinedBehaviorSanitizer) on supported Linux toolchains.
