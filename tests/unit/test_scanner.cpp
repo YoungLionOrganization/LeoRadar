@@ -3,6 +3,7 @@
 #include "active_arp_probe.h"
 #include "neighbor_table.h"
 #include "device.h"
+#include "network_interface_discovery.h"
 
 #include <QtTest>
 #include <QTemporaryDir>
@@ -130,6 +131,21 @@ private slots:
             missingExecutable, "192.0.2.1", 1000,
             []() -> bool { throw std::runtime_error("cancel check failed"); });
         QCOMPARE(failedCancellationCheck.outcome, NetworkScanner::ProbeOutcome::Cancelled);
+    }
+
+    void resolvesLoopbackRouteWithoutSendingDatagrams()
+    {
+        const auto interfaceIndex =
+            NetworkInterfaceDiscovery::routeInterfaceIndex(QHostAddress::LocalHost);
+        QVERIFY(interfaceIndex.has_value());
+        QVERIFY(*interfaceIndex > 0);
+    }
+
+    void rejectsInvalidRouteLookupTargets()
+    {
+        QVERIFY(!NetworkInterfaceDiscovery::routeInterfaceIndex(QHostAddress()).has_value());
+        QVERIFY(!NetworkInterfaceDiscovery::routeInterfaceIndex(
+            QHostAddress("224.0.0.1")).has_value());
     }
 
     void parsesAndNormalizesIpv4Cidr()
