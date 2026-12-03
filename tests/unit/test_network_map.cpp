@@ -10,6 +10,25 @@ class NetworkMapTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void wirelessAssociationsUseExplicitEvidence()
+    {
+        const auto link=PhysicalLocation::connectedLink("Connected to aa:bb:cc:11:22:33 (on wlan0)\n\tfreq: 2412\n\tsignal: -61 dBm\n");
+        QVERIFY(link && link->dbm && *link->dbm==-61);
+        QCOMPARE(link->accessPoint,QStringLiteral("aa:bb:cc:11:22:33"));
+        QCOMPARE(link->frequencyMHz,2412);
+        QVERIFY(!PhysicalLocation::connectedLink("Not connected.\n"));
+        const auto clients=PhysicalLocation::routerAssociations(
+            "LEORADAR_UBUS phy0-ap0\n{\"freq\":2412,\"clients\":{"
+            "\"aa:bb:cc:11:22:33\":{\"assoc\":true,\"signal\":-55},"
+            "\"aa:bb:cc:11:22:44\":{\"assoc\":false,\"signal\":-40},"
+            "\"aa:bb:cc:11:22:55\":{\"assoc\":true}}}\n"
+            "LEORADAR_IW phy1-ap0\nStation aa:bb:cc:11:22:33 (on phy1-ap0)\n\tsignal: -70 dBm\n");
+        QCOMPARE(clients.size(),2);
+        QCOMPARE(clients.value("aa:bb:cc:11:22:33").accessPoint,QStringLiteral("phy0-ap0"));
+        QVERIFY(clients.value("aa:bb:cc:11:22:33").dbm==std::optional<int>(-55));
+        QVERIFY(!clients.value("aa:bb:cc:11:22:55").dbm);
+    }
+
     void signalEvidenceDoesNotInventCoordinates()
     {
         PhysicalMap map;

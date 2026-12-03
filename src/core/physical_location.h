@@ -24,6 +24,12 @@ struct PhysicalRangeHint {
     bool rssiDerived{};
 };
 
+struct WirelessAssociation {
+    QString accessPoint;
+    std::optional<int> dbm;
+    int frequencyMHz{};
+};
+
 class PhysicalLocation final
 {
 public:
@@ -36,6 +42,9 @@ public:
         const PhysicalMap &layout, const QDateTime &now);
     static QMap<QString,QVector<PhysicalRangeHint>> rangeHints(const QJsonObject &feed,
         const PhysicalMap &layout,const QDateTime &now);
+    // Explicit association evidence. Never substitute an IP or gateway MAC for a BSSID.
+    static std::optional<WirelessAssociation> connectedLink(const QByteArray &output);
+    static QMap<QString, WirelessAssociation> routerAssociations(const QByteArray &output);
     // Linux iw station dump: only real driver-reported peer RSSI.
     static QMap<QString, int> stationSignals(const QByteArray &output);
 };

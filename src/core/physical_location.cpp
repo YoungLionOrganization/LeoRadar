@@ -1,6 +1,7 @@
 #include "physical_location.h"
 #include "network_map.h"
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QRegularExpression>
 #include <cmath>
 #include <algorithm>
@@ -230,5 +231,75 @@ QMap<QString,int> PhysicalLocation::stationSignals(const QByteArray &output)
         bool ok=false; const int value=m.captured(1).toInt(&ok);
         if (ok && value>=-127 && value<0) result.insert(current,qMax(result.value(current,-127),value));
     }
+    return result;
+}
+
+std::optional<WirelessAssociation> PhysicalLocation::connectedLink(const QByteArray &output)
+{
+    static const QRegularExpression connected(QStringLiteral("^Connected to ([0-9a-fA-F:]{17})(?:\\s|$)"));
+    static const QRegularExpression signal(QStringLiteral("^\\s*signal:\\s*(-?[0-9]+)\\s+dBm"));
+    static const QRegularExpression frequency(QStringLiteral("^\\s*freq:\\s*([0-9]+)"));
+    WirelessAssociation result;
+    for (const auto &line:QString::fromUtf8(output).split('\n')) {
+        const auto match=connected.match(line);
+        if (match.hasMatch()) result.accessPoint=macKey(match.captured(1));
+        const auto s=signal.match(line);
+        if (s.hasMatch()) {
+            bool ok=false;const int dbm=s.captured(1).toInt(&ok);
+            if (ok && dbm>=-127 && dbm<0) result.dbm=dbm;
+        }
+        const auto f=frequency.match(line);
+        if (f.hasMatch()) {
+            const int mhz=f.captured(1).toInt();
+            if (mhz>=2000 && mhz<=72000) result.frequencyMHz=mhz;
+        }
+    }
+    if (result.accessPoint.isEmpty()) return std::nullopt;
+    return result;
+}
+
+QMap<QString, WirelessAssociation> PhysicalLocation::routerAssociations(const QByteArray &output)
+{
+    // Remote collector frames each read with a marker, so multiple JSON objects
+    // and ordinary iw output can coexist without guessing JSON boundaries.
+    QMap<QString, WirelessAssociation> result;
+    const auto merge=[&result](const QString &mac,const WirelessAssociation &candidate) {
+        if (mac.isEmpty()) return;
+        const auto old=result.constFind(mac);
+        if (old==result.cend() || (candidate.dbm && (!old->dbm || *candidate.dbm>*old->dbm)))
+            result.insert(mac,candidate);
+    };
+    static const QRegularExpression header(QStringLiteral("^LEORADAR_(UBUS|IW) ([a-zA-Z0-9_.-]{1,100})$"));
+    QString source,iface;
+    QByteArray payload;
+    const auto flush=[&] {
+        if (iface.isEmpty()) return;
+        if (source==QStringLiteral("IW")) {
+            const auto readings=stationSignals(payload);
+            for (auto it=readings.cbegin();it!=readings.cend();++it) merge(it.key(),{iface,it.value(),0});
+        } else {
+            QJsonParseError error;
+            const auto doc=QJsonDocument::fromJson(payload,&error);
+            if (error.error!=QJsonParseError::NoError || !doc.isObject()) return;
+            const auto obj=doc.object();
+            const int freq=obj.value("freq").toInt();
+            const auto clients=obj.value("clients").toObject();
+            for (auto it=clients.begin();it!=clients.end();++it) {
+                const auto client=it.value().toObject();
+                if (!client.value("assoc").toBool()) continue;
+                WirelessAssociation record{iface,std::nullopt,freq>=2000 && freq<=72000?freq:0};
+                double dbm=0;
+                if (number(client,"signal",dbm,-127,-1)) record.dbm=int(std::round(dbm));
+                merge(macKey(it.key()),record);
+            }
+        }
+    };
+    for (const auto &line:output.split('\n')) {
+        const auto match=header.match(QString::fromUtf8(line).trimmed());
+        if (match.hasMatch()) {
+            flush();payload.clear();source=match.captured(1);iface=match.captured(2);
+        } else if (!iface.isEmpty()) { payload+=line;payload+='\n'; }
+    }
+    flush();
     return result;
 }
