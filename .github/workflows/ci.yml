@@ -16,6 +16,11 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 releases/release.py metadata
+      - name: Validate desktop widget reader and installer scripts
+        run: |
+          python3 -m unittest discover -s desktop/widgets/tests
+          bash -n desktop/widgets/install.sh desktop/widgets/uninstall.sh
+          python3 -m py_compile desktop/widgets/leoradar-widget-status desktop/widgets/leoradar-desktop-widget
   debian-apt:
     name: Debian package build
     runs-on: ubuntu-24.04

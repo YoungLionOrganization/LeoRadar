@@ -111,3 +111,7 @@ The OUI database reads local IEEE MA-L text/CSV data without contacting an exter
 ## Live monitoring
 
 MainWindow schedules the next scan with a single-shot timer after completion. The `LiveScanCycle` model separates current observations from retained inventory; only a complete scan may downgrade absent entries to unknown and remove stale latency. DNS cannot create or refresh liveness evidence. The per-round snapshot, not the retained inventory, is stored in history. Timers stop on shutdown, user stop, scan failure or selected adapter subnet change. No background service is installed.
+
+## Desktop widget summaries
+
+`DesktopStatus` writes a versioned, aggregate-only JSON snapshot via QSaveFile in the private Linux XDG runtime directory, with a QLockFile preventing competing publishers. Sharing is off by default; the app removes its owned snapshot on shutdown or opt-out. Readers reject stale and malformed data, unsafe file ownership/mode and symlinks. Plasma/GNOME/Xfce/Conky and the portable window consume the same helper, without a network listener or separate scanner. The UI reports sharing failures explicitly. Shell compatibility remains experimental.

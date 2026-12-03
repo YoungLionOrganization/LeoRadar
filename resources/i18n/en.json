@@ -415,5 +415,8 @@
   "Son turda görülmedi": "Not seen in last round",
   "Son gözlem: %1": "Last observation: %1",
   "Masaüstü widget'larıyla özet paylaş": "Share summary with desktop widgets",
-  "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Only local device counts and monitoring status are shared. IPs, MACs and device names are not shared."
+  "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Only local device counts and monitoring status are shared. IPs, MACs and device names are not shared.",
+  "Widget paylaşımı kapalı": "Widget sharing disabled",
+  "Widget özeti güncel": "Widget summary up to date",
+  "Widget özeti yazılamadı · Oturum dizinini veya diğer LeoRadar örneğini kontrol edin.": "Cannot write widget summary · Check session directory or another LeoRadar instance."
 }

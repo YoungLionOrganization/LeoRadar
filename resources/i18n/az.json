@@ -415,5 +415,8 @@
   "Son turda görülmedi": "Son turda görünmədi",
   "Son gözlem: %1": "Son müşahidə: %1",
   "Masaüstü widget'larıyla özet paylaş": "Masaüstü vidcetləri ilə xülasəni paylaş",
-  "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Yalnız yerli cihaz sayı və izləmə vəziyyəti paylaşılır. IP, MAC və cihaz adları paylaşılmır."
+  "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Yalnız yerli cihaz sayı və izləmə vəziyyəti paylaşılır. IP, MAC və cihaz adları paylaşılmır.",
+  "Widget paylaşımı kapalı": "Vidcet paylaşımı söndürülüb",
+  "Widget özeti güncel": "Vidcet xülasəsi aktualdır",
+  "Widget özeti yazılamadı · Oturum dizinini veya diğer LeoRadar örneğini kontrol edin.": "Vidcet xülasəsi yazılmadı · Sessiya qovluğunu və ya digər LeoRadar nüsxəsini yoxlayın."
 }

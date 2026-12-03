@@ -30,5 +30,5 @@ private slots:
         QVERIFY(second.publish({},false,false,0,{},-1));
     }
 };
-QTEST_APPLESS_MAIN(DesktopStatusTests)
+QTEST_GUILESS_MAIN(DesktopStatusTests)
 #include "test_desktop_status.moc"

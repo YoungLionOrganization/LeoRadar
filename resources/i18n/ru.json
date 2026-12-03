@@ -415,5 +415,8 @@
   "Son turda görülmedi": "Не обнаружено в последнем цикле",
   "Son gözlem: %1": "Последнее наблюдение: %1",
   "Masaüstü widget'larıyla özet paylaş": "Делиться сводкой с виджетами рабочего стола",
-  "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Передаются только количество устройств и статус мониторинга. IP, MAC и имена устройств не передаются."
+  "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Передаются только количество устройств и статус мониторинга. IP, MAC и имена устройств не передаются.",
+  "Widget paylaşımı kapalı": "Обмен с виджетами отключён",
+  "Widget özeti güncel": "Сводка виджета актуальна",
+  "Widget özeti yazılamadı · Oturum dizinini veya diğer LeoRadar örneğini kontrol edin.": "Не удалось записать сводку · Проверьте каталог сеанса или другой экземпляр LeoRadar."
 }

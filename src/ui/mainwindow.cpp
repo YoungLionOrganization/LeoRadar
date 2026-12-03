@@ -277,6 +277,10 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     auto *desktopHint=new QLabel(QCoreApplication::translate("LeoRadar","Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz."),desktopPanel);
     desktopHint->setWordWrap(true);
     desktopLayout->addWidget(desktopHint);
+    m_desktopShareState=new QLabel(desktopPanel);
+    m_desktopShareState->setTextFormat(Qt::PlainText);
+    m_desktopShareState->setWordWrap(true);
+    desktopLayout->addWidget(m_desktopShareState);
     settingsLayout->addWidget(desktopPanel);
     m_desktopStatus=std::make_unique<DesktopStatus>(DesktopStatus::runtimeDirectory());
     m_desktopTimer=new QTimer(this);
@@ -285,7 +289,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     connect(m_desktopSharing,&QCheckBox::toggled,this,[this](bool enabled) {
         QSettings().setValue("widgets/shareSummary",enabled);
         if (enabled) { publishDesktopStatus();m_desktopTimer->start(); }
-        else {m_desktopTimer->stop();m_desktopStatus->clear();}
+        else {m_desktopTimer->stop();m_desktopStatus->clear();publishDesktopStatus();}
     });
 #endif
     settingsLayout->addStretch();
@@ -366,7 +370,8 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
 
     detectNetwork();
     updateLiveControls();
-    if (m_desktopSharing && m_desktopSharing->isChecked()) {publishDesktopStatus();m_desktopTimer->start();}
+    publishDesktopStatus();
+    if (m_desktopSharing && m_desktopSharing->isChecked()) m_desktopTimer->start();
 }
 
 MainWindow::~MainWindow()
@@ -767,10 +772,13 @@ void MainWindow::updateLiveControls()
 
 void MainWindow::publishDesktopStatus()
 {
-    if (!m_desktopStatus || !m_desktopSharing || !m_desktopSharing->isChecked()) return;
+    if (!m_desktopStatus || !m_desktopSharing || !m_desktopShareState) return;
+    const auto tr=[](const char *text){return QCoreApplication::translate("LeoRadar",text);};
+    if (!m_desktopSharing->isChecked()) {m_desktopShareState->setText(tr("Widget paylaşımı kapalı"));return;}
     const bool scanning=m_pendingHistory.has_value();
     const int next=m_liveMonitoring && !scanning && m_liveTimer->isActive()
         ? qMax(0,(m_liveTimer->remainingTime()+999)/1000) : -1;
-    m_desktopStatus->publish(m_deviceInventory->snapshot(),m_liveMonitoring,scanning,
+    const bool published=m_desktopStatus->publish(m_deviceInventory->snapshot(),m_liveMonitoring,scanning,
         m_liveCompleted,m_liveLastComplete,next);
+    m_desktopShareState->setText(published?tr("Widget özeti güncel"):tr("Widget özeti yazılamadı · Oturum dizinini veya diğer LeoRadar örneğini kontrol edin."));
 }

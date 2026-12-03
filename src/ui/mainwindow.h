@@ -66,6 +66,7 @@ private:
     std::unique_ptr<DesktopStatus> m_desktopStatus;
     QTimer *m_desktopTimer{};
     QCheckBox *m_desktopSharing{};
+    QLabel *m_desktopShareState{};
     QTimer *m_liveTimer{};
     QTimer *m_liveClock{};
     QPushButton *m_liveButton{};

@@ -415,5 +415,8 @@
   "Son turda görülmedi": "In letzter Runde nicht gesehen",
   "Son gözlem: %1": "Letzte Beobachtung: %1",
   "Masaüstü widget'larıyla özet paylaş": "Zusammenfassung mit Desktop-Widgets teilen",
-  "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Nur lokale Geräteanzahl und Überwachungsstatus werden geteilt. IPs, MACs und Gerätenamen bleiben privat."
+  "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Nur lokale Geräteanzahl und Überwachungsstatus werden geteilt. IPs, MACs und Gerätenamen bleiben privat.",
+  "Widget paylaşımı kapalı": "Widget-Freigabe deaktiviert",
+  "Widget özeti güncel": "Widget-Zusammenfassung aktuell",
+  "Widget özeti yazılamadı · Oturum dizinini veya diğer LeoRadar örneğini kontrol edin.": "Widget-Daten nicht gespeichert · Sitzungsverzeichnis oder andere LeoRadar-Instanz prüfen."
 }
