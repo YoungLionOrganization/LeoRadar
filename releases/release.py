@@ -36,7 +36,7 @@ def load_metadata():
     notes = RELEASES / meta["notes"]
     require(notes.is_file() and notes.read_text(encoding="utf-8").strip(), "Release notes are empty or missing")
     publishers = meta["publishers"]
-    require(isinstance(publishers, list), "publishers must be a list")
+    require(isinstance(publishers, list) and publishers, "At least one authorized publisher is required")
     for login in publishers:
         require(isinstance(login, str) and re.fullmatch(r"[a-zA-Z0-9-]{1,39}", login), "Invalid GitHub publisher")
 
