@@ -51,8 +51,24 @@ bool ScanController::start(const ScanRequest &request, QString &error)
     }
     if (!NetworkScanner::validateRequest(request, error))
         return false;
-    if (!m_environmentCheck(error))
+
+    bool environmentReady = false;
+    try {
+        environmentReady = m_environmentCheck(error);
+    } catch (const std::exception &exception) {
+        error = tr("Tarama ortamı doğrulanırken beklenmeyen hata: %1")
+                    .arg(QString::fromLocal8Bit(exception.what()));
         return false;
+    } catch (...) {
+        error = tr("Tarama ortamı doğrulanırken bilinmeyen bir hata oluştu.");
+        return false;
+    }
+
+    if (!environmentReady) {
+        if (error.trimmed().isEmpty())
+            error = tr("Tarama ortamı kullanıma hazır değil.");
+        return false;
+    }
 
     m_cancelRequested.store(false);
     const quint64 generation = ++m_generation;
