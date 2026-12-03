@@ -45,6 +45,39 @@ private slots:
         QCOMPARE(error, QStringLiteral("test environment unavailable"));
     }
 
+    void convertsEnvironmentValidationExceptionsToErrors()
+    {
+        ScanController standardExceptionController(
+            nullptr, {},
+            [](QString &) -> bool {
+                throw std::runtime_error("injected environment failure");
+            });
+        QString error;
+
+        QVERIFY(!standardExceptionController.start(validRequest(), error));
+        QVERIFY(error.contains(QStringLiteral("injected environment failure")));
+        QVERIFY(!standardExceptionController.isRunning());
+
+        ScanController unknownExceptionController(
+            nullptr, {},
+            [](QString &) -> bool { throw 42; });
+        error.clear();
+
+        QVERIFY(!unknownExceptionController.start(validRequest(), error));
+        QVERIFY(error.contains(QStringLiteral("bilinmeyen bir hata")));
+        QVERIFY(!unknownExceptionController.isRunning());
+    }
+
+    void suppliesErrorWhenEnvironmentCheckFailsSilently()
+    {
+        ScanController controller(nullptr, {}, [](QString &) { return false; });
+        QString error;
+
+        QVERIFY(!controller.start(validRequest(), error));
+        QVERIFY(!error.trimmed().isEmpty());
+        QVERIFY(!controller.isRunning());
+    }
+
     void forwardsResultsProgressAndCompletion()
     {
         ScanController::ScanFunction fakeScan =
