@@ -353,6 +353,23 @@ if(BUILD_TESTING)
         TIMEOUT 20
     )
 
+    add_executable(leoradar-language-tests
+        tests/ui/test_language_manager.cpp
+        src/ui/language_manager.cpp
+        src/ui/language_manager.h
+        resources/leoradar.qrc
+    )
+    target_include_directories(leoradar-language-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui
+    )
+    target_link_libraries(leoradar-language-tests PRIVATE Qt6::Widgets Qt6::Test)
+    leoradar_enable_warnings(leoradar-language-tests)
+    add_test(NAME ui-language-tests COMMAND leoradar-language-tests)
+    set_tests_properties(ui-language-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+    )
+
     add_test(NAME app-starts COMMAND leoradar --version)
     set_tests_properties(app-starts PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
