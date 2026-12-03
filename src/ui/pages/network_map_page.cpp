@@ -1958,6 +1958,14 @@ void NetworkMapPage::readRouterLocation()
         "for i in $(iw dev | awk '/Interface / {i=$2} /type AP$/ {print i}'); do "
         "data=$(iw dev \"$i\" station dump 2>/dev/null) || continue; "
         "printf 'LEORADAR_IW %s\\n%s\\n' \"$i\" \"$data\"; found=1; done; fi; "
+        "if command -v ubus >/dev/null && command -v jsonfilter >/dev/null; then "
+        "for i in $(ubus call iwinfo devices 2>/dev/null | jsonfilter -e '@.devices[*]'); do "
+        "case \"$i\" in *[!a-zA-Z0-9_.-]*|'') continue;; esac; "
+        "args=$(printf '{\"device\":\"%s\"}' \"$i\"); "
+        "mode=$(ubus call iwinfo info \"$args\" 2>/dev/null | jsonfilter -e '@.mode'); "
+        "case \"$mode\" in Master|AP) ;; *) continue;; esac; "
+        "data=$(ubus call iwinfo assoclist \"$args\" 2>/dev/null) || continue; "
+        "printf 'LEORADAR_IWINFO %s\\n%s\\n' \"$i\" \"$data\"; found=1; done; fi; "
         "[ \"$found\" = 1 ]");
     process->start(ssh,{QStringLiteral("-oBatchMode=yes"),QStringLiteral("-oStrictHostKeyChecking=yes"),
         QStringLiteral("-oConnectTimeout=3"),QStringLiteral("-oNumberOfPasswordPrompts=0"),

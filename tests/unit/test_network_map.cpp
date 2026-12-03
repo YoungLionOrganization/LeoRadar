@@ -27,6 +27,10 @@ private slots:
         QCOMPARE(clients.value("aa:bb:cc:11:22:33").accessPoint,QStringLiteral("phy0-ap0"));
         QVERIFY(clients.value("aa:bb:cc:11:22:33").dbm==std::optional<int>(-55));
         QVERIFY(!clients.value("aa:bb:cc:11:22:55").dbm);
+        const auto fallback=PhysicalLocation::routerAssociations(
+            "LEORADAR_IWINFO wlan0\n{\"results\":[{\"mac\":\"AA:BB:CC:11:22:33\",\"signal\":-63}]}\n");
+        QCOMPARE(fallback.size(),1);
+        QVERIFY(fallback.value("aa:bb:cc:11:22:33").dbm==std::optional<int>(-63));
     }
 
     void signalEvidenceDoesNotInventCoordinates()

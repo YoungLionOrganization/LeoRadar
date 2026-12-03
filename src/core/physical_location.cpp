@@ -269,7 +269,7 @@ QMap<QString, WirelessAssociation> PhysicalLocation::routerAssociations(const QB
         if (old==result.cend() || (candidate.dbm && (!old->dbm || *candidate.dbm>*old->dbm)))
             result.insert(mac,candidate);
     };
-    static const QRegularExpression header(QStringLiteral("^LEORADAR_(UBUS|IW) ([a-zA-Z0-9_.-]{1,100})$"));
+    static const QRegularExpression header(QStringLiteral("^LEORADAR_(UBUS|IW|IWINFO) ([a-zA-Z0-9_.-]{1,100})$"));
     QString source,iface;
     QByteArray payload;
     const auto flush=[&] {
@@ -282,6 +282,16 @@ QMap<QString, WirelessAssociation> PhysicalLocation::routerAssociations(const QB
             const auto doc=QJsonDocument::fromJson(payload,&error);
             if (error.error!=QJsonParseError::NoError || !doc.isObject()) return;
             const auto obj=doc.object();
+            if (source==QStringLiteral("IWINFO")) {
+                for (const auto &value:obj.value("results").toArray()) {
+                    const auto client=value.toObject();
+                    double dbm=0;
+                    WirelessAssociation record{iface,std::nullopt,0};
+                    if (number(client,"signal",dbm,-127,-1)) record.dbm=int(std::round(dbm));
+                    merge(macKey(client.value("mac").toString()),record);
+                }
+                return;
+            }
             const int freq=obj.value("freq").toInt();
             const auto clients=obj.value("clients").toObject();
             for (auto it=clients.begin();it!=clients.end();++it) {

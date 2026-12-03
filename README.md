@@ -123,9 +123,9 @@ In the live Physical location view, open the floor options menu and select
 **Router measurement source**. Enter an authorized Linux/OpenWrt SSH address
 (`user@host`) for a router that exposes `iw` station information. Establish
 key-based SSH access and verify the server host key first. LeoRadar polls the
-AP interfaces with a fixed read-only command. It never requests passwords,
+AP interfaces with a fixed read-only command. It supports `hostapd get_clients` via `ubus`, `iw station dump`, and the OpenWrt `iwinfo assoclist` RPC fallback for interfaces identified as APs. The selected access-point interface and available RSSI are displayed, even if coordinates cannot be calculated. It never requests passwords,
 accepts unknown host keys, changes router settings or automatically logs in to
-discovered devices. Leave the address empty to disable polling. A single AP
+discovered devices. Leave the address empty to disable polling. Use **Measurement status** to see discovered devices, valid MACs, matched measurements, coordinate counts, missing measurement files and local/router query failures. Local Linux Wi-Fi link queries also identify the actual BSSID of the local host and its signal, not the gateway's assumed MAC. A single AP
 provides client association and RSSI, not a precise location or proof of room.
 
 For several authorized APs, copy

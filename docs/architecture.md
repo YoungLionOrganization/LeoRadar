@@ -95,3 +95,7 @@ The replay model orders saved scan attempts by UTC timestamp and compares comple
 ### Router telemetry and partial range evidence
 
 The optional router SSH source uses an explicitly configured target, a fixed read-only AP station command, strict host key checking and bounded asynchronous processes. The multi-anchor Python collector publishes simultaneous station observations into the existing local feed with optional per-MAC calibration. Uncalibrated observations are retained separately from coordinates. For a selected unresolved device, the view draws clipped distance contours from valid calibrated ranges. Nonlinear damped least-squares refinement improves the initial coordinate fit; it cannot compensate for absent or inaccurate telemetry.
+
+### Association discovery and diagnostics
+
+The read-only router collector supports explicitly authorized SSH targets with hostapd/ubus, iw, and iwinfo RPC AP association sources. Parsed records retain the observed AP interface and optional RSSI. Local iw link results associate only local interface IPv4 addresses with the observed BSSID. The measurement status dialog distinguishes missing files, invalid or insufficient ranging data, Wi-Fi query results, authentication/host-key/connect errors, and match coverage. Association evidence is not treated as an exact position.
