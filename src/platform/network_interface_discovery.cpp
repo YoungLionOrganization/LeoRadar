@@ -54,7 +54,8 @@ std::optional<int> NetworkInterfaceDiscovery::routeInterfaceIndex(
     // sent unless write()/writeDatagram() is called.
     QUdpSocket socket;
     socket.connectToHost(destination, 9);
-    if (socket.state() != QAbstractSocket::ConnectedState)
+    if (socket.state() != QAbstractSocket::ConnectedState
+        && !socket.waitForConnected(1000))
         return std::nullopt;
 
     const QHostAddress localAddress = socket.localAddress();
