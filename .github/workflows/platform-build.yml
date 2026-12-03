@@ -31,6 +31,34 @@ jobs:
       - name: Test with minimum Qt
         run: ctest --test-dir build -C Release --output-on-failure
 
+  sanitizers:
+    name: linux-x64 / ASan + UBSan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Qt 6
+        uses: jurplep/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          cache: true
+      - name: Configure sanitizer build
+        run: >-
+          cmake -S . -B build-sanitized
+          -DCMAKE_BUILD_TYPE=Debug
+          -DBUILD_TESTING=ON
+          -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+      - name: Build sanitizer targets
+        run: cmake --build build-sanitized --parallel 2
+      - name: Run tests under sanitizers
+        env:
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: ctest --test-dir build-sanitized --output-on-failure
+
   build:
     strategy:
       fail-fast: false
