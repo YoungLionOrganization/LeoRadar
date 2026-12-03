@@ -8,12 +8,58 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QSlider>
 #include <QtTest>
 
 class NetworkMapPageTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void replayIsIndependentFromLiveInventory()
+    {
+        NetworkMapPage page;
+        page.resize(1150, 900);
+        page.show();
+        page.setScope(QHostAddress("192.168.1.0"), 24);
+        HistoryEntry a;
+        a.id = "a"; a.startedUtc = QDateTime::currentDateTimeUtc().addSecs(-20);
+        a.request.network = QHostAddress("192.168.1.0");
+        a.request.prefixLength = 24;
+        a.report.totalTargets = a.report.completedTargets = 254;
+        Device old; old.address = QHostAddress("192.168.1.2");
+        a.devices = {old};
+        auto b = a; b.id = "b"; b.startedUtc = a.startedUtc.addSecs(10);
+        Device newer; newer.address = QHostAddress("192.168.1.3");
+        b.devices = {newer};
+        page.setHistory({b,a});
+        Device live; live.address = QHostAddress("192.168.1.4");
+        page.upsertDevice(live);
+        auto *slider = page.findChild<QSlider *>("MapReplayTimeline");
+        auto *filter = page.findChild<QComboBox *>("MapReplayFilter");
+        auto *view = page.findChild<QGraphicsView *>("NetworkMapView");
+        QVERIFY(slider && filter && view);
+        QCOMPARE(slider->maximum(), 2);
+        QCOMPARE(slider->value(), 2);
+        slider->setValue(1);
+        filter->setCurrentIndex(filter->findData(int(MapReplayFilter::Missing)));
+        page.selectAddress(old.address.toString());
+        QTRY_VERIFY(!view->scene()->selectedItems().isEmpty());
+        QCOMPARE(view->scene()->selectedItems().first()->data(0).toString(), old.address.toString());
+        QSignalSpy open(&page, &NetworkMapPage::openDeviceRequested);
+        for (auto *button : page.findChildren<QPushButton *>())
+            if (button->text() == QStringLiteral("Cihaz ayrıntılarını aç")) QVERIFY(!button->isEnabled());
+        page.clearDevices();
+        page.upsertDevice(live);
+        QTRY_COMPARE(page.selectedAddress(), old.address.toString());
+        slider->setValue(slider->maximum());
+        page.selectAddress(live.address.toString());
+        QTRY_VERIFY(!view->scene()->selectedItems().isEmpty()
+            && view->scene()->selectedItems().first()->data(0).toString() == live.address.toString());
+        QCOMPARE(open.count(), 0);
+        page.setHistory({});
+        QCOMPARE(slider->maximum(), 0);
+    }
+
     void performanceLayerUsesObservedValues()
     {
         NetworkMapPage page;

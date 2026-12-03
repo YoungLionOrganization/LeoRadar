@@ -26,6 +26,8 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QSignalBlocker>
+#include <QSlider>
+#include <QLocale>
 #include <QStyleOptionGraphicsItem>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -51,6 +53,14 @@ MapColors colors()
             QColor(p == DesignTokens::Palette::Light ? "#A12C32" : "#F18B90")};
 }
 
+
+struct ReplayOption { MapReplayFilter filter; const char *label; };
+constexpr ReplayOption ReplayFilters[] = {
+    {MapReplayFilter::Seen, "Görülen cihazlar"},
+    {MapReplayFilter::Added, "Yeni görülen cihazlar"},
+    {MapReplayFilter::Missing, "Artık görülmeyen cihazlar"},
+    {MapReplayFilter::Changed, "Değişen cihazlar"}
+};
 
 struct LayerOption { MapPerformanceLayer layer; const char *label; };
 constexpr LayerOption Layers[] = {
@@ -123,8 +133,10 @@ class DeviceNode final : public QGraphicsItem
 {
 public:
     DeviceNode(const Device &device, bool local, const MapColors &palette,
-               MapPerformanceLayer layer, const MapPerformanceReading &reading)
-        : m_device(device), m_local(local), m_colors(palette), m_layer(layer), m_reading(reading)
+               MapPerformanceLayer layer, const MapPerformanceReading &reading,
+               const QString &replayStatus = {}, const QColor &replayColor = {})
+        : m_device(device), m_local(local), m_colors(palette), m_layer(layer), m_reading(reading),
+          m_replayStatus(replayStatus), m_replayColor(replayColor)
     {
         setFlag(ItemIsSelectable);
         setFlag(ItemIsFocusable);
@@ -134,6 +146,7 @@ public:
         setToolTip(QStringLiteral("<qt>%1<br>%2<br>%3</qt>")
             .arg(device.address.toString().toHtmlEscaped(), device.hostname.toHtmlEscaped(),
                  device.macAddress.toHtmlEscaped()));
+        if (!m_replayStatus.isEmpty()) setData(3, m_replayStatus);
         if (m_layer != MapPerformanceLayer::Off) {
             setData(1, readingText(m_layer, m_reading));
             setData(2, int(m_reading.level));
@@ -163,7 +176,7 @@ public:
         p->setBrush(background);
         p->drawRoundedRect(QRectF(0, 0, NodeWidth, NodeHeight), 10, 10);
         p->setPen(Qt::NoPen);
-        p->setBrush(online ? m_colors.online : m_colors.muted);
+        p->setBrush(m_replayColor.isValid() ? m_replayColor : online ? m_colors.online : m_colors.muted);
         p->drawEllipse(QRectF(13, 16, 10, 10));
         QFont font = QApplication::font();
         font.setPixelSize(15);
@@ -179,8 +192,8 @@ public:
         const QString host = m_device.hostname.isEmpty() ? trMap("Çözülmedi") : m_device.hostname;
         p->drawText(QRectF(13, 35, NodeWidth - 26, 18), Qt::AlignVCenter,
                     p->fontMetrics().elidedText(host, Qt::ElideRight, int(NodeWidth - 26)));
-        p->setPen(online ? m_colors.online : m_colors.muted);
-        const QString state = online ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
+        p->setPen(m_replayColor.isValid() ? m_replayColor : online ? m_colors.online : m_colors.muted);
+        const QString state = !m_replayStatus.isEmpty() ? m_replayStatus : online ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
         p->drawText(QRectF(13, 56, NodeWidth - 26, 18), Qt::AlignVCenter,
                     p->fontMetrics().elidedText(state, Qt::ElideRight, int(NodeWidth - 26)));
         p->setPen(heat ? metricColor : m_local ? m_colors.gold : m_colors.muted);
@@ -196,6 +209,8 @@ private:
     MapColors m_colors;
     MapPerformanceLayer m_layer;
     MapPerformanceReading m_reading;
+    QString m_replayStatus;
+    QColor m_replayColor;
 };
 
 QGraphicsSimpleTextItem *sceneText(QGraphicsScene *scene, const QString &text, const QColor &color,
@@ -309,6 +324,79 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     view->zoomChanged = [this] { updateZoomLabel(); };
     layout->addWidget(m_view, 1);
 
+    auto *timePanel = new QFrame(this);
+    timePanel->setObjectName("Panel");
+    auto *timeLayout = new QVBoxLayout(timePanel);
+    auto *timeHeading = new QHBoxLayout;
+    auto *timeTitle = new QLabel(trMap("Network Time Machine"), timePanel);
+    timeTitle->setObjectName("ContextValue");
+    timeHeading->addWidget(timeTitle);
+    m_timeLabel = plainLabel(timePanel, "MapReplayTime");
+    timeHeading->addWidget(m_timeLabel, 1);
+    m_live = new QPushButton(trMap("Canlı harita"), timePanel);
+    timeHeading->addWidget(m_live);
+    timeLayout->addLayout(timeHeading);
+    auto *timeControls = new QHBoxLayout;
+    m_previous = new QPushButton(QStringLiteral("◀"), timePanel);
+    m_previous->setAccessibleName(trMap("Önceki kayıt"));
+    m_next = new QPushButton(QStringLiteral("▶"), timePanel);
+    m_next->setAccessibleName(trMap("Sonraki kayıt"));
+    m_play = new QPushButton(trMap("Oynat"), timePanel);
+    m_play->setObjectName("MapReplayPlay");
+    m_timeSlider = new QSlider(Qt::Horizontal, timePanel);
+    m_timeSlider->setObjectName("MapReplayTimeline");
+    m_timeSlider->setAccessibleName(trMap("Tarama zaman çizelgesi"));
+    m_timeSlider->setRange(0, 0);
+    m_timeSlider->setTickPosition(QSlider::TicksBelow);
+    m_timeSlider->setTickInterval(1);
+    m_replayFilter = new QComboBox(timePanel);
+    m_replayFilter->setObjectName("MapReplayFilter");
+    m_replayFilter->setAccessibleName(trMap("Geçmiş cihaz filtresi"));
+    for (const auto &option : ReplayFilters)
+        m_replayFilter->addItem(trMap(option.label), int(option.filter));
+    timeControls->addWidget(m_previous);
+    timeControls->addWidget(m_play);
+    timeControls->addWidget(m_timeSlider, 1);
+    timeControls->addWidget(m_next);
+    timeControls->addWidget(m_replayFilter);
+    timeLayout->addLayout(timeControls);
+    m_replaySummary = plainLabel(timePanel, "MapReplaySummary");
+    timeLayout->addWidget(m_replaySummary);
+    layout->addWidget(timePanel);
+
+    m_playback = new QTimer(this);
+    m_playback->setInterval(1200);
+    connect(m_timeSlider, &QSlider::valueChanged, this, &NetworkMapPage::applyReplay);
+    connect(m_replayFilter, &QComboBox::currentIndexChanged, this, &NetworkMapPage::applyReplay);
+    connect(m_live, &QPushButton::clicked, this, [this] {
+        stopPlayback();
+        m_timeSlider->setValue(m_timeSlider->maximum());
+    });
+    connect(m_previous, &QPushButton::clicked, this, [this] {
+        stopPlayback();
+        m_timeSlider->setValue(m_timeSlider->value() - 1);
+    });
+    connect(m_next, &QPushButton::clicked, this, [this] {
+        stopPlayback();
+        m_timeSlider->setValue(m_timeSlider->value() + 1);
+    });
+    connect(m_play, &QPushButton::clicked, this, [this] {
+        if (m_playback->isActive()) { stopPlayback(); return; }
+        if (m_timeline.isEmpty()) return;
+        if (!isReplay() || m_timeSlider->value() >= m_timeline.size() - 1)
+            m_timeSlider->setValue(0);
+        m_playback->start();
+        updateReplayLabels();
+    });
+    connect(m_playback, &QTimer::timeout, this, [this] {
+        if (!isVisible() || !isReplay() || m_timeSlider->value() >= m_timeline.size() - 1) {
+            stopPlayback();
+            return;
+        }
+        m_timeSlider->setValue(m_timeSlider->value() + 1);
+        if (m_timeSlider->value() >= m_timeline.size() - 1) stopPlayback();
+    });
+
     m_empty = plainLabel(this, "Subtitle");
     m_empty->setAlignment(Qt::AlignCenter);
     layout->addWidget(m_empty);
@@ -367,7 +455,7 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     shortcut(QKeySequence(Qt::Key_N), [this] { selectAdjacent(1); });
     shortcut(QKeySequence(Qt::Key_P), [this] { selectAdjacent(-1); });
     shortcut(QKeySequence(Qt::Key_Return), [this] {
-        if (!m_selected.isEmpty()) emit openDeviceRequested(m_selected);
+        if (!isReplay() && !m_selected.isEmpty()) emit openDeviceRequested(m_selected);
     });
     connect(m_search, &QLineEdit::returnPressed, this, [this] {
         m_timer->stop();
@@ -381,7 +469,7 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
         if (!m_selected.isEmpty()) QApplication::clipboard()->setText(m_selected);
     });
     connect(m_open, &QPushButton::clicked, this, [this] {
-        if (!m_selected.isEmpty()) emit openDeviceRequested(m_selected);
+        if (!isReplay() && !m_selected.isEmpty()) emit openDeviceRequested(m_selected);
     });
     connect(m_scan, &QPushButton::clicked, this, &NetworkMapPage::scanRequested);
     connect(m_scene, &QGraphicsScene::selectionChanged, this, [this] {
@@ -390,6 +478,7 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
         m_selected = selected.isEmpty() ? QString() : selected.first()->data(0).toString();
         updateDetails();
     });
+    updateReplayLabels();
     rebuild();
 }
 
@@ -409,10 +498,101 @@ void NetworkMapPage::setScope(const QHostAddress &network, int prefix, const QSe
 
 void NetworkMapPage::setHistory(const QVector<HistoryEntry> &entries)
 {
+    const QString selectedId = m_replayId;
     m_historyEntries = entries;
+    m_timeline = NetworkTimeMachine::timeline(entries);
     m_detectionHistory = NetworkPerformanceModel::detectionHistory(m_historyEntries, m_scope, m_prefix, m_interfaceIndex);
+    int index = int(m_timeline.size());
+    if (!selectedId.isEmpty())
+        for (int i = 0; i < m_timeline.size(); ++i)
+            if (m_timeline.at(i).id == selectedId) { index = i; break; }
+    {
+        const QSignalBlocker block(m_timeSlider);
+        m_timeSlider->setRange(0, int(m_timeline.size()));
+        m_timeSlider->setValue(index);
+    }
+    if (index == m_timeline.size()) stopPlayback();
+    applyReplay();
+}
+
+bool NetworkMapPage::isReplay() const
+{
+    return m_timeSlider && m_timeSlider->value() < m_timeline.size();
+}
+
+void NetworkMapPage::stopPlayback()
+{
+    m_playback->stop();
+    updateReplayLabels();
+}
+
+void NetworkMapPage::applyReplay()
+{
+    const bool historical = isReplay();
+    const QString previousId = m_replayId;
+    m_replayDevices.clear();
+    m_replayFrame = {};
+    m_replayId.clear();
+    m_replayDetection = {};
+    if (historical) {
+        const int index = m_timeSlider->value();
+        const auto &entry = m_timeline.at(index);
+        m_replayId = entry.id;
+        m_replayFrame = NetworkTimeMachine::frame(m_timeline, index);
+        if (!m_replayFrame.comparable) {
+            const QSignalBlocker block(m_replayFilter);
+            m_replayFilter->setCurrentIndex(0);
+        }
+        const auto filter = static_cast<MapReplayFilter>(m_replayFilter->currentData().toInt());
+        for (const auto &d : NetworkTimeMachine::devices(m_replayFrame, filter))
+            m_replayDevices.insert(d.address.toIPv4Address(), d);
+        m_replayDetection = NetworkPerformanceModel::detectionHistory(
+            m_timeline.mid(0, index + 1), entry.request.network, entry.request.prefixLength,
+            entry.request.interfaceIndex);
+    }
+    if (previousId != m_replayId) {
+        m_selected.clear();
+        m_focusSelection = false;
+        m_needsFit = true;
+        const QSignalBlocker block(m_group);
+        m_group->setCurrentIndex(0);
+    }
+    updateReplayLabels();
     updatePerformanceLegend();
+    updateDetails();
     scheduleUpdate();
+}
+
+void NetworkMapPage::updateReplayLabels()
+{
+    const bool historical = isReplay();
+    const int index = m_timeSlider->value();
+    const int count = int(m_timeline.size());
+    m_timeSlider->setEnabled(count > 0);
+    m_previous->setEnabled(index > 0);
+    m_next->setEnabled(index < count);
+    m_live->setEnabled(historical);
+    m_play->setEnabled(count > 0);
+    m_play->setText(m_playback->isActive() ? trMap("Duraklat") : trMap("Oynat"));
+    m_replayFilter->setEnabled(historical && m_replayFrame.comparable);
+    if (!historical) {
+        m_timeLabel->setText(trMap("Canlı harita"));
+        m_replaySummary->setText(count == 0 ? trMap("Henüz kayıtlı tarama yok.")
+            : trMap("%1 kayıt · Geçmişi görmek için zaman çizelgesini kullanın.").arg(count));
+        return;
+    }
+    const auto &entry = m_timeline.at(index);
+    m_timeLabel->setText(QStringLiteral("%1/%2 · %3 · %4").arg(index + 1).arg(count)
+        .arg(QLocale().toString(entry.startedUtc.toLocalTime(), QLocale::ShortFormat), entry.target));
+    QString summary = trMap("Görülen: %1").arg(m_replayFrame.seen.size());
+    if (m_replayFrame.comparable)
+        summary += QStringLiteral(" · ") + trMap("Yeni: %1 · Artık görülmeyen: %2 · Değişen: %3 · Sayı farkı: %4")
+            .arg(m_replayFrame.added.size()).arg(m_replayFrame.missing.size()).arg(m_replayFrame.changed.size())
+            .arg(m_replayFrame.seen.size() - m_replayFrame.previousCount);
+    else
+        summary += QStringLiteral(" · ") + (NetworkTimeMachine::complete(entry)
+            ? trMap("Karşılaştırılabilir önceki kayıt yok.") : trMap("Eksik tarama · Değişim karşılaştırması yapılmaz."));
+    m_replaySummary->setText(summary);
 }
 
 MapPerformanceLayer NetworkMapPage::performanceLayer() const
@@ -435,7 +615,7 @@ void NetworkMapPage::updatePerformanceLegend()
         break;
     case MapPerformanceLayer::DetectionRate:
         legend = trMap("Yeşil ≥90% · Sarı ≥60% · Kırmızı <60% · Gri: yetersiz veri")
-            + QStringLiteral(" · ") + trMap("%1 tamamlanmış tarama (en az 2)").arg(m_detectionHistory.scans);
+            + QStringLiteral(" · ") + trMap("%1 tamamlanmış tarama (en az 2)").arg((isReplay() ? m_replayDetection : m_detectionHistory).scans);
         break;
     default:
         legend = trMap("Bu katman için ek ölçüm kaynağı gerekiyor. Gri: ölçüm yok.");
@@ -454,9 +634,11 @@ void NetworkMapPage::upsertDevice(const Device &device)
 void NetworkMapPage::clearDevices()
 {
     m_devices.clear();
-    m_selected.clear();
-    m_focusSelection = false;
-    m_needsFit = true;
+    if (!isReplay()) {
+        m_selected.clear();
+        m_focusSelection = false;
+        m_needsFit = true;
+    }
     scheduleUpdate();
 }
 
@@ -476,6 +658,9 @@ void NetworkMapPage::retranslate()
     for (int i = 0; i < m_performance->count(); ++i)
         m_performance->setItemText(i, trMap(Layers[i].label));
     m_performance->setAccessibleName(trMap("Network Performance Heatmap"));
+    for (int i = 0; i < m_replayFilter->count(); ++i)
+        m_replayFilter->setItemText(i, trMap(ReplayFilters[i].label));
+    updateReplayLabels();
     updatePerformanceLegend();
     scheduleUpdate();
     updateDetails();
@@ -514,7 +699,12 @@ void NetworkMapPage::rebuild()
     const MapColors palette = colors();
     const auto layer = performanceLayer();
     updatePerformanceLegend();
-    const auto all = NetworkMapModel::groups(m_devices.values(), m_scope, m_prefix);
+    const bool historical = isReplay();
+    const auto &inventory = historical ? m_replayDevices : m_devices;
+    const auto scopeAddress = historical ? m_timeline.at(m_timeSlider->value()).request.network : m_scope;
+    const int scopePrefix = historical ? m_timeline.at(m_timeSlider->value()).request.prefixLength : m_prefix;
+    const auto &detection = historical ? m_replayDetection : m_detectionHistory;
+    const auto all = NetworkMapModel::groups(inventory.values(), scopeAddress, scopePrefix);
     const QString previousGroup = m_group->currentData().toString();
     {
         const QSignalBlocker block(m_group);
@@ -525,7 +715,7 @@ void NetworkMapPage::rebuild()
         m_group->setCurrentIndex(index < 0 ? 0 : index);
     }
     const QString groupFilter = m_group->currentData().toString();
-    const auto filtered = NetworkMapModel::groups(m_devices.values(), m_scope, m_prefix,
+    const auto filtered = NetworkMapModel::groups(inventory.values(), scopeAddress, scopePrefix,
         m_search->text(), static_cast<MapStatusFilter>(m_status->currentData().toInt()));
 
     m_rebuilding = true;
@@ -536,7 +726,7 @@ void NetworkMapPage::rebuild()
     qreal y = 20;
     qreal lastBranchY = 0;
     QGraphicsItem *selection = nullptr;
-    const QString scope = m_prefix > 0 ? QStringLiteral("%1/%2").arg(m_scope.toString()).arg(m_prefix) : QString();
+    const QString scope = scopePrefix > 0 ? QStringLiteral("%1/%2").arg(scopeAddress.toString()).arg(scopePrefix) : QString();
     if (!scope.isEmpty()) {
         auto *header = m_scene->addRect(QRectF(0, y, GroupWidth, 65), QPen(palette.gold), QBrush(palette.surface));
         header->setZValue(-1);
@@ -563,8 +753,22 @@ void NetworkMapPage::rebuild()
         for (int i = 0; i < count; ++i) {
             const Device &device = group.devices.at(i);
             m_visibleOrder.append(device.address.toString());
-            const auto reading = NetworkPerformanceModel::reading(device, layer, m_detectionHistory);
-            auto *node = new DeviceNode(device, m_localAddresses.contains(device.address.toString()), palette, layer, reading);
+            const auto filter = static_cast<MapReplayFilter>(m_replayFilter->currentData().toInt());
+            const bool missing = historical && filter == MapReplayFilter::Missing;
+            const auto reading = missing ? MapPerformanceReading{} : NetworkPerformanceModel::reading(device, layer, detection);
+            QString replayStatus;
+            QColor replayColor;
+            if (historical) {
+                if (missing) { replayStatus = trMap("Artık görülmeyen"); replayColor = palette.critical; }
+                else if (m_replayFrame.changed.contains(device.address.toIPv4Address())) {
+                    replayStatus = trMap("Değişen"); replayColor = palette.warning;
+                } else if (filter == MapReplayFilter::Added || std::any_of(m_replayFrame.added.cbegin(), m_replayFrame.added.cend(),
+                    [&device](const Device &d) { return d.address == device.address; })) {
+                    replayStatus = trMap("Yeni görülen"); replayColor = palette.online;
+                }
+            }
+            auto *node = new DeviceNode(device, !historical && m_localAddresses.contains(device.address.toString()),
+                palette, layer, reading, replayStatus, replayColor);
             node->setPos(20 + (i % Columns) * (NodeWidth + Gap), y + 48 + (i / Columns) * (NodeHeight + Gap));
             m_scene->addItem(node);
             if (device.address.toString() == m_selected) selection = node;
@@ -587,8 +791,8 @@ void NetworkMapPage::rebuild()
     m_count->setText(trMap("%1 / %2 cihaz").arg(m_visibleCount).arg(total));
     m_scopeLabel->setText(scope.isEmpty() ? trMap("Hedef ağ belirtilmedi") : scope);
     m_empty->setVisible(m_visibleCount == 0);
-    m_empty->setText(m_devices.isEmpty()
-        ? (m_scanning ? trMap("Tarama sürüyor…") : trMap("Henüz cihaz bulunamadı"))
+    m_empty->setText(inventory.isEmpty()
+        ? (m_scanning && !historical ? trMap("Tarama sürüyor…") : trMap("Henüz cihaz bulunamadı"))
         : trMap("Eşleşen cihaz bulunamadı"));
     if (m_needsFit && m_visibleCount > 0 && isVisible()) {
         // Avoid automatic extreme zoom-out for large inventories. Fit is still available.
@@ -612,19 +816,22 @@ void NetworkMapPage::updateDetails()
 {
     QHostAddress ip;
     const bool valid = ip.setAddress(m_selected) && ip.protocol() == QAbstractSocket::IPv4Protocol;
-    const auto it = valid ? m_devices.constFind(ip.toIPv4Address()) : m_devices.cend();
-    const bool hasDevice = it != m_devices.cend();
-    m_open->setEnabled(hasDevice);
+    const bool historical = isReplay();
+    const auto &inventory = historical ? m_replayDevices : m_devices;
+    const auto it = valid ? inventory.constFind(ip.toIPv4Address()) : inventory.cend();
+    const bool hasDevice = it != inventory.cend();
+    m_open->setEnabled(hasDevice && !historical);
     m_copy->setEnabled(hasDevice);
     if (!hasDevice) {
         m_details->setText(trMap("Ayrıntıları görmek için bir cihaz seçin."));
         return;
     }
     const Device &d = it.value();
-    const QString status = d.reachability == DeviceReachability::Reachable ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
+    const bool missing = historical && m_replayFilter->currentData().toInt() == int(MapReplayFilter::Missing);
+    const QString status = missing ? trMap("Artık görülmeyen") : d.reachability == DeviceReachability::Reachable ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
     const auto value = [](const QString &text) { return text.isEmpty() ? QStringLiteral("—") : text; };
     const QString identity = QStringLiteral("%1  ·  %2%3").arg(d.address.toString(), status,
-        m_localAddresses.contains(d.address.toString()) ? QStringLiteral("  ·  ") + trMap("Bu cihaz") : QString());
+        !historical && m_localAddresses.contains(d.address.toString()) ? QStringLiteral("  ·  ") + trMap("Bu cihaz") : QString());
     const QString addresses = QStringLiteral("%1: %2   ·   %3: %4").arg(
         trMap("ANA MAKİNE ADI"), value(d.hostname), trMap("MAC ADRESİ"), value(d.macAddress));
     const QString metadata = QStringLiteral("%1: %2   ·   %3: %4").arg(
@@ -634,7 +841,26 @@ void NetworkMapPage::updateDetails()
     const auto layer = performanceLayer();
     if (layer != MapPerformanceLayer::Off)
         details += QLatin1Char('\n') + m_performance->currentText() + QStringLiteral(": ")
-            + readingText(layer, NetworkPerformanceModel::reading(d, layer, m_detectionHistory));
+            + readingText(layer, missing ? MapPerformanceReading{} : NetworkPerformanceModel::reading(d, layer,
+                historical ? m_replayDetection : m_detectionHistory));
+    if (historical) {
+        details += QLatin1Char('\n') + trMap("Geçmiş kayıt · Canlı durum değildir.");
+        if (!missing) {
+            const auto change = m_replayFrame.changed.constFind(d.address.toIPv4Address());
+            if (change != m_replayFrame.changed.cend()) {
+                if (change->ipChanged)
+                    details += QLatin1Char('\n') + trMap("IP değişimi: %1 → %2")
+                        .arg(change->previous.address.toString(), change->current.address.toString());
+                if (change->hostnameChanged)
+                    details += QLatin1Char('\n') + trMap("Ana makine adı değişimi: %1 → %2")
+                        .arg(value(change->previous.hostname), value(change->current.hostname));
+                if (change->latencyDeltaMs)
+                    details += QLatin1Char('\n') + trMap("Gecikme farkı: %1 ms").arg(*change->latencyDeltaMs, 0, 'f', 1);
+                if (change->reachabilityChanged)
+                    details += QLatin1Char('\n') + trMap("Erişilebilirlik gözlemi değişti.");
+            }
+        }
+    }
     m_details->setText(details);
 }
 

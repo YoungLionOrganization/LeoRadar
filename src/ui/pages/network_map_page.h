@@ -14,6 +14,7 @@ class QLabel;
 class QLineEdit;
 class QPushButton;
 class QTimer;
+class QSlider;
 
 class NetworkMapPage final : public QWidget
 {
@@ -44,6 +45,10 @@ private:
     void rebuild();
     void updateDetails();
     void updatePerformanceLegend();
+    void applyReplay();
+    void updateReplayLabels();
+    bool isReplay() const;
+    void stopPlayback();
     MapPerformanceLayer performanceLayer() const;
     void fitMap();
     void updateZoomLabel();
@@ -56,6 +61,20 @@ private:
     int m_interfaceIndex{0};
     QVector<HistoryEntry> m_historyEntries;
     MapDetectionHistory m_detectionHistory;
+    MapDetectionHistory m_replayDetection;
+    QVector<HistoryEntry> m_timeline;
+    MapReplayFrame m_replayFrame;
+    QMap<quint32, Device> m_replayDevices;
+    QString m_replayId;
+    QTimer *m_playback{};
+    QSlider *m_timeSlider{};
+    QComboBox *m_replayFilter{};
+    QLabel *m_timeLabel{};
+    QLabel *m_replaySummary{};
+    QPushButton *m_play{};
+    QPushButton *m_live{};
+    QPushButton *m_previous{};
+    QPushButton *m_next{};
     QMap<quint32, Device> m_devices;
     QString m_selected;
     QStringList m_visibleOrder;
