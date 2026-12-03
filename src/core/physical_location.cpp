@@ -14,6 +14,17 @@ bool number(const QJsonObject &obj, const char *key, double &value, double min, 
     value = entry.toDouble();
     return std::isfinite(value) && value >= min && value <= max;
 }
+std::optional<double> rangeMeters(const QJsonObject &o)
+{
+    double distance=0;
+    if (o.contains("distanceMeters"))
+        return number(o,"distanceMeters",distance,0,1000) ? std::optional<double>(distance) : std::nullopt;
+    double rssi=0,reference=0,exponent=0;
+    if (!number(o,"rssiDbm",rssi,-127,-1) || !number(o,"referenceDbmAt1m",reference,-100,-1)
+        || !number(o,"pathLossExponent",exponent,1,6)) return std::nullopt;
+    distance=std::pow(10.0,(reference-rssi)/(10.0*exponent));
+    return std::isfinite(distance) && distance<=1000 ? std::optional<double>(distance) : std::nullopt;
+}
 QString macKey(const QString &value)
 {
     Device device;
@@ -105,23 +116,12 @@ QMap<QString, PhysicalEstimate> PhysicalLocation::estimates(const QJsonObject &f
     QSet<QString> invalid;
     for (const auto &value:observations) {
         const auto o=value.toObject(); const auto mac=macKey(o.value("mac").toString());
-        const auto anchor=o.value("anchor").toString(); double distance=0;
-        if (mac.isEmpty() || !positions.contains(anchor)) continue;
-        if (o.contains("distanceMeters")) {
-            if (!number(o,"distanceMeters",distance,0,1000)) continue;
-        } else {
-            // RSSI ranging is optional and requires explicit per-link calibration.
-            // A single generic transmit-power assumption is not a distance measurement.
-            double rssi=0, reference=0, exponent=0;
-            if (!number(o,"rssiDbm",rssi,-127,-1)
-                || !number(o,"referenceDbmAt1m",reference,-100,-1)
-                || !number(o,"pathLossExponent",exponent,1,6)) continue;
-            distance=std::pow(10.0,(reference-rssi)/(10.0*exponent));
-            if (!std::isfinite(distance) || distance>1000) continue;
-        }
+        const auto anchor=o.value("anchor").toString();
+        const auto distance=rangeMeters(o);
+        if (mac.isEmpty() || !positions.contains(anchor) || !distance) continue;
         auto &ranges=byDevice[mac];
         if (ranges.contains(anchor)) { invalid.insert(mac); continue; }
-        ranges.insert(anchor,{positions.value(anchor),distance});
+        ranges.insert(anchor,{positions.value(anchor),*distance});
     }
     for (auto it=byDevice.cbegin();it!=byDevice.cend();++it) {
         if (invalid.contains(it.key())) continue;
@@ -179,6 +179,41 @@ QMap<QString,PhysicalSignal> PhysicalLocation::signalEvidence(const QJsonObject 
     return result;
 }
 
+QMap<QString,QVector<PhysicalRangeHint>> PhysicalLocation::rangeHints(const QJsonObject &feed,
+    const PhysicalMap &layout,const QDateTime &now)
+{
+    QMap<QString,QVector<PhysicalRangeHint>> result;
+    const auto time=QDateTime::fromString(feed.value("measuredUtc").toString(),Qt::ISODateWithMs);
+    const auto floor=feed.value("floor").toString();
+    double width=0,height=0;
+    if (feed.value("schema").toInt()!=1 || !layout.hasFloor(floor) || !now.isValid()
+        || !time.isValid() || time.timeSpec()==Qt::LocalTime || time.msecsTo(now)<-5000 || time.msecsTo(now)>30000
+        || !number(feed,"widthMeters",width,1,500) || !number(feed,"heightMeters",height,1,500)) return result;
+    const auto anchors=feed.value("anchors").toArray(),observations=feed.value("observations").toArray();
+    if (anchors.size()>64 || observations.size()>16384) return result;
+    QMap<QString,QPointF> positions;
+    for (const auto &v:anchors) {
+        const auto a=v.toObject();const auto id=a.value("id").toString();
+        double x=0,y=0;
+        if (id.isEmpty() || id.size()>100 || positions.contains(id)
+            || !number(a,"xMeters",x,0,width) || !number(a,"yMeters",y,0,height)) return {};
+        positions.insert(id,{x/width,y/height});
+    }
+    QMap<QString,QSet<QString>> seen;
+    QSet<QString> invalid;
+    for (const auto &v:observations) {
+        const auto o=v.toObject();const auto mac=macKey(o.value("mac").toString());
+        const auto id=o.value("anchor").toString();
+        const auto range=rangeMeters(o);
+        if (mac.isEmpty() || !positions.contains(id) || !range) continue;
+        if (seen[mac].contains(id)) { invalid.insert(mac);continue; }
+        seen[mac].insert(id);
+        result[mac].append({floor,positions.value(id),{*range/width,*range/height},*range,!o.contains("distanceMeters")});
+    }
+    for (const auto &mac:invalid) result.remove(mac);
+    return result;
+}
+
 QMap<QString,int> PhysicalLocation::stationSignals(const QByteArray &output)
 {
     static const QRegularExpression station(QStringLiteral("^Station\\s+([0-9a-fA-F:]{17})(?:\\s|$)"));
@@ -193,7 +228,7 @@ QMap<QString,int> PhysicalLocation::stationSignals(const QByteArray &output)
         const auto m=signal.match(line);
         if (current.isEmpty()||!m.hasMatch()) continue;
         bool ok=false; const int value=m.captured(1).toInt(&ok);
-        if (ok && value>=-127 && value<0) result.insert(current,value);
+        if (ok && value>=-127 && value<0) result.insert(current,qMax(result.value(current,-127),value));
     }
     return result;
 }

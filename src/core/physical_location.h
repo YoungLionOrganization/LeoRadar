@@ -16,6 +16,14 @@ struct PhysicalSignal {
     int anchors{};
 };
 
+struct PhysicalRangeHint {
+    QString floorId;
+    QPointF anchor;
+    QPointF normalizedRadius;
+    double meters{};
+    bool rssiDerived{};
+};
+
 class PhysicalLocation final
 {
 public:
@@ -26,6 +34,8 @@ public:
     // Uncalibrated signals are useful association evidence, not coordinates.
     static QMap<QString, PhysicalSignal> signalEvidence(const QJsonObject &feed,
         const PhysicalMap &layout, const QDateTime &now);
+    static QMap<QString,QVector<PhysicalRangeHint>> rangeHints(const QJsonObject &feed,
+        const PhysicalMap &layout,const QDateTime &now);
     // Linux iw station dump: only real driver-reported peer RSSI.
     static QMap<QString, int> stationSignals(const QByteArray &output);
 };

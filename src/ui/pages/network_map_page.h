@@ -102,6 +102,7 @@ private:
     PhysicalMap m_physical;
     QMap<QString, PhysicalEstimate> m_autoLocations;
     QMap<QString, PhysicalSignal> m_anchorSignals;
+    QMap<QString,QVector<PhysicalRangeHint>> m_rangeHints;
     QMap<QString, int> m_routerSignals;
     QString m_routerTarget;
     QString m_routerStatus;

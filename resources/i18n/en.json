@@ -350,5 +350,7 @@
   "Geçersiz SSH adresi.": "Invalid SSH address.",
   "SSH istemcisi bulunamadı": "SSH client not found",
   "Router ölçümü: %1": "Router measurements: %1",
-  "Router ölçümü başarısız · SSH ve iw kontrol edin": "Router measurement failed · Check SSH and iw"
+  "Router ölçümü başarısız · SSH ve iw kontrol edin": "Router measurement failed · Check SSH and iw",
+  "%1 mesafe ölçümü · Çemberler kesin konum değildir.": "%1 ranges · Circles are not exact positions.",
+  "Mesafe: %1 m · Kesin konum değil": "Range: %1 m · Not an exact position"
 }

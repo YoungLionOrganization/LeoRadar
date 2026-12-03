@@ -350,5 +350,7 @@
   "Geçersiz SSH adresi.": "Неверный SSH-адрес.",
   "SSH istemcisi bulunamadı": "SSH-клиент не найден",
   "Router ölçümü: %1": "Измерения роутера: %1",
-  "Router ölçümü başarısız · SSH ve iw kontrol edin": "Ошибка измерения роутера · Проверьте SSH и iw"
+  "Router ölçümü başarısız · SSH ve iw kontrol edin": "Ошибка измерения роутера · Проверьте SSH и iw",
+  "%1 mesafe ölçümü · Çemberler kesin konum değildir.": "%1 измерений расстояния · Окружности не являются точным положением.",
+  "Mesafe: %1 m · Kesin konum değil": "Расстояние: %1 м · Не точное положение"
 }

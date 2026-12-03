@@ -27,6 +27,15 @@ private slots:
         QCOMPARE(evidence.value(mac).anchor,QStringLiteral("Living room AP"));
         QVERIFY(PhysicalLocation::estimates(feed,map,now).isEmpty());
         QVERIFY(PhysicalLocation::signalEvidence(feed,map,now.addSecs(31)).isEmpty());
+        QVERIFY(PhysicalLocation::rangeHints(feed,map,now).isEmpty());
+        feed["widthMeters"]=10;feed["heightMeters"]=5;
+        feed["anchors"]=QJsonArray{QJsonObject{{"id","a"},{"xMeters",2},{"yMeters",1}}};
+        feed["observations"]=QJsonArray{QJsonObject{{"mac",mac},{"anchor","a"},{"distanceMeters",3}}};
+        const auto hints=PhysicalLocation::rangeHints(feed,map,now);
+        QCOMPARE(hints.value(mac).size(),1);
+        QCOMPARE(hints.value(mac).first().anchor,QPointF(0.2,0.2));
+        QCOMPARE(hints.value(mac).first().normalizedRadius,QPointF(0.3,0.6));
+        QVERIFY(PhysicalLocation::estimates(feed,map,now).isEmpty());
     }
     void automaticLocationRequiresFreshNonCollinearRanges()
     {

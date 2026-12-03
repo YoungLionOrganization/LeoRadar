@@ -803,6 +803,7 @@ NetworkMapPage::NetworkMapPage(QWidget *parent, const QString &physicalStoragePa
         const auto selected = m_scene->selectedItems();
         m_selected = selected.isEmpty() ? QString() : selected.first()->data(0).toString();
         updateDetails();
+        if (physicalMode()) scheduleUpdate();
     });
     updateReplayLabels();
     refreshPhysicalControls();
@@ -1363,6 +1364,8 @@ void NetworkMapPage::updateDetails()
             details += QStringLiteral(" · ") + trMap("%1 ölçüm noktası").arg(m_anchorSignals.value(mac).anchors);
         if (!automatic && !signal.isEmpty())
             details += QStringLiteral(" · ") + trMap("Tek sinyalden koordinat hesaplanamaz.");
+        if (!automatic && !location && !assessment.multipleAddresses && m_rangeHints.contains(mac))
+            details += QLatin1Char('\n') + trMap("%1 mesafe ölçümü · Çemberler kesin konum değildir.").arg(m_rangeHints.value(mac).size());
     }
     m_trust->setText(assessment.trusted ? trMap("Güven işaretini kaldır") : trMap("Güvenilir işaretle"));
     m_details->setText(details);
@@ -1639,6 +1642,30 @@ void NetworkMapPage::rebuildPhysical(const QVector<NetworkMapGroup> &groups, con
             for (qreal yy=m_floorRect.top()+30; yy<m_floorRect.bottom(); yy+=30)
                 m_scene->addLine(m_floorRect.left(),yy,m_floorRect.right(),yy,grid)->setZValue(-2);
         }
+        // Show only the selected unresolved device's range loci, clipped to
+        // the plan. An ellipse is a distance constraint, never a guessed pin.
+        const auto selectedDevice=m_devices.value(QHostAddress(m_selected).toIPv4Address());
+        const auto selectedMac=NetworkSecurityModel::identity(selectedDevice);
+        if (!m_physical.location(selectedDevice) && !m_autoLocations.contains(selectedMac)
+            && !m_security.value(selectedDevice.address.toIPv4Address()).multipleAddresses) {
+            auto *clip=m_scene->addRect(m_floorRect,Qt::NoPen,Qt::NoBrush);
+            clip->setFlag(QGraphicsItem::ItemClipsChildrenToShape);
+            clip->setZValue(-1);
+            QPen pen(palette.warning,1.5,Qt::DashLine);
+            pen.setCosmetic(true);
+            for (const auto &hint:m_rangeHints.value(selectedMac)) {
+                if (hint.floorId!=floor) continue;
+                const QPointF center(m_floorRect.left()+hint.anchor.x()*m_floorRect.width(),
+                    m_floorRect.top()+hint.anchor.y()*m_floorRect.height());
+                const qreal rx=hint.normalizedRadius.x()*m_floorRect.width(),ry=hint.normalizedRadius.y()*m_floorRect.height();
+                auto *ring=new QGraphicsEllipseItem(QRectF(center.x()-rx,center.y()-ry,2*rx,2*ry),clip);
+                ring->setPen(pen);
+                ring->setToolTip(trMap("Mesafe: %1 m · Kesin konum değil").arg(hint.meters,0,'f',1));
+                auto *anchor=new QGraphicsEllipseItem(QRectF(center.x()-4,center.y()-4,8,8),clip);
+                anchor->setBrush(palette.warning);
+                anchor->setPen(Qt::NoPen);
+            }
+        }
         y = m_floorRect.bottom()+28;
     } else {
         sceneText(m_scene, historical ? trMap("Geçmiş fiziksel konum kaydedilmedi.")
@@ -1731,6 +1758,7 @@ void NetworkMapPage::refreshAutomaticLocation()
     // remote login is guessed. Expired data disappears at the next refresh.
     QMap<QString,PhysicalEstimate> estimates;
     QMap<QString,PhysicalSignal> evidence;
+    QMap<QString,QVector<PhysicalRangeHint>> hints;
     QFile feed(QDir(physicalDirectory()).filePath(QStringLiteral("ranging.json")));
     if (feed.open(QIODevice::ReadOnly) && feed.size() <= 2*1024*1024) {
         QJsonParseError error;
@@ -1739,10 +1767,12 @@ void NetworkMapPage::refreshAutomaticLocation()
             const auto now=QDateTime::currentDateTimeUtc();
             estimates=PhysicalLocation::estimates(document.object(),m_physical,now);
             evidence=PhysicalLocation::signalEvidence(document.object(),m_physical,now);
+            hints=PhysicalLocation::rangeHints(document.object(),m_physical,now);
         }
     }
     m_autoLocations=estimates;
     m_anchorSignals=evidence;
+    m_rangeHints=hints;
     readRouterLocation();
     updatePerformanceLegend();
     scheduleUpdate();
