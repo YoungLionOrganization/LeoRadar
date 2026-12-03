@@ -198,5 +198,18 @@
   "Eşzamanlı işçi sayısı 1–32 arasında olmalıdır.": "Concurrent worker count must be between 1 and 32.",
   "Dil değişikliği anında uygulanır.": "Language changes take effect immediately.",
   "Tarama başlatılamadı": "Could not start scan",
-  "Tarama başlatılamadı: ": "Could not start scan: "
+  "Tarama başlatılamadı: ": "Could not start scan: ",
+  "Mantıksal keşif haritası · Fiziksel bağlantılar ve ağ geçidi doğrulanmamıştır.": "Logical discovery map · Physical links and gateway are not verified.",
+  "Adres grubu": "Address group",
+  "Tüm adres grupları": "All address groups",
+  "Uzaklaştır": "Zoom out",
+  "Yakınlaştır": "Zoom in",
+  "Haritaya sığdır": "Fit map",
+  "Görünümü sıfırla": "Reset view",
+  "PNG kaydet": "Save PNG",
+  "Cihaz ayrıntılarını aç": "Open device details",
+  "Bu cihaz": "This device",
+  "Adres grupları fiziksel alt ağları kanıtlamaz.": "Address groups do not establish physical subnets.",
+  "Ayrıntıları görmek için bir cihaz seçin.": "Select a device to view its details.",
+  "PNG dosyası (*.png)": "PNG file (*.png)"
 }

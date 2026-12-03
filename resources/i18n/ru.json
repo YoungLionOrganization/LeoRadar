@@ -198,5 +198,18 @@
   "Eşzamanlı işçi sayısı 1–32 arasında olmalıdır.": "Количество параллельных потоков должно быть от 1 до 32.",
   "Dil değişikliği anında uygulanır.": "Изменение языка применяется сразу.",
   "Tarama başlatılamadı": "Не удалось начать сканирование",
-  "Tarama başlatılamadı: ": "Не удалось начать сканирование: "
+  "Tarama başlatılamadı: ": "Не удалось начать сканирование: ",
+  "Mantıksal keşif haritası · Fiziksel bağlantılar ve ağ geçidi doğrulanmamıştır.": "Логическая карта обнаружения · Физические соединения и шлюз не подтверждены.",
+  "Adres grubu": "Группа адресов",
+  "Tüm adres grupları": "Все группы адресов",
+  "Uzaklaştır": "Уменьшить",
+  "Yakınlaştır": "Увеличить",
+  "Haritaya sığdır": "Вместить карту",
+  "Görünümü sıfırla": "Сбросить вид",
+  "PNG kaydet": "Сохранить PNG",
+  "Cihaz ayrıntılarını aç": "Открыть сведения об устройстве",
+  "Bu cihaz": "Это устройство",
+  "Adres grupları fiziksel alt ağları kanıtlamaz.": "Группы адресов не подтверждают физические подсети.",
+  "Ayrıntıları görmek için bir cihaz seçin.": "Выберите устройство для просмотра сведений.",
+  "PNG dosyası (*.png)": "Файл PNG (*.png)"
 }

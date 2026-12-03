@@ -223,7 +223,6 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     toolbar->addWidget(plus);
     toolbar->addWidget(fit);
     toolbar->addWidget(reset);
-    toolbar->addWidget(save);
     layout->addLayout(toolbar);
 
     m_scene = new QGraphicsScene(this);
@@ -257,6 +256,7 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     actions->addWidget(m_copy);
     actions->addWidget(m_open);
     actions->addWidget(m_scan);
+    actions->addWidget(save);
     detailLayout->addLayout(actions);
     layout->addWidget(panel);
 
@@ -264,8 +264,8 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_timer->setSingleShot(true);
     m_timer->setInterval(120);
     connect(m_timer, &QTimer::timeout, this, &NetworkMapPage::rebuild);
-    connect(m_search, &QLineEdit::textChanged, this, [this] { scheduleUpdate(); });
-    connect(m_status, &QComboBox::currentIndexChanged, this, [this] { scheduleUpdate(); });
+    connect(m_search, &QLineEdit::textChanged, this, [this] { m_needsFit = true; scheduleUpdate(); });
+    connect(m_status, &QComboBox::currentIndexChanged, this, [this] { m_needsFit = true; scheduleUpdate(); });
     connect(m_group, &QComboBox::currentIndexChanged, this, [this] {
         m_needsFit = true;
         scheduleUpdate();
@@ -318,6 +318,7 @@ void NetworkMapPage::clearDevices()
 {
     m_devices.clear();
     m_selected.clear();
+    m_focusSelection = false;
     m_needsFit = true;
     scheduleUpdate();
 }
@@ -325,8 +326,12 @@ void NetworkMapPage::clearDevices()
 void NetworkMapPage::setScanning(bool scanning)
 {
     m_scanning = scanning;
-    m_scan->setEnabled(!scanning);
     scheduleUpdate();
+}
+
+void NetworkMapPage::setScanEnabled(bool enabled)
+{
+    m_scan->setEnabled(enabled);
 }
 
 void NetworkMapPage::retranslate()
@@ -337,6 +342,7 @@ void NetworkMapPage::retranslate()
 
 void NetworkMapPage::selectAddress(const QString &ip)
 {
+    if (m_selected != ip) m_focusSelection = true;
     m_selected = ip;
     if (isVisible()) scheduleUpdate();
     updateDetails();
@@ -434,6 +440,8 @@ void NetworkMapPage::rebuild()
     } else if (!m_needsFit) {
         m_view->centerOn(previousCenter);
     }
+    if (m_focusSelection && selection) m_view->ensureVisible(selection, 30, 30);
+    m_focusSelection = false;
     updateZoomLabel();
     updateDetails();
 }
@@ -453,17 +461,22 @@ void NetworkMapPage::updateDetails()
     const Device &d = it.value();
     const QString status = d.reachability == DeviceReachability::Reachable ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
     const auto value = [](const QString &text) { return text.isEmpty() ? QStringLiteral("—") : text; };
-    m_details->setText(QStringLiteral("%1  ·  %2%3\n%4: %5   ·   %6: %7\n%8: %9   ·   %10: %11")
-        .arg(d.address.toString(), status, m_localAddresses.contains(d.address.toString()) ? QStringLiteral("  ·  ") + trMap("Bu cihaz") : QString())
-        .arg(trMap("ANA MAKİNE ADI"), value(d.hostname), trMap("MAC ADRESİ"), value(d.macAddress))
-        .arg(trMap("ÜRETİCİ"), value(d.vendor), trMap("GECİKME"),
-             d.latencyMs ? QStringLiteral("%1 ms").arg(*d.latencyMs,0,'f',1) : QStringLiteral("—")));
+    const QString identity = QStringLiteral("%1  ·  %2%3").arg(d.address.toString(), status,
+        m_localAddresses.contains(d.address.toString()) ? QStringLiteral("  ·  ") + trMap("Bu cihaz") : QString());
+    const QString addresses = QStringLiteral("%1: %2   ·   %3: %4").arg(
+        trMap("ANA MAKİNE ADI"), value(d.hostname), trMap("MAC ADRESİ"), value(d.macAddress));
+    const QString metadata = QStringLiteral("%1: %2   ·   %3: %4").arg(
+        trMap("ÜRETİCİ"), value(d.vendor), trMap("GECİKME"),
+        d.latencyMs ? QStringLiteral("%1 ms").arg(*d.latencyMs,0,'f',1) : QStringLiteral("—"));
+    m_details->setText(identity + QLatin1Char('\n') + addresses + QLatin1Char('\n') + metadata);
 }
 
 void NetworkMapPage::fitMap()
 {
     m_view->resetTransform();
     m_view->fitInView(m_scene->sceneRect(), Qt::KeepAspectRatio);
+    if (m_view->transform().m11() > 3.0)
+        static_cast<MapView *>(m_view)->zoomBy(1.0);
     updateZoomLabel();
 }
 

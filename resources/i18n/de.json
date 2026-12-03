@@ -198,5 +198,18 @@
   "Eşzamanlı işçi sayısı 1–32 arasında olmalıdır.": "Die Anzahl paralleler Worker muss zwischen 1 und 32 liegen.",
   "Dil değişikliği anında uygulanır.": "Sprachänderungen werden sofort übernommen.",
   "Tarama başlatılamadı": "Scan konnte nicht gestartet werden",
-  "Tarama başlatılamadı: ": "Scan konnte nicht gestartet werden: "
+  "Tarama başlatılamadı: ": "Scan konnte nicht gestartet werden: ",
+  "Mantıksal keşif haritası · Fiziksel bağlantılar ve ağ geçidi doğrulanmamıştır.": "Logische Erkennungskarte · Physische Verbindungen und Gateway sind nicht bestätigt.",
+  "Adres grubu": "Adressgruppe",
+  "Tüm adres grupları": "Alle Adressgruppen",
+  "Uzaklaştır": "Verkleinern",
+  "Yakınlaştır": "Vergrößern",
+  "Haritaya sığdır": "Karte einpassen",
+  "Görünümü sıfırla": "Ansicht zurücksetzen",
+  "PNG kaydet": "PNG speichern",
+  "Cihaz ayrıntılarını aç": "Gerätedetails öffnen",
+  "Bu cihaz": "Dieses Gerät",
+  "Adres grupları fiziksel alt ağları kanıtlamaz.": "Adressgruppen belegen keine physischen Subnetze.",
+  "Ayrıntıları görmek için bir cihaz seçin.": "Gerät auswählen, um Details anzuzeigen.",
+  "PNG dosyası (*.png)": "PNG-Datei (*.png)"
 }

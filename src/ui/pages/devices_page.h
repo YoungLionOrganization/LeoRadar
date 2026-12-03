@@ -25,6 +25,7 @@ public:
     void updateCount();
     void retranslateDynamic();
     void setSelectedDevice(const Device *device);
+    bool selectAddress(const QString &ip);
 signals:
     void deviceCopied(const QString &ipAddress);
     void statusMessageRequested(const QString &message);

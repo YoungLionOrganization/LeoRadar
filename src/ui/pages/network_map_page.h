@@ -23,6 +23,7 @@ public:
     void upsertDevice(const Device &device);
     void clearDevices();
     void setScanning(bool scanning);
+    void setScanEnabled(bool enabled);
     void retranslate();
     void selectAddress(const QString &ip);
     QString selectedAddress() const { return m_selected; }
@@ -67,4 +68,5 @@ private:
     QPushButton *m_open{};
     QPushButton *m_copy{};
     bool m_rebuilding{false};
+    bool m_focusSelection{false};
 };

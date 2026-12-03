@@ -9,6 +9,8 @@
 #include "pages/overview_page.h"
 #include "pages/scanner_page.h"
 #include "pages/devices_page.h"
+#include "pages/network_map_page.h"
+#include <QNetworkInterface>
 #include "device_details_widget.h"
 #include "theme_manager.h"
 #include "language_manager.h"
@@ -84,10 +86,16 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
         const auto device = address.setAddress(ip) ? m_deviceInventory->find(address)
                                                     : std::optional<Device>{};
         m_devicesPage->setSelectedDevice(device ? &*device : nullptr);
+        if (m_mapPage && !ip.isEmpty()) m_mapPage->selectAddress(ip);
     });
 
-    m_pages->addWidget(createPlaceholderPage(QCoreApplication::translate("LeoRadar", "Ağ Haritası"),
-        QCoreApplication::translate("LeoRadar", "Cihaz topolojisi, gerçek keşif verisi ve doğrulanmış gateway bilgisi hazır olduğunda eklenecek.")));
+    m_mapPage = new NetworkMapPage;
+    m_pages->addWidget(m_mapPage);
+    connect(m_mapPage, &NetworkMapPage::scanRequested, m_scanButton, &QPushButton::click);
+    connect(m_mapPage, &NetworkMapPage::openDeviceRequested, this, [this](const QString &ip) {
+        if (m_devicesPage->selectAddress(ip))
+            m_navigation->setCurrentPage(1);
+    });
     m_scannerPage = new ScannerPage;
     m_targetEdit = m_scannerPage->targetEdit();
     m_timeoutSpinBox = m_scannerPage->timeoutSpinBox();
@@ -214,6 +222,10 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             m_devicesPage, &DevicesPage::upsertDevice);
     connect(m_deviceInventory, &DeviceInventoryService::inventoryCleared,
             m_devicesPage, &DevicesPage::clearDevices);
+    connect(m_deviceInventory, &DeviceInventoryService::deviceUpdated,
+            m_mapPage, &NetworkMapPage::upsertDevice);
+    connect(m_deviceInventory, &DeviceInventoryService::inventoryCleared,
+            m_mapPage, &NetworkMapPage::clearDevices);
     connect(m_deviceInventory, &DeviceInventoryService::inventoryChanged, this,
             [this](qsizetype) { updateDeviceCount(); });
     connect(m_scanController, &ScanController::progressChanged, this,
@@ -330,13 +342,20 @@ void MainWindow::startScan()
     ++m_scanGeneration;
     m_discoveryService->beginGeneration(m_scanGeneration);
     m_deviceInventory->clear();
+    QSet<QString> localAddresses;
+    for (const auto &address : QNetworkInterface::allAddresses())
+        if (address.protocol() == QAbstractSocket::IPv4Protocol
+            && address.isInSubnet(request.network, request.prefixLength))
+            localAddresses.insert(address.toString());
+    m_mapPage->setScope(request.network, request.prefixLength, localAddresses);
     m_overviewPage->resetOpenPorts();
     setStatusMessage([targetCidr] { return QCoreApplication::translate("LeoRadar", "Ağ taranıyor: ") + targetCidr; });
     m_progress->setRange(0, 0);
     m_progress->show();
     setScanning(true);
 
-    m_navigation->setCurrentPage(1);
+    if (m_navigation->currentPage() != 2)
+        m_navigation->setCurrentPage(1);
 }
 
 void MainWindow::stopScan()
@@ -444,6 +463,7 @@ void MainWindow::setScanning(bool scanning)
     if (m_timeoutSpinBox)
         m_timeoutSpinBox->setEnabled(!scanning);
     m_scannerPage->setConfigurationEnabled(!scanning);
+    m_mapPage->setScanning(scanning);
 }
 
 void MainWindow::setScanActionsEnabled(bool enabled)
@@ -451,6 +471,7 @@ void MainWindow::setScanActionsEnabled(bool enabled)
     m_scanButton->setEnabled(enabled);
     m_overviewPage->setScanEnabled(enabled);
     m_scannerPage->setScanEnabled(enabled);
+    m_mapPage->setScanEnabled(enabled);
 }
 
 void MainWindow::setStatusMessage(std::function<QString()> formatter)
@@ -462,6 +483,7 @@ void MainWindow::setStatusMessage(std::function<QString()> formatter)
 void MainWindow::refreshLanguage()
 {
     m_devicesPage->retranslateDynamic();
+    m_mapPage->retranslate();
     QHostAddress address;
     const auto device = address.setAddress(m_devicesPage->detailsWidget()->ipAddress())
         ? m_deviceInventory->find(address) : std::optional<Device>{};

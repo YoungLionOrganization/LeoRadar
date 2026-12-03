@@ -15,6 +15,7 @@ class NavigationRail;
 class OverviewPage;
 class ScannerPage;
 class DevicesPage;
+class NetworkMapPage;
 class ScanController;
 class DiscoveryService;
 class DeviceInventoryService;
@@ -62,6 +63,7 @@ private:
     OverviewPage *m_overviewPage{};
     ScannerPage *m_scannerPage{};
     DevicesPage *m_devicesPage{};
+    NetworkMapPage *m_mapPage{};
     NavigationRail *m_navigation{};
     ScanController *m_scanController{};
     DiscoveryService *m_discoveryService{};

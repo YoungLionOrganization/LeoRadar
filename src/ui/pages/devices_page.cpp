@@ -290,3 +290,22 @@ void DevicesPage::retranslateDynamic()
     }
     updateCount();
 }
+
+bool DevicesPage::selectAddress(const QString &ip)
+{
+    const auto found = m_model->findItems(ip, Qt::MatchExactly, 1);
+    if (found.isEmpty()) return false;
+    const auto source = m_model->index(found.first()->row(), 0);
+    auto index = m_proxy->mapFromSource(source);
+    if (!index.isValid()) {
+        // Explicit navigation from the map must reveal the requested device.
+        m_searchEdit->clear();
+        m_statusFilter->setCurrentIndex(0);
+        index = m_proxy->mapFromSource(source);
+    }
+    if (!index.isValid()) return false;
+    m_table->setCurrentIndex(index);
+    m_table->selectRow(index.row());
+    m_table->scrollTo(index);
+    return true;
+}

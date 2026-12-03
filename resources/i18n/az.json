@@ -198,5 +198,18 @@
   "Eşzamanlı işçi sayısı 1–32 arasında olmalıdır.": "Paralel işçilərin sayı 1–32 arasında olmalıdır.",
   "Dil değişikliği anında uygulanır.": "Dil dəyişikliyi dərhal tətbiq edilir.",
   "Tarama başlatılamadı": "Skanı başlatmaq mümkün olmadı",
-  "Tarama başlatılamadı: ": "Skanı başlatmaq mümkün olmadı: "
+  "Tarama başlatılamadı: ": "Skanı başlatmaq mümkün olmadı: ",
+  "Mantıksal keşif haritası · Fiziksel bağlantılar ve ağ geçidi doğrulanmamıştır.": "Məntiqi kəşf xəritəsi · Fiziki bağlantılar və şlüz təsdiqlənməyib.",
+  "Adres grubu": "Ünvan qrupu",
+  "Tüm adres grupları": "Bütün ünvan qrupları",
+  "Uzaklaştır": "Uzaqlaşdır",
+  "Yakınlaştır": "Yaxınlaşdır",
+  "Haritaya sığdır": "Xəritəni sığdır",
+  "Görünümü sıfırla": "Görünüşü sıfırla",
+  "PNG kaydet": "PNG saxla",
+  "Cihaz ayrıntılarını aç": "Cihaz təfərrüatlarını aç",
+  "Bu cihaz": "Bu cihaz",
+  "Adres grupları fiziksel alt ağları kanıtlamaz.": "Ünvan qrupları fiziki alt şəbəkələri sübut etmir.",
+  "Ayrıntıları görmek için bir cihaz seçin.": "Təfərrüatları görmək üçün cihaz seçin.",
+  "PNG dosyası (*.png)": "PNG faylı (*.png)"
 }
