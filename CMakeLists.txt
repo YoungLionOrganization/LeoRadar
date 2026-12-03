@@ -9,6 +9,15 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network Concurrent)
+include(GNUInstallDirs)
+option(LEORADAR_DEPLOY_QT "Bundle Qt runtime for Windows/macOS release archives" OFF)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/releases/release.json" LEORADAR_RELEASE_METADATA)
+string(JSON LEORADAR_RELEASE_VERSION GET "${LEORADAR_RELEASE_METADATA}" version)
+string(JSON LEORADAR_RELEASE_TAG GET "${LEORADAR_RELEASE_METADATA}" tag)
+if(NOT LEORADAR_RELEASE_VERSION STREQUAL PROJECT_VERSION)
+    message(FATAL_ERROR "CMake and release.json versions differ")
+endif()
+string(REGEX REPLACE "^v" "" LEORADAR_DISPLAY_VERSION "${LEORADAR_RELEASE_TAG}")
 
 function(leoradar_enable_warnings target)
     if(MSVC)
@@ -104,8 +113,24 @@ target_include_directories(leoradar PRIVATE
 target_link_libraries(leoradar PRIVATE leoradar_core Qt6::Widgets Qt6::Concurrent)
 leoradar_enable_warnings(leoradar)
 
-install(TARGETS leoradar RUNTIME DESTINATION bin)
-install(FILES LICENSE DESTINATION .)
+target_compile_definitions(leoradar PRIVATE LEORADAR_VERSION="${LEORADAR_DISPLAY_VERSION}")
+if(APPLE)
+    set_target_properties(leoradar PROPERTIES MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_GUI_IDENTIFIER xyz.younglion.leoradar
+        MACOSX_BUNDLE_BUNDLE_NAME LeoRadar
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
+endif()
+install(TARGETS leoradar BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES LICENSE docs/installation.md DESTINATION .)
+install(FILES tools/location_collect.py DESTINATION share/leoradar/tools)
+if(LEORADAR_DEPLOY_QT AND (WIN32 OR APPLE))
+    if(Qt6_VERSION VERSION_LESS 6.5)
+        message(FATAL_ERROR "Release deployment requires Qt >= 6.5")
+    endif()
+    qt_generate_deploy_app_script(TARGET leoradar OUTPUT_SCRIPT deploy_script NO_COMPILER_RUNTIME)
+    install(SCRIPT "${deploy_script}")
+endif()
 
 include(CTest)
 if(BUILD_TESTING)
@@ -426,8 +451,8 @@ if(BUILD_TESTING)
     )
 endif()
 
-include(CPack)
 set(CPACK_PACKAGE_NAME "LeoRadar")
 set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Local network discovery tool")
 set(CPACK_PACKAGE_VENDOR "YoungLionOrganization")
+include(CPack)
