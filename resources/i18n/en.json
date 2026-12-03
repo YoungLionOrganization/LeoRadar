@@ -398,5 +398,18 @@
   "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Active ARP requires the selected local subnet.",
   "Yerel servis keşfi (mDNS / SSDP)": "Local service discovery (mDNS / SSDP)",
   "Yerel servis keşfi seçili yerel ağ gerektirir.": "Local service discovery requires the selected local subnet.",
-  "Deneysel": "Experimental"
+  "Deneysel": "Experimental",
+  "Canlı izlemeyi başlat": "Start live monitoring",
+  "Canlı izlemeyi durdur": "Stop live monitoring",
+  "Tarama bittikten sonra beklenecek süre": "Delay after each scan finishes",
+  "Geçmişe kaydet": "Save to history",
+  "Her tur kaydedilir; geçmiş son 50 taramayı tutar.": "Save each round; history retains the last 50 scans.",
+  "Canlı izleme durdu · Ağ arayüzü değişti.": "Monitoring stopped · Network interface changed.",
+  "Canlı izleme durduruldu.": "Live monitoring stopped.",
+  "Canlı izleme durduruluyor…": "Stopping live monitoring…",
+  "Canlı izleme kapalı": "Live monitoring off",
+  "Canlı izleme · Tarama sürüyor": "Live monitoring · Scanning",
+  "Canlı izleme · Sonraki tarama %1 s": "Live monitoring · Next scan in %1 s",
+  "%1 tamamlanan tur": "%1 completed rounds",
+  "Son: %1": "Last: %1"
 }

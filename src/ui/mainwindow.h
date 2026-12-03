@@ -4,6 +4,7 @@
 #include "device.h"
 #include "scan_history.h"
 #include "oui_database.h"
+#include "live_scan_cycle.h"
 #include <QElapsedTimer>
 #include <memory>
 
@@ -26,6 +27,8 @@ class DiscoveryService;
 class DeviceInventoryService;
 class QLineEdit;
 class QSpinBox;
+class QTimer;
+class QCheckBox;
 class LanguageManager;
 
 class MainWindow final : public QMainWindow
@@ -44,6 +47,9 @@ private slots:
     void handleScanFinished(const ScanReport &report);
 
 private:
+    void toggleLiveMonitoring();
+    void updateLiveControls();
+    void stopLiveMonitoring();
     void setStatusMessage(std::function<QString()> formatter);
     void setScanning(bool scanning);
     void setScanActionsEnabled(bool enabled);
@@ -55,6 +61,19 @@ private:
     void updateDeviceMetrics();
     QString selectedInterfaceCidr() const;
 
+    QTimer *m_liveTimer{};
+    QTimer *m_liveClock{};
+    QPushButton *m_liveButton{};
+    QSpinBox *m_liveInterval{};
+    QCheckBox *m_liveHistory{};
+    QLabel *m_liveStatus{};
+    bool m_liveMonitoring{false};
+    bool m_liveFirstCycle{false};
+    bool m_liveRecordHistory{true};
+    quint64 m_liveCompleted{0};
+    QDateTime m_liveLastComplete;
+    std::optional<ScanRequest> m_liveRequest;
+    std::optional<LiveScanCycle> m_liveCycle;
     QComboBox *m_interfaceCombo{};
     QLineEdit *m_searchEdit{};
     QLineEdit *m_targetEdit{};

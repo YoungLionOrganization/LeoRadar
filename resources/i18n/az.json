@@ -398,5 +398,18 @@
   "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Aktiv ARP yalnız seçilmiş yerli şəbəkədə işləyir.",
   "Yerel servis keşfi (mDNS / SSDP)": "Yerli xidmət aşkarlanması (mDNS / SSDP)",
   "Yerel servis keşfi seçili yerel ağ gerektirir.": "Yerli xidmət aşkarlanması seçilmiş yerli şəbəkə tələb edir.",
-  "Deneysel": "Eksperimental"
+  "Deneysel": "Eksperimental",
+  "Canlı izlemeyi başlat": "Canlı izləməni başlat",
+  "Canlı izlemeyi durdur": "Canlı izləməni dayandır",
+  "Tarama bittikten sonra beklenecek süre": "Skan bitdikdən sonra gözləmə müddəti",
+  "Geçmişe kaydet": "Tarixçəyə yaz",
+  "Her tur kaydedilir; geçmiş son 50 taramayı tutar.": "Hər tur yazılır; son 50 skan saxlanılır.",
+  "Canlı izleme durdu · Ağ arayüzü değişti.": "Canlı izləmə dayandı · Şəbəkə interfeysi dəyişdi.",
+  "Canlı izleme durduruldu.": "Canlı izləmə dayandırıldı.",
+  "Canlı izleme durduruluyor…": "Canlı izləmə dayandırılır…",
+  "Canlı izleme kapalı": "Canlı izləmə sönülüdür",
+  "Canlı izleme · Tarama sürüyor": "Canlı izləmə · Skan davam edir",
+  "Canlı izleme · Sonraki tarama %1 s": "Canlı izləmə · Növbəti skan %1 s",
+  "%1 tamamlanan tur": "%1 tamamlanmış tur",
+  "Son: %1": "Son: %1"
 }

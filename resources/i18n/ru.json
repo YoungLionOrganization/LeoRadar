@@ -398,5 +398,18 @@
   "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Активный ARP требует выбранной локальной подсети.",
   "Yerel servis keşfi (mDNS / SSDP)": "Поиск локальных служб (mDNS / SSDP)",
   "Yerel servis keşfi seçili yerel ağ gerektirir.": "Поиск служб требует выбранной локальной подсети.",
-  "Deneysel": "Экспериментально"
+  "Deneysel": "Экспериментально",
+  "Canlı izlemeyi başlat": "Запустить мониторинг",
+  "Canlı izlemeyi durdur": "Остановить мониторинг",
+  "Tarama bittikten sonra beklenecek süre": "Пауза после завершения сканирования",
+  "Geçmişe kaydet": "Сохранять историю",
+  "Her tur kaydedilir; geçmiş son 50 taramayı tutar.": "Каждый цикл сохраняется; история хранит 50 сканирований.",
+  "Canlı izleme durdu · Ağ arayüzü değişti.": "Мониторинг остановлен · Интерфейс изменился.",
+  "Canlı izleme durduruldu.": "Мониторинг остановлен.",
+  "Canlı izleme durduruluyor…": "Остановка мониторинга…",
+  "Canlı izleme kapalı": "Мониторинг выключен",
+  "Canlı izleme · Tarama sürüyor": "Мониторинг · Сканирование",
+  "Canlı izleme · Sonraki tarama %1 s": "Мониторинг · Следующее сканирование через %1 с",
+  "%1 tamamlanan tur": "Циклов завершено: %1",
+  "Son: %1": "Последний: %1"
 }

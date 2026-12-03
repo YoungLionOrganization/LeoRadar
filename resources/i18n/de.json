@@ -398,5 +398,18 @@
   "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Aktives ARP erfordert das ausgewählte lokale Subnetz.",
   "Yerel servis keşfi (mDNS / SSDP)": "Lokale Dienstsuche (mDNS / SSDP)",
   "Yerel servis keşfi seçili yerel ağ gerektirir.": "Lokale Dienstsuche erfordert das gewählte lokale Subnetz.",
-  "Deneysel": "Experimentell"
+  "Deneysel": "Experimentell",
+  "Canlı izlemeyi başlat": "Live-Überwachung starten",
+  "Canlı izlemeyi durdur": "Live-Überwachung stoppen",
+  "Tarama bittikten sonra beklenecek süre": "Wartezeit nach jedem Scan",
+  "Geçmişe kaydet": "Verlauf speichern",
+  "Her tur kaydedilir; geçmiş son 50 taramayı tutar.": "Jede Runde speichern; Verlauf behält 50 Scans.",
+  "Canlı izleme durdu · Ağ arayüzü değişti.": "Überwachung gestoppt · Schnittstelle geändert.",
+  "Canlı izleme durduruldu.": "Live-Überwachung gestoppt.",
+  "Canlı izleme durduruluyor…": "Live-Überwachung wird gestoppt…",
+  "Canlı izleme kapalı": "Live-Überwachung aus",
+  "Canlı izleme · Tarama sürüyor": "Live-Überwachung · Scan läuft",
+  "Canlı izleme · Sonraki tarama %1 s": "Live-Überwachung · Nächster Scan in %1 s",
+  "%1 tamamlanan tur": "%1 abgeschlossene Runden",
+  "Son: %1": "Zuletzt: %1"
 }
