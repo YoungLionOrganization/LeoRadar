@@ -1,6 +1,7 @@
 #include "device_details_widget.h"
 
 #include <QLabel>
+#include <QListWidget>
 #include <QPushButton>
 #include <QTabWidget>
 #include <QtTest>
@@ -15,9 +16,23 @@ private slots:
         DeviceDetailsWidget widget;
         QVERIFY(!widget.copyIpButton()->isEnabled());
         QVERIFY(widget.ipAddress().isEmpty());
-        QCOMPARE(widget.findChild<QTabWidget *>("device-details-tabs")->count(), 5);
-        QCOMPARE(widget.findChild<QLabel *>("ports-empty-state")->text(),
-                 "Bu taramada port keşfi yapılmadı. Port bilgileri TCP/UDP taraması eklendiğinde burada gösterilecek.");
+        QCOMPARE(widget.findChild<QTabWidget *>("device-details-tabs")->count(), 3);
+        QVERIFY(!widget.findChild<QLabel *>("ports-empty-state"));
+    }
+
+    void historyMatchesMacAcrossDhcpChanges()
+    {
+        Device device; device.address=QHostAddress("192.168.1.20"); device.macAddress="aa:bb:cc:11:22:33";
+        Device old=device; old.address=QHostAddress("192.168.1.2");
+        Device other=device; other.macAddress="aa:bb:cc:11:22:44";
+        HistoryEntry first; first.startedUtc=QDateTime::currentDateTimeUtc();first.devices={old};
+        HistoryEntry second;second.startedUtc=first.startedUtc;second.devices={other};
+        DeviceDetailsWidget widget;
+        widget.setHistory({first,second});
+        widget.setDevice(&device);
+        auto *list=widget.findChild<QListWidget *>("device-history-list");
+        QCOMPARE(list->count(),1);
+        QVERIFY(list->item(0)->text().endsWith("192.168.1.2"));
     }
 
     void displaysOnlyObservedDeviceInformation()

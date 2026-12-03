@@ -3,6 +3,9 @@
 
 #include <QFormLayout>
 #include <QLabel>
+#include <QListWidget>
+#include <QRegularExpression>
+#include <QLocale>
 #include <QPushButton>
 #include <QStringList>
 #include <QTabWidget>
@@ -41,20 +44,7 @@ QString methodName(DiscoveryMethod method)
     return QCoreApplication::translate("LeoRadar", "Bilinmeyen yöntem");
 }
 
-QWidget *placeholderPage(const QString &objectName, const QString &message)
-{
-    auto *page = new QWidget;
-    auto *layout = new QVBoxLayout(page);
-    layout->setContentsMargins(12, 16, 12, 12);
-    auto *label = new QLabel(message);
-    label->setObjectName(objectName);
-    label->setWordWrap(true);
-    label->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    label->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    layout->addWidget(label);
-    layout->addStretch();
-    return page;
-}
+
 }
 
 DeviceDetailsWidget::DeviceDetailsWidget(QWidget *parent)
@@ -108,18 +98,16 @@ DeviceDetailsWidget::DeviceDetailsWidget(QWidget *parent)
     connectivityLayout->addStretch();
     m_tabs->addTab(connectivity, QCoreApplication::translate("LeoRadar", "Bağlantı"));
 
-    m_tabs->addTab(placeholderPage(
-        "ports-empty-state",
-        QCoreApplication::translate("LeoRadar", "Bu taramada port keşfi yapılmadı. Port bilgileri TCP/UDP taraması eklendiğinde burada gösterilecek.")),
-        QCoreApplication::translate("LeoRadar", "Portlar"));
-    m_tabs->addTab(placeholderPage(
-        "services-empty-state",
-        QCoreApplication::translate("LeoRadar", "Henüz servis keşfi yapılmadı. Servis bilgileri ilgili keşif yöntemi çalıştırıldığında gösterilecek.")),
-        QCoreApplication::translate("LeoRadar", "Servisler"));
-    m_tabs->addTab(placeholderPage(
-        "history-empty-state",
-        QCoreApplication::translate("LeoRadar", "Cihaz geçmişi henüz kaydedilmiyor. Geçmiş özelliği eklendiğinde önceki tarama kayıtları burada gösterilecek.")),
-        QCoreApplication::translate("LeoRadar", "Geçmiş"));
+    auto *history = new QWidget;
+    auto *historyLayout = new QVBoxLayout(history);
+    m_historyHint = new QLabel(history);
+    m_historyHint->setWordWrap(true);
+    m_historyHint->setTextFormat(Qt::PlainText);
+    historyLayout->addWidget(m_historyHint);
+    m_historyList = new QListWidget(history);
+    m_historyList->setObjectName("device-history-list");
+    historyLayout->addWidget(m_historyList);
+    m_tabs->addTab(history, QCoreApplication::translate("LeoRadar", "Geçmiş"));
 
     clear();
 }
@@ -131,6 +119,7 @@ void DeviceDetailsWidget::setDevice(const Device *device)
         return;
     }
 
+    m_selectedDevice = *device;
     m_ip->setText(device->address.toString());
     m_hostname->setText(displayValue(device->hostname, QCoreApplication::translate("LeoRadar", "Çözülmedi")));
     m_status->setText(device->reachability == DeviceReachability::Reachable
@@ -147,10 +136,12 @@ void DeviceDetailsWidget::setDevice(const Device *device)
         ? QString("%1 ms").arg(*device->latencyMs, 0, 'f', 2)
         : QCoreApplication::translate("LeoRadar", "Ölçülmedi"));
     m_copyIpButton->setEnabled(!device->address.isNull());
+    refreshHistory();
 }
 
 void DeviceDetailsWidget::clear()
 {
+    m_selectedDevice.reset();
     m_ip->setText("—");
     m_hostname->setText("—");
     m_status->setText("—");
@@ -159,6 +150,7 @@ void DeviceDetailsWidget::clear()
     m_methods->setText("—");
     m_latency->setText("—");
     m_copyIpButton->setEnabled(false);
+    refreshHistory();
 }
 
 QString DeviceDetailsWidget::ipAddress() const
@@ -170,4 +162,42 @@ QString DeviceDetailsWidget::ipAddress() const
 QPushButton *DeviceDetailsWidget::copyIpButton() const
 {
     return m_copyIpButton;
+}
+
+void DeviceDetailsWidget::setHistory(const QVector<HistoryEntry> &entries)
+{
+    m_history=entries;
+    refreshHistory();
+}
+
+void DeviceDetailsWidget::refreshHistory()
+{
+    m_historyList->clear();
+    const auto tr=[](const char *s){return QCoreApplication::translate("LeoRadar",s);};
+    if (!m_selectedDevice) {
+        m_historyHint->setText(tr("Geçmişi görmek için cihaz seçin."));
+        return;
+    }
+    const auto normalize=[](QString mac) {
+        mac=mac.trimmed().toLower().replace('-',':');
+        static const QRegularExpression valid(QStringLiteral("^[0-9a-f]{2}(:[0-9a-f]{2}){5}$"));
+        if (!valid.match(mac).hasMatch() || mac==QStringLiteral("00:00:00:00:00:00")
+            || (mac.left(2).toUInt(nullptr,16)&1u)) return QString();
+        return mac;
+    };
+    const auto mac=normalize(m_selectedDevice->macAddress);
+    m_historyHint->setText(mac.isEmpty() ? tr("MAC yok · Yalnızca IP eşleşmeleri; cihaz kimliği doğrulanmadı.")
+        : tr("MAC eşleşmeleri · Önceki taramalardaki gözlemler."));
+    for (const auto &entry:m_history) {
+        QStringList addresses;
+        for (const auto &device:entry.devices) {
+            if (!mac.isEmpty() ? normalize(device.macAddress)==mac : device.address==m_selectedDevice->address)
+                addresses.append(device.address.toString());
+        }
+        if (addresses.isEmpty()) continue;
+        addresses.removeDuplicates();
+        m_historyList->addItem(QLocale().toString(entry.startedUtc.toLocalTime(),QLocale::ShortFormat)
+            + QStringLiteral(" · ")+addresses.join(QStringLiteral(", ")));
+    }
+    if (m_historyList->count()==0) m_historyList->addItem(tr("Eşleşen geçmiş gözlemi yok."));
 }

@@ -386,5 +386,9 @@
   "Tespit edilen altyapı cihazları": "Observed infrastructure devices",
   "İlişkisi gözlemlenen cihazlar": "Devices with observed relationships",
   "Yalnızca ağ üyeliği bilinen cihazlar": "Devices with subnet membership only",
-  "Büyük ağ · Bağlantıları görmek için cihaz seçin.": "Large network · Select a device to see its links."
+  "Büyük ağ · Bağlantıları görmek için cihaz seçin.": "Large network · Select a device to see its links.",
+  "Geçmişi görmek için cihaz seçin.": "Select a device to see its history.",
+  "MAC yok · Yalnızca IP eşleşmeleri; cihaz kimliği doğrulanmadı.": "No MAC · IP matches only; device identity unverified.",
+  "MAC eşleşmeleri · Önceki taramalardaki gözlemler.": "MAC matches · Observations from previous scans.",
+  "Eşleşen geçmiş gözlemi yok.": "No matching historical observation."
 }

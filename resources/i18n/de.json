@@ -386,5 +386,9 @@
   "Tespit edilen altyapı cihazları": "Erfasste Infrastrukturgeräte",
   "İlişkisi gözlemlenen cihazlar": "Geräte mit beobachteten Beziehungen",
   "Yalnızca ağ üyeliği bilinen cihazlar": "Geräte mit reiner Subnetzzugehörigkeit",
-  "Büyük ağ · Bağlantıları görmek için cihaz seçin.": "Großes Netz · Gerät für Verbindungen auswählen."
+  "Büyük ağ · Bağlantıları görmek için cihaz seçin.": "Großes Netz · Gerät für Verbindungen auswählen.",
+  "Geçmişi görmek için cihaz seçin.": "Gerät für Verlauf auswählen.",
+  "MAC yok · Yalnızca IP eşleşmeleri; cihaz kimliği doğrulanmadı.": "Keine MAC · Nur IP-Treffer; Geräteidentität unbestätigt.",
+  "MAC eşleşmeleri · Önceki taramalardaki gözlemler.": "MAC-Treffer · Beobachtungen früherer Scans.",
+  "Eşleşen geçmiş gözlemi yok.": "Keine passende historische Beobachtung."
 }

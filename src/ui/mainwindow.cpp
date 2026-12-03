@@ -126,11 +126,13 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     if (!m_history->load(historyError)) m_historyPage->setStorageError(historyError);
     m_historyPage->setEntries(m_history->entries());
     m_mapPage->setHistory(m_history->entries());
+    m_devicesPage->detailsWidget()->setHistory(m_history->entries());
     connect(m_historyPage, &HistoryPage::removeRequested, this, [this](const QString &id) {
         QString error;
         if (m_history->remove(id,error)) {
             m_historyPage->setEntries(m_history->entries());
             m_mapPage->setHistory(m_history->entries());
+            m_devicesPage->detailsWidget()->setHistory(m_history->entries());
         }
         m_historyPage->setStorageError(error);
     });
@@ -139,6 +141,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
         if (m_history->clear(error)) {
             m_historyPage->setEntries(m_history->entries());
             m_mapPage->setHistory(m_history->entries());
+            m_devicesPage->detailsWidget()->setHistory(m_history->entries());
         }
         m_historyPage->setStorageError(error);
     });
@@ -442,6 +445,7 @@ void MainWindow::handleScanFinished(const ScanReport &report)
         if (m_history->append(*m_pendingHistory,error)) {
             m_historyPage->setEntries(m_history->entries());
             m_mapPage->setHistory(m_history->entries());
+            m_devicesPage->detailsWidget()->setHistory(m_history->entries());
         }
         m_historyPage->setStorageError(error);
         m_pendingHistory.reset();

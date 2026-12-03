@@ -386,5 +386,9 @@
   "Tespit edilen altyapı cihazları": "Aşkarlanan infrastruktur cihazları",
   "İlişkisi gözlemlenen cihazlar": "Əlaqəsi müşahidə olunan cihazlar",
   "Yalnızca ağ üyeliği bilinen cihazlar": "Yalnız şəbəkə üzvlüyü məlum cihazlar",
-  "Büyük ağ · Bağlantıları görmek için cihaz seçin.": "Böyük şəbəkə · Bağlantıları görmək üçün cihaz seçin."
+  "Büyük ağ · Bağlantıları görmek için cihaz seçin.": "Böyük şəbəkə · Bağlantıları görmək üçün cihaz seçin.",
+  "Geçmişi görmek için cihaz seçin.": "Tarixçəni görmək üçün cihaz seçin.",
+  "MAC yok · Yalnızca IP eşleşmeleri; cihaz kimliği doğrulanmadı.": "MAC yoxdur · Yalnız IP uyğunluğu; cihaz təsdiqlənməyib.",
+  "MAC eşleşmeleri · Önceki taramalardaki gözlemler.": "MAC uyğunluğu · Əvvəlki skan müşahidələri.",
+  "Eşleşen geçmiş gözlemi yok.": "Uyğun tarixi müşahidə yoxdur."
 }
