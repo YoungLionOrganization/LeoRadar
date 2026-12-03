@@ -376,8 +376,7 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
             cursor += addressLength;
         }
 
-        if (destination && linkLayer && linkLayer->sdl_alen == 6
-            ) {
+        if (destination && linkLayer && linkLayer->sdl_alen == 6) {
             const quint32 address = ntohl(destination->sin_addr.s_addr);
             const auto *linkBytes = reinterpret_cast<const unsigned char *>(
                 reinterpret_cast<const char *>(linkLayer)
