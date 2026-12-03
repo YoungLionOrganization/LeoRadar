@@ -3,6 +3,7 @@
 #include <QAbstractSocket>
 #include <QNetworkAddressEntry>
 #include <QNetworkInterface>
+#include <QUdpSocket>
 
 #include <algorithm>
 #include <utility>
@@ -37,6 +38,39 @@ bool NetworkInterfaceDiscovery::isSupportedIpv4Address(
     bool conversionOk = false;
     const quint32 ipv4 = address.toIPv4Address(&conversionOk);
     return conversionOk && ipv4 != 0u && ipv4 != 0xFFFFFFFFu;
+}
+
+std::optional<int> NetworkInterfaceDiscovery::routeInterfaceIndex(
+    const QHostAddress &destination)
+{
+    if (destination.protocol() != QAbstractSocket::IPv4Protocol
+        || destination.isNull()
+        || destination.isMulticast()
+        || destination == QHostAddress::AnyIPv4
+        || destination == QHostAddress::Broadcast)
+        return std::nullopt;
+
+    // A UDP connect selects a route and local source address; no datagram is
+    // sent unless write()/writeDatagram() is called.
+    QUdpSocket socket;
+    socket.connectToHost(destination, 9);
+    if (socket.state() != QAbstractSocket::ConnectedState)
+        return std::nullopt;
+
+    const QHostAddress localAddress = socket.localAddress();
+    if (localAddress.isNull() || localAddress == QHostAddress::AnyIPv4)
+        return std::nullopt;
+
+    for (const QNetworkInterface &interface : QNetworkInterface::allInterfaces()) {
+        if (interface.index() <= 0)
+            continue;
+        for (const QNetworkAddressEntry &entry : interface.addressEntries()) {
+            if (entry.ip() == localAddress)
+                return interface.index();
+        }
+    }
+
+    return std::nullopt;
 }
 
 QVector<NetworkInterfaceInfo> NetworkInterfaceDiscovery::activeIpv4Interfaces()
