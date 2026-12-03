@@ -82,3 +82,30 @@ QToolTip {
     border: 1px solid @CONTROL_BORDER@;
     padding: 5px 8px;
 }
+
+/* Map controls: keep secondary actions compact and visibly checked. */
+QWidget#NetworkMapPage QPushButton,
+QWidget#NetworkMapPage QToolButton {
+    min-height: 22px;
+    padding: 4px 9px;
+    font-weight: normal;
+}
+QWidget#NetworkMapPage QPushButton:focus,
+QWidget#NetworkMapPage QToolButton:focus {
+    padding: 3px 8px;
+}
+QWidget#NetworkMapPage QPushButton:checked {
+    background-color: @SELECTED@;
+    color: @ON_SELECTED@;
+    border-color: @SELECTION_EDGE@;
+}
+QWidget#NetworkMapPage QPushButton:checked:focus { border-color: @FOCUS@; }
+QToolButton#MapMore { padding-right: 24px; }
+QToolButton#MapMore:focus { padding-right: 23px; }
+QWidget#NetworkMapPage QComboBox { min-height: 22px; padding: 4px 28px 4px 8px; }
+QWidget#NetworkMapPage QComboBox:focus { padding: 3px 27px 3px 7px; }
+QWidget#NetworkMapPage QLineEdit { min-height: 22px; padding: 4px 8px; }
+QWidget#NetworkMapPage QLineEdit:focus { padding: 3px 7px; }
+
+QWidget#NetworkMapPage QPushButton#Primary { font-weight: bold; }
+QWidget#NetworkMapPage QPushButton#Primary:focus { border-color: @ON_PRIMARY@; }

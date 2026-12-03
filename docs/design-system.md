@@ -138,3 +138,7 @@ A page is complete only when:
 - `ThemeManager` applies the stylesheet at application scope and stores the appearance choice separately from the resolved palette. System follows Qt’s platform color scheme, with the native window palette as a fallback.
 - `ui-design-token-tests` checks theme resource loading, primary disabled styling and preference persistence. The UI model tests cover numeric IPv4 sorting, status filtering and case-insensitive search.
 - The device details panel uses five explicit tabs: Overview, Connectivity, Ports, Services and History. Unimplemented discovery areas display a truthful not-yet-scanned state instead of fabricated values.
+
+#### Map workspace refinement
+
+Default to the canvas with one primary scan action, inline search and measured layer selector. Advanced filters and historical playback are disclosed on demand; closed history returns to live. Active filters remain visibly counted. Secondary export/reset/help actions belong in the overflow menu. Keep the legend conditional on active measurements; hide unimplemented layers. Compact cards show identity, status and metric, with a scrollable selection inspector for full details. Reflow into two to four columns based on map width; preserve selection and zoom on ordinary observation updates.

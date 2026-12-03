@@ -8,6 +8,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QToolButton>
 #include <QSlider>
 #include <QtTest>
 
@@ -36,6 +37,8 @@ private slots:
         QVERIFY(!filterPanel->isVisible());
         QCOMPARE(status->currentIndex(), 1);
         QCOMPARE(filters->text(), QStringLiteral("Filtreler (1)"));
+        auto *more = page.findChild<QToolButton *>("MapMore");
+        QVERIFY(more && more->menu());
         history->click();
         QVERIFY(slider->isVisible());
         HistoryEntry entry; entry.id = "snapshot";
@@ -145,6 +148,13 @@ private slots:
         auto *group = page.findChild<QComboBox *>("MapGroup");
         QVERIFY(search && status && group);
         QCOMPARE(group->count(), 3);
+        page.selectAddress(a.address.toString());
+        QTRY_COMPARE(view->scene()->selectedItems().size(), 1);
+        auto *inspector = page.findChild<QWidget *>("MapInspector");
+        auto *dismiss = page.findChild<QPushButton *>("MapDismissSelection");
+        QVERIFY(inspector && dismiss && inspector->isVisible());
+        dismiss->click();
+        QTRY_VERIFY(!inspector->isVisible());
         page.selectAddress(a.address.toString());
         QTRY_COMPARE(view->scene()->selectedItems().size(), 1);
         QCOMPARE(view->scene()->selectedItems().first()->data(0).toString(), a.address.toString());

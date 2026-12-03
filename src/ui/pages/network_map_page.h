@@ -75,7 +75,6 @@ private:
     QLabel *m_timeLabel{};
     QLabel *m_replaySummary{};
     QPushButton *m_play{};
-    QPushButton *m_live{};
     QPushButton *m_previous{};
     QPushButton *m_historyToggle{};
     QPushButton *m_filtersToggle{};
@@ -105,6 +104,7 @@ private:
     QPushButton *m_scan{};
     QPushButton *m_open{};
     QPushButton *m_copy{};
+    int m_columns{0};
     bool m_rebuilding{false};
     bool m_focusSelection{false};
 };

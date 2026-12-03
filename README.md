@@ -32,6 +32,8 @@ The file uses a versioned JSON schema and atomic replacement, with a 64 MiB size
 
 ## Network Map
 
+The map prioritizes the canvas. Search and measured layers remain in the toolbar; status and address-group filters open on demand with an active-filter count and reset action. PNG export, view reset and map semantics are under the more-options menu. Device cards use two to four columns according to available width. Selecting a device opens a compact scrollable inspector; close it to recover canvas space.
+
 Open **Network Map** and start a scan (or open the map after scanning). The displayed scope belongs to the last successfully started scan, not to subsequently edited target controls. Hosts are sorted by IPv4 address and grouped by address: scans larger than /24 are visually partitioned into /24 groups; smaller scans retain their actual requested prefix.
 
 - Search by IP, hostname, MAC or vendor; filter by reachability and address group.
@@ -46,7 +48,7 @@ This is a logical discovery map, not a physical topology or routing graph. Addre
 
 ### Network Time Machine
 
-The timeline below the map replays the latest 50 locally saved scan attempts, from oldest
+Open **History** in the map toolbar to reveal the timeline below the map. Close it to return to the live map. The timeline replays the latest 50 locally saved scan attempts, from oldest
 to newest, followed by a separate live position. Drag the slider, use previous/next,
 or play the saved snapshots in order (1.2 seconds per frame). Return to **Live map**
 to see the active inventory. Playback does not schedule new scans or access the network.
@@ -71,7 +73,7 @@ if the selected record is removed.
 
 ### Network Performance Heatmap
 
-Choose a performance layer above the map. The default is off; switching layers preserves
+Choose a performance layer in the map toolbar. The default is Standard map; the legend is only visible for active performance layers. Switching layers preserves
 the selected host, current search and viewport. Each visible device shows the selected metric
 as a color-coded border and numeric/text label; green, amber, red and gray are explained in the legend.
 
@@ -85,7 +87,7 @@ as a color-coded border and numeric/text label; green, amber, red and gray are e
   The rate is per IP, not per physical device, and is not uptime or packet loss. DHCP reassignment,
   adapter index changes, different probing options and custom targets can affect comparability.
   Deleting history immediately updates the metric.
-- **Packet loss, traffic, bandwidth, Wi-Fi signal and link quality:** explicitly unavailable
+- **Packet loss, traffic, bandwidth, Wi-Fi signal and link quality:** hidden from the layer selector and unavailable
   until dedicated measurement sources exist. No fabricated telemetry is displayed. Repeated
   probes, authorized interface/managed-device counters and radio telemetry are needed.
   Address-membership lines remain unchanged: they are not verified physical links.

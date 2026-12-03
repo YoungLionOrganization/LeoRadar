@@ -69,3 +69,36 @@ QProgressBar {
     max-height: 6px;
 }
 QProgressBar::chunk { background-color: @PRIMARY@; border-radius: 3px; }
+
+QGraphicsView#NetworkMapView {
+    background-color: @CANVAS@;
+    border: 1px solid @BORDER@;
+    border-radius: 8px;
+}
+QGraphicsView#NetworkMapView:focus { border-color: @FOCUS@; }
+QFrame#MapInspector {
+    background-color: @SURFACE@;
+    border: 1px solid @BORDER@;
+    border-radius: 8px;
+}
+QScrollArea#MapInspectorScroll, QScrollArea#MapInspectorScroll > QWidget > QWidget {
+    background-color: @SURFACE@;
+    border: none;
+}
+QLabel#MapInspectorText, QLabel#MapPerformanceLegend, QLabel#MapReplaySummary {
+    color: @SECONDARY_TEXT@;
+}
+QWidget#NetworkMapPage QSlider::groove:horizontal {
+    height: 4px;
+    background: @BORDER@;
+    border-radius: 2px;
+}
+QWidget#NetworkMapPage QSlider::handle:horizontal {
+    background: @PRIMARY@;
+    border: 1px solid @SELECTION_EDGE@;
+    width: 14px;
+    margin: -5px 0;
+    border-radius: 7px;
+}
+QWidget#NetworkMapPage QSlider::handle:horizontal:focus { border-color: @FOCUS@; }
+QWidget#NetworkMapPage QSlider::handle:horizontal:disabled { background: @DISABLED_TEXT@; }

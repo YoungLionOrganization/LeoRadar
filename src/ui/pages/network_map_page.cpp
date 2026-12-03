@@ -4,6 +4,8 @@
 #include "theme_manager.h"
 
 #include <QApplication>
+#include <QAction>
+#include <QResizeEvent>
 #include <QPixmap>
 #include <QStyle>
 #include <QShowEvent>
@@ -25,6 +27,7 @@
 #include <QMenu>
 #include <QToolButton>
 #include <QSizePolicy>
+#include <QScrollArea>
 #include <QPainter>
 #include <QPushButton>
 #include <QSaveFile>
@@ -99,6 +102,7 @@ class MapView final : public QGraphicsView
 public:
     using QGraphicsView::QGraphicsView;
     std::function<void()> zoomChanged;
+    std::function<void()> widthChanged;
     void zoomBy(qreal factor)
     {
         const qreal current = transform().m11();
@@ -107,6 +111,12 @@ public:
         if (zoomChanged) zoomChanged();
     }
 protected:
+    void resizeEvent(QResizeEvent *event) override
+    {
+        QGraphicsView::resizeEvent(event);
+        if (widthChanged && event->oldSize().width() != event->size().width())
+            widthChanged();
+    }
     void wheelEvent(QWheelEvent *event) override
     {
         if (event->angleDelta().y() == 0) {
@@ -121,11 +131,13 @@ protected:
     }
 };
 
-constexpr qreal NodeWidth = 224;
-constexpr qreal NodeHeight = 100;
-constexpr qreal Gap = 14;
-constexpr int Columns = 4;
-constexpr qreal GroupWidth = Columns * NodeWidth + (Columns - 1) * Gap + 40;
+constexpr qreal NodeWidth = 218;
+constexpr qreal NodeHeight = 80;
+constexpr qreal Gap = 10;
+int columnsForWidth(int width)
+{
+    return qBound(2, int((width - 72) / (NodeWidth + Gap)), 4);
+}
 
 class DeviceNode final : public QGraphicsItem
 {
@@ -175,31 +187,33 @@ public:
         p->drawRoundedRect(QRectF(0, 0, NodeWidth, NodeHeight), 10, 10);
         p->setPen(Qt::NoPen);
         p->setBrush(m_replayColor.isValid() ? m_replayColor : online ? m_colors.online : m_colors.muted);
-        p->drawEllipse(QRectF(13, 16, 10, 10));
+        p->drawEllipse(QRectF(12, 14, 9, 9));
         QFont font = QApplication::font();
         font.setPixelSize(15);
         font.setBold(true);
         p->setFont(font);
         p->setPen(m_colors.text);
-        p->drawText(QRectF(32, 8, NodeWidth - 43, 25), Qt::AlignVCenter,
+        p->drawText(QRectF(28, 6, NodeWidth - 39, 24), Qt::AlignVCenter,
                     m_device.address.toString());
         font.setPixelSize(12);
         font.setBold(false);
         p->setFont(font);
         p->setPen(m_colors.muted);
-        const QString host = m_device.hostname.isEmpty() ? trMap("Çözülmedi") : m_device.hostname;
-        p->drawText(QRectF(13, 35, NodeWidth - 26, 18), Qt::AlignVCenter,
-                    p->fontMetrics().elidedText(host, Qt::ElideRight, int(NodeWidth - 26)));
-        p->setPen(m_replayColor.isValid() ? m_replayColor : online ? m_colors.online : m_colors.muted);
+        const QString host = m_device.hostname.isEmpty() ? m_device.macAddress : m_device.hostname;
+        p->drawText(QRectF(12, 30, NodeWidth - 24, 18), Qt::AlignVCenter,
+                    p->fontMetrics().elidedText(host, Qt::ElideRight, int(NodeWidth - 24)));
         const QString state = !m_replayStatus.isEmpty() ? m_replayStatus : online ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
-        p->drawText(QRectF(13, 56, NodeWidth - 26, 18), Qt::AlignVCenter,
-                    p->fontMetrics().elidedText(state, Qt::ElideRight, int(NodeWidth - 26)));
-        p->setPen(heat ? metricColor : m_local ? m_colors.gold : m_colors.muted);
         const QString meta = heat ? readingText(m_layer, m_reading) : m_local ? trMap("Bu cihaz") : m_device.latencyMs
-            ? QStringLiteral("%1 ms").arg(*m_device.latencyMs, 0, 'f', 1)
-            : m_device.macAddress.isEmpty() ? QStringLiteral("—") : m_device.macAddress;
-        p->drawText(QRectF(13, 77, NodeWidth - 26, 18), Qt::AlignVCenter,
-                    p->fontMetrics().elidedText(meta, Qt::ElideRight, int(NodeWidth - 26)));
+            ? QStringLiteral("%1 ms").arg(*m_device.latencyMs, 0, 'f', 1) : QString();
+        const int available = int(NodeWidth - 24);
+        const int metaWidth = meta.isEmpty() ? 0 : qMin(available / 2, p->fontMetrics().horizontalAdvance(meta) + 4);
+        const int stateWidth = available - metaWidth - (metaWidth ? 6 : 0);
+        p->setPen(m_replayColor.isValid() ? m_replayColor : online ? m_colors.online : m_colors.muted);
+        p->drawText(QRectF(12, 53, stateWidth, 18), Qt::AlignVCenter,
+                    p->fontMetrics().elidedText(state, Qt::ElideRight, stateWidth));
+        p->setPen(heat ? metricColor : m_local ? m_colors.gold : m_colors.muted);
+        p->drawText(QRectF(NodeWidth - 12 - metaWidth, 53, metaWidth, 18), Qt::AlignVCenter | Qt::AlignRight,
+                    p->fontMetrics().elidedText(meta, Qt::ElideRight, metaWidth));
     }
 private:
     Device m_device;
@@ -356,6 +370,12 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_view->setResizeAnchor(QGraphicsView::AnchorViewCenter);
     m_view->setMinimumHeight(160);
     view->zoomChanged = [this] { updateZoomLabel(); };
+    view->widthChanged = [this] {
+        if (m_timer && columnsForWidth(m_view->width()) != m_columns) {
+            m_needsFit = true;
+            scheduleUpdate();
+        }
+    };
     layout->addWidget(m_view, 1);
     layout->addLayout(toolbar);
 
@@ -368,8 +388,6 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     auto *timeHeading = new QHBoxLayout;
     m_timeLabel = plainLabel(timePanel, "MapReplayTime");
     timeHeading->addWidget(m_timeLabel, 1);
-    m_live = new QPushButton(trMap("Canlı harita"), timePanel);
-    timeHeading->addWidget(m_live);
     timeLayout->addLayout(timeHeading);
     auto *timeControls = new QHBoxLayout;
     m_previous = new QPushButton(QStringLiteral("◀"), timePanel);
@@ -408,10 +426,6 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_playback->setInterval(1200);
     connect(m_timeSlider, &QSlider::valueChanged, this, &NetworkMapPage::applyReplay);
     connect(m_replayFilter, &QComboBox::currentIndexChanged, this, &NetworkMapPage::applyReplay);
-    connect(m_live, &QPushButton::clicked, this, [this] {
-        stopPlayback();
-        m_timeSlider->setValue(m_timeSlider->maximum());
-    });
     connect(m_previous, &QPushButton::clicked, this, [this] {
         stopPlayback();
         m_timeSlider->setValue(m_timeSlider->value() - 1);
@@ -445,18 +459,38 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_detailsPanel = panel;
     panel->setObjectName("Panel");
     panel->setProperty("mapInspector", true);
+    panel->setObjectName("MapInspector");
     auto *detailLayout = new QVBoxLayout(panel);
     detailLayout->setContentsMargins(8, 6, 8, 6);
     detailLayout->setSpacing(4);
-    m_details = plainLabel(panel, "ContextValue");
+    m_details = plainLabel(panel, "MapInspectorText");
     m_details->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    detailLayout->addWidget(m_details);
+    auto *inspectorScroll = new QScrollArea(panel);
+    inspectorScroll->setObjectName("MapInspectorScroll");
+    inspectorScroll->setWidgetResizable(true);
+    inspectorScroll->setFrameShape(QFrame::NoFrame);
+    inspectorScroll->setWidget(m_details);
+    inspectorScroll->setMinimumHeight(44);
+    inspectorScroll->setMaximumHeight(96);
+    inspectorScroll->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    detailLayout->addWidget(inspectorScroll);
     auto *actions = new QHBoxLayout;
     actions->addStretch();
     m_copy = new QPushButton(trMap("IP adresini kopyala"), panel);
     m_open = new QPushButton(trMap("Cihaz ayrıntılarını aç"), panel);
     actions->addWidget(m_copy);
     actions->addWidget(m_open);
+    auto *dismiss = new QPushButton(QStringLiteral("×"), panel);
+    dismiss->setObjectName("MapDismissSelection");
+    dismiss->setAccessibleName(trMap("Seçimi kapat"));
+    dismiss->setToolTip(trMap("Seçimi kapat"));
+    actions->addWidget(dismiss);
+    connect(dismiss, &QPushButton::clicked, this, [this] {
+        m_scene->clearSelection();
+        m_selected.clear();
+        updateDetails();
+        scheduleUpdate();
+    });
     detailLayout->addLayout(actions);
     layout->addWidget(panel);
     panel->hide();
@@ -644,7 +678,6 @@ void NetworkMapPage::updateReplayLabels()
     m_timeSlider->setEnabled(count > 0);
     m_previous->setEnabled(index > 0);
     m_next->setEnabled(index < count);
-    m_live->setEnabled(historical);
     m_play->setEnabled(count > 0);
     m_play->setText(m_playback->isActive() ? trMap("Duraklat") : trMap("Oynat"));
     m_replayFilter->setEnabled(historical && m_replayFrame.comparable);
@@ -698,6 +731,7 @@ void NetworkMapPage::updatePerformanceLegend()
     }
     m_performanceLegend->setText(legend);
     m_performanceLegend->setVisible(!legend.isEmpty());
+    m_performance->setToolTip(m_performance->currentText());
 }
 
 void NetworkMapPage::updateFilterIndicator()
@@ -787,6 +821,9 @@ void NetworkMapPage::rebuild()
     const QPointF previousCenter = m_view->mapToScene(m_view->viewport()->rect().center());
     const MapColors palette = colors();
     const auto layer = performanceLayer();
+    const int columns = columnsForWidth(m_view->width());
+    const qreal groupWidth = columns * NodeWidth + (columns - 1) * Gap + 32;
+    m_columns = columns;
     updatePerformanceLegend();
     const bool historical = isReplay();
     const auto &inventory = historical ? m_replayDevices : m_devices;
@@ -813,16 +850,16 @@ void NetworkMapPage::rebuild()
     m_scene->setBackgroundBrush(palette.canvas);
     m_visibleCount = 0;
     m_visibleOrder.clear();
-    qreal y = 20;
+    qreal y = 12;
     qreal lastBranchY = 0;
     QGraphicsItem *selection = nullptr;
     const QString scope = scopePrefix > 0 ? QStringLiteral("%1/%2").arg(scopeAddress.toString()).arg(scopePrefix) : QString();
     if (!scope.isEmpty()) {
-        auto *header = m_scene->addRect(QRectF(0, y, GroupWidth, 65), QPen(palette.gold), QBrush(palette.surface));
+        auto *header = m_scene->addRect(QRectF(0, y, groupWidth, 44), QPen(palette.gold), QBrush(palette.surface));
         header->setZValue(-1);
-        sceneText(m_scene, trMap("TARAMA HEDEFİ") + QStringLiteral("  ·  ") + scope, palette.gold, {20, y+9}, 17, true);
-        sceneText(m_scene, trMap("Kesikli çizgiler adres grubu üyeliğini gösterir."), palette.muted, {20, y+37}, 13);
-        y += 88;
+        sceneText(m_scene, trMap("TARAMA HEDEFİ") + QStringLiteral("  ·  ") + scope, palette.gold, {16, y+11}, 15, true);
+        header->setToolTip(trMap("Kesikli çizgiler adres grubu üyeliğini gösterir."));
+        y += 60;
     }
     for (const auto &group : filtered) {
         if (!groupFilter.isEmpty() && group.cidr() != groupFilter) continue;
@@ -834,12 +871,12 @@ void NetworkMapPage::rebuild()
             lastBranchY = y + 26;
             m_scene->addLine(-28, lastBranchY, 0, lastBranchY, membership);
         }
-        const int rows = (count + Columns - 1) / Columns;
-        const qreal height = 58 + rows * (NodeHeight + Gap) + 6;
-        auto *background = m_scene->addRect(QRectF(0, y, GroupWidth, height), QPen(palette.border), QBrush(palette.surface));
+        const int rows = (count + columns - 1) / columns;
+        const qreal height = 44 + rows * (NodeHeight + Gap) + 4;
+        auto *background = m_scene->addRect(QRectF(0, y, groupWidth, height), QPen(palette.border), QBrush(palette.surface));
         background->setZValue(-1);
-        sceneText(m_scene, group.cidr(), palette.text, {20, y+12}, 17, true);
-        sceneText(m_scene, trMap("%1 cihaz").arg(count), palette.muted, {GroupWidth-180, y+15}, 13);
+        sceneText(m_scene, group.cidr(), palette.text, {16, y+10}, 15, true);
+        sceneText(m_scene, trMap("%1 cihaz").arg(count), palette.muted, {groupWidth-130, y+11}, 12);
         for (int i = 0; i < count; ++i) {
             const Device &device = group.devices.at(i);
             m_visibleOrder.append(device.address.toString());
@@ -858,7 +895,7 @@ void NetworkMapPage::rebuild()
             }
             auto *node = new DeviceNode(device, !historical && m_localAddresses.contains(device.address.toString()),
                 palette, layer, reading, replayStatus, replayColor);
-            node->setPos(20 + (i % Columns) * (NodeWidth + Gap), y + 48 + (i / Columns) * (NodeHeight + Gap));
+            node->setPos(16 + (i % columns) * (NodeWidth + Gap), y + 36 + (i / columns) * (NodeHeight + Gap));
             m_scene->addItem(node);
             if (device.address.toString() == m_selected) selection = node;
         }
@@ -868,13 +905,13 @@ void NetworkMapPage::rebuild()
     if (lastBranchY > 0) {
         QPen membership(palette.gold, 1.5, Qt::DashLine);
         membership.setCosmetic(true);
-        m_scene->addLine(-28, 52, 0, 52, membership);
-        m_scene->addLine(-28, 52, -28, lastBranchY, membership);
+        m_scene->addLine(-28, 34, 0, 34, membership);
+        m_scene->addLine(-28, 34, -28, lastBranchY, membership);
     }
     if (selection) selection->setSelected(true);
     else m_selected.clear();
     m_rebuilding = false;
-    m_scene->setSceneRect(QRectF(-48, 0, GroupWidth + 68, qMax<qreal>(y + 10, 200)));
+    m_scene->setSceneRect(QRectF(-48, 0, groupWidth + 68, qMax<qreal>(y + 10, 200)));
     qsizetype total = 0;
     for (const auto &group : all) total += group.devices.size();
     m_count->setText(trMap("%1 / %2 cihaz").arg(m_visibleCount).arg(total));
@@ -890,7 +927,7 @@ void NetworkMapPage::rebuild()
         if (m_view->transform().m11() < 0.4) {
             m_view->resetTransform();
             static_cast<MapView *>(m_view)->zoomBy(0.6);
-            m_view->centerOn(QPointF(GroupWidth/2, 250));
+            m_view->centerOn(QPointF(groupWidth/2, 250));
         }
         m_needsFit = false;
     } else if (!m_needsFit) {
