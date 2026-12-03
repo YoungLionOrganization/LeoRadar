@@ -1730,7 +1730,8 @@ void NetworkMapPage::rebuildPhysical(const QVector<NetworkMapGroup> &groups, con
     else m_selected.clear();
     m_rebuilding = false;
     const qreal bottom = y+qMax(1,(trayIndex+3)/4)*(NodeHeight+Gap);
-    m_scene->setSceneRect(m_scene->itemsBoundingRect().united(QRectF(0,0,width+24,bottom+16)).adjusted(-12,-12,12,12));
+    // Clipped range contours may have huge raw bounding rectangles; fit the actual plan and tray.
+    m_scene->setSceneRect(QRectF(-80,-20,width+184,bottom+100));
     m_count->setText(trMap("%1 / %2 cihaz").arg(m_visibleCount).arg(total));
     m_scopeLabel->setText(historical ? trMap("Geçmiş") : trMap("Fiziksel konum"));
     m_empty->hide();

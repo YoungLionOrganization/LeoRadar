@@ -1,0 +1,34 @@
+{
+  "floor": "REPLACE-WITH-FLOOR-UUID",
+  "widthMeters": 10,
+  "heightMeters": 8,
+  "anchors": [
+    {
+      "id": "ap1",
+      "name": "Living room",
+      "ssh": "user@ap1.example.invalid",
+      "interface": "phy0-ap0",
+      "xMeters": 1,
+      "yMeters": 1,
+      "calibration": {}
+    },
+    {
+      "id": "ap2",
+      "name": "Office",
+      "ssh": "user@ap2.example.invalid",
+      "interface": "phy0-ap0",
+      "xMeters": 9,
+      "yMeters": 1,
+      "calibration": {}
+    },
+    {
+      "id": "ap3",
+      "name": "Hall",
+      "ssh": "user@ap3.example.invalid",
+      "interface": "phy0-ap0",
+      "xMeters": 5,
+      "yMeters": 7,
+      "calibration": {}
+    }
+  ]
+}

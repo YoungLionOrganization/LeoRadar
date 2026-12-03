@@ -113,10 +113,46 @@ timestamp, geometry and measurements with real provider data):
 
 Alternatively, a calibrated RSSI observation has `rssiDbm`,
 `referenceDbmAt1m` and `pathLossExponent` rather than `distanceMeters`.
-These values must come from an actual measurement and calibration. No remote
-router/controller adapter, Wi-Fi RTT, BLE, UWB or GPS driver is bundled yet.
+These values must come from an actual measurement and calibration. Wi-Fi RTT, BLE, UWB and GPS drivers are not bundled.
 Windows and macOS can consume the same local ranging feed; the direct `iw`
 collector is Linux-only. No measurements or floor plans are uploaded.
+
+#### Automatic router measurements and partial locations
+
+In the live Physical location view, open the floor options menu and select
+**Router measurement source**. Enter an authorized Linux/OpenWrt SSH address
+(`user@host`) for a router that exposes `iw` station information. Establish
+key-based SSH access and verify the server host key first. LeoRadar polls the
+AP interfaces with a fixed read-only command. It never requests passwords,
+accepts unknown host keys, changes router settings or automatically logs in to
+discovered devices. Leave the address empty to disable polling. A single AP
+provides client association and RSSI, not a precise location or proof of room.
+
+For several authorized APs, copy
+[`docs/location-collector.example.json`](docs/location-collector.example.json),
+configure actual floor dimensions, anchor coordinates, SSH targets/interfaces
+(or omit SSH for a local AP), and run:
+
+```bash
+python3 tools/location_collect.py --config anchors.json --output /path/to/physical-map/ranging.json
+```
+
+Use the application's data directory containing `layout.json`. Add
+`--once` for a diagnostic sample. The script collects simultaneously from
+explicitly configured anchors, refreshes every five seconds and writes atomically.
+It does not invent calibration; raw RSSI is useful even without calibration,
+but coordinates need three independent valid ranges. To enable RSSI ranging,
+add measured per-device calibration values under each anchor's `calibration`
+object, keyed by lowercase MAC address. Multiple APs that only report their own
+associated stations may not see the same device simultaneously; in that case,
+coordinates remain unavailable even if three APs are installed.
+
+The physical map shows the strongest observed reference name and RSSI when
+coordinates cannot be solved. Select a device with one or more calibrated
+ranges to see distance contours on the floor plan instead of a fabricated
+point. The contours are not confidence boundaries or proof of a room.
+The coordinate solver refines its initial least-squares result against actual
+range residuals. The residual threshold and geometry checks remain in force.
 
 ### Intelligent Device & Security Map
 

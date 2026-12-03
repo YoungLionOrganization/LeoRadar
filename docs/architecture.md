@@ -91,3 +91,7 @@ The replay model orders saved scan attempts by UTC timestamp and compares comple
 ### Automatic physical location
 
 `PhysicalLocation` validates a local versioned ranging feed, computes a linear least-squares 2D multilateration estimate from fresh calibrated distance or RSSI-derived ranges, and rejects degenerate geometry, stale timestamps and large range residuals. Its normalized estimates are volatile, subordinate to explicit manual annotations, and excluded from replay. A bounded asynchronous Linux `iw station dump` collector obtains actual local peer RSSI; the strongest observed value per MAC is shown as a signal, not a location. No remote controller credentials or arbitrary network endpoints are assumed. External adapters must supply real calibrated telemetry to enable automatic coordinates.
+
+### Router telemetry and partial range evidence
+
+The optional router SSH source uses an explicitly configured target, a fixed read-only AP station command, strict host key checking and bounded asynchronous processes. The multi-anchor Python collector publishes simultaneous station observations into the existing local feed with optional per-MAC calibration. Uncalibrated observations are retained separately from coordinates. For a selected unresolved device, the view draws clipped distance contours from valid calibrated ranges. Nonlinear damped least-squares refinement improves the initial coordinate fit; it cannot compensate for absent or inaccurate telemetry.
