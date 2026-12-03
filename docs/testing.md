@@ -39,11 +39,11 @@ ctest --test-dir build-quality --output-on-failure
 - Injected probe tests verify all host addresses in a subnet are scheduled, result callbacks are invoked, results are sorted deterministically, probe failures become report errors, and cancellation interrupts active probes.
 - Progress tests verify total/completed target accounting and strictly increasing, final-complete progress notifications under concurrent workers.
 - Device details widget tests verify observed fields, ICMP/ARP/reverse-DNS method labels, latency formatting, unknown reachability, copy-button state, tab structure and honest placeholders for unimplemented ports/services/history.
-- ICMP adapter tests cover pre-launch IPv4/unicast/timeout/executable validation, cancellation before process startup (including a throwing cancellation predicate), `QProcess` startup failure, no-response versus execution-error exit codes, process timeout/termination, active cancellation and abnormal process exit on Linux.
+- ICMP adapter tests cover IPv4/unicast/timeout validation, cancellation before work starts, Linux process startup/timeout/cancellation and abnormal exit behavior. Windows uses the native IP Helper ICMP API, distinguishes an actual timeout/ICMP non-success response from API/system failures, and does not require `ping.exe`; a Windows CI smoke test exercises the native path.
 - Active ARP scope tests cover invalid IPv4 targets, out-of-subnet/network/broadcast addresses, timeout bounds, missing interface selection and cancellation before socket creation. They do not send packets or require raw-socket privileges.
 - Device registry tests cover same-IP observation merging, preservation of previously collected fields, monotonic reachability, invalid discovery-method rejection, atomic rejection of malformed observations, MAC/latency validation and numeric IPv4 snapshot ordering.
 - The post-scan neighbor-table reader uses Linux rtnetlink, Windows GetIpNetTable, and the macOS IPv4 link-layer route table. A cross-platform smoke test queries the current OS cache using a documentation-only test subnet and validates any returned observations. Interface discovery is also exercised against the runner's live interface list without requiring a specific adapter to exist. Results are constrained to the requested IPv4 subnet and selected interface; cached mappings do not automatically imply a device is reachable.
-- Missing `ping` detection is tested with an isolated empty executable search path. Native ping behavior on Windows and macOS still requires manual platform validation.
+- Missing `ping` detection is tested with an isolated empty executable search path on platforms that use the ping process. Windows uses the native ICMP API and no longer depends on `ping.exe`; Windows and macOS network behavior still requires manual platform validation.
 
 `app-starts` verifies that the executable can initialize its Qt application and respond to `--version` without opening a visible window.
 
@@ -51,11 +51,11 @@ ctest --test-dir build-quality --output-on-failure
 
 - Qt 6.4 or newer (Widgets, Network, Concurrent; Test for tests).
 - C++20 compiler and CMake 3.21 or newer.
-- The system `ping` utility; Linux uses iputils.
+- The system `ping` utility on Linux (iputils) and macOS. Windows uses the native IP Helper ICMP API.
 
 The scanner returns a structured report containing discovered hosts, an error (when execution fails) and an explicit cancellation state. A no-response result is not conflated with an invalid request or missing runtime dependency.
 
-`NetworkScanner::scan` remains synchronous and must only be called from a background thread. `ScanController` owns that worker lifecycle, cancellation, queued result/progress delivery and the post-scan neighbor-table read. The neighbor-table reader reads existing operating-system cache entries and does not transmit raw ARP packets or require elevated privileges. A cached MAC address is evidence of a link-layer mapping, not proof that a device is currently online. Its cancellation predicate, optional injected probe and result callback may be invoked concurrently. Callbacks must be thread-safe; UI updates must be queued to the GUI thread. Injected probes are intended for deterministic unit tests and future discovery backends; production calls without an injected probe use the platform ping executable. Discovered results are sorted by numeric IPv4 address before the final report is returned.
+`NetworkScanner::scan` remains synchronous and must only be called from a background thread. `ScanController` owns that worker lifecycle, cancellation, queued result/progress delivery and the post-scan neighbor-table read. The neighbor-table reader reads existing operating-system cache entries and does not transmit raw ARP packets or require elevated privileges. A cached MAC address is evidence of a link-layer mapping, not proof that a device is currently online. Its cancellation predicate, optional injected probe and result callback may be invoked concurrently. Callbacks must be thread-safe; UI updates must be queued to the GUI thread. Injected probes are intended for deterministic unit tests and future discovery backends; production calls without an injected probe use the native Windows IP Helper ICMP API on Windows, and the platform ping executable on Linux/macOS. Discovered results are sorted by numeric IPv4 address before the final report is returned.
 
 ## Still required before calling the scanner production-ready
 
