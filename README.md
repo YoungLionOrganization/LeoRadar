@@ -66,7 +66,7 @@ Users can mark/unmark a device with a valid MAC as trusted in the live security
 inspector. Marks are saved locally in application settings by MAC and are not an
 authentication mechanism, whitelist, firewall policy or proof of security. Historical
 views do not apply present-day trust marks. Unknown devices are not automatically
-dangerous. No new probes are launched by this mode.
+dangerous. No new probes are launched by this mode. When hostname resolution is enabled for a scan, reverse DNS also enriches ARP-only observations; DNS answers do not mark a device online. Responses arriving after a scan snapshot has been saved update the live inventory only.
 
 mDNS, SSDP, DHCP lease evidence, service-change detection, SNMP and verified
 simultaneous IP conflicts require additional discovery/telemetry sources; they
@@ -222,3 +222,7 @@ The approved visual direction, page specifications, interaction rules and implem
 LeoRadar is licensed under the **GNU General Public License v3.0 only (GPL-3.0-only)**. See [LICENSE](LICENSE) for the complete license text.
 
 Linux release ZIPs are checked for the expected x86-64 or AArch64 ELF executable before the artifact is uploaded. The normal Qt and application tests run separately.
+
+### Optional Vulkan headers
+
+Qt may report `Could NOT find WrapVulkanHeaders` at configure time. LeoRadar's QWidget map does not require Vulkan, and configuration can succeed without those headers. On Arch-based development systems, install `vulkan-headers` if Vulkan headers are desired; do not disable compiler diagnostics or make Vulkan a required runtime dependency just to suppress this optional Qt message.

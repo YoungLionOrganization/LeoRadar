@@ -237,12 +237,17 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     connect(m_scanController, &ScanController::resultAvailable, this,
             [this](const ScanResult &result) {
         addResult(result);
-        if (m_scannerPage->resolveHostnames())
-            m_discoveryService->requestReverseLookup(result.ip, m_scanGeneration);
     });
     connect(m_discoveryService, &DiscoveryService::hostnameResolved, this,
             [this](const QString &ip, const QString &hostname) {
-        addResult({ip, hostname, "Çevrimiçi"}, DiscoveryMethod::ReverseDns);
+        // DNS is identity evidence, never positive liveness evidence.
+        const QHostAddress address(ip);
+        if (!m_deviceInventory->find(address)) return;
+        DeviceObservation observation;
+        observation.address = address;
+        observation.method = DiscoveryMethod::ReverseDns;
+        observation.hostname = hostname;
+        addObservation(observation);
     });
     connect(m_deviceInventory, &DeviceInventoryService::deviceUpdated,
             m_devicesPage, &DevicesPage::upsertDevice);
@@ -468,7 +473,16 @@ void MainWindow::addObservation(const DeviceObservation &observation)
         return;
 
     QString error;
-    m_deviceInventory->mergeObservation(observation, error);
+    if (!m_deviceInventory->mergeObservation(observation, error)) return;
+
+    // Include ARP-only observations, not just hosts that answered ICMP.
+    // DiscoveryService deduplicates addresses and bounds concurrent lookups.
+    if (m_pendingHistory && m_pendingHistory->request.resolveHostnames
+        && observation.method != DiscoveryMethod::ReverseDns) {
+        const auto device = m_deviceInventory->find(address);
+        if (device && device->hostname.isEmpty())
+            m_discoveryService->requestReverseLookup(address.toString(), m_scanGeneration);
+    }
 }
 
 void MainWindow::updateDeviceCount()

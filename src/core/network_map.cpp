@@ -239,10 +239,16 @@ MapDeviceAssessment NetworkSecurityModel::classify(const Device &device, bool lo
         {K::IoT, "esp32[a-z0-9]*|esp8266[a-z0-9]*|tasmota|shelly[a-z0-9]*|sensor[0-9]*|smart[- ]?plug|iot"},
         {K::Computer, "desktop[0-9]*|laptop[0-9]*|workstation[0-9]*|macbook[a-z0-9]*|thinkpad[a-z0-9]*|pc[0-9]*|imac[a-z0-9]*|ubuntu|debian|fedora|cachyos|archlinux"}
     };
-    for (const auto &rule : rules) {
-        const QRegularExpression pattern(QStringLiteral("(?:^|[^a-z0-9])(?:%1)(?:[^a-z0-9]|$)")
-            .arg(QString::fromLatin1(rule.pattern)));
-        if (!pattern.match(hostname).hasMatch()) continue;
+    static const auto compiledRules = [] {
+        QVector<QRegularExpression> patterns;
+        for (const auto &rule : rules)
+            patterns.append(QRegularExpression(QStringLiteral("(?:^|[^a-z0-9])(?:%1)(?:[^a-z0-9]|$)")
+                .arg(QString::fromLatin1(rule.pattern))));
+        return patterns;
+    }();
+    for (qsizetype i = 0; i < compiledRules.size(); ++i) {
+        const auto &rule = rules[i];
+        if (!compiledRules.at(i).match(hostname).hasMatch()) continue;
         if (result.kind == K::Tablet && rule.kind == K::Phone) continue;
         if (result.kind == K::Phone && rule.kind == K::Television
             && hostname.contains(QStringLiteral("android-tv"))) {
