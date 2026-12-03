@@ -29,6 +29,9 @@
 #include <QSizePolicy>
 #include <QScrollArea>
 #include <QPainter>
+#include <QPainterPath>
+#include <QPolygonF>
+#include <QSettings>
 #include <QPushButton>
 #include <QSaveFile>
 #include <QSignalBlocker>
@@ -68,13 +71,111 @@ constexpr ReplayOption ReplayFilters[] = {
     {MapReplayFilter::Changed, "Değişen cihazlar"}
 };
 
-struct LayerOption { MapPerformanceLayer layer; const char *label; };
+constexpr int SecurityMode = 100;
+struct LayerOption { int mode; const char *label; };
 constexpr LayerOption Layers[] = {
-    {MapPerformanceLayer::Off, "Standart harita"},
-    {MapPerformanceLayer::Latency, "Gecikme (ICMP)"},
-    {MapPerformanceLayer::Reachability, "Erişilebilirlik"},
-    {MapPerformanceLayer::DetectionRate, "Geçmiş IP tespit oranı"}
+    {int(MapPerformanceLayer::Off), "Standart harita"},
+    {SecurityMode, "Cihaz ve güvenlik"},
+    {int(MapPerformanceLayer::Latency), "Gecikme (ICMP)"},
+    {int(MapPerformanceLayer::Reachability), "Erişilebilirlik"},
+    {int(MapPerformanceLayer::DetectionRate), "Geçmiş IP tespit oranı"}
 };
+
+QString kindText(MapDeviceKind kind)
+{
+    using K = MapDeviceKind;
+    switch (kind) {
+    case K::Router: return trMap("Yönlendirici");
+    case K::Switch: return trMap("Ağ anahtarı");
+    case K::AccessPoint: return trMap("Erişim noktası");
+    case K::Computer: return trMap("Bilgisayar");
+    case K::Phone: return trMap("Telefon");
+    case K::Server: return trMap("Sunucu");
+    case K::Printer: return trMap("Yazıcı");
+    case K::Camera: return trMap("Kamera");
+    case K::IoT: return trMap("IoT cihazı");
+    case K::Television: return trMap("Televizyon");
+    case K::VirtualMachine: return trMap("Sanal makine");
+    case K::Nas: return QStringLiteral("NAS");
+    case K::Tablet: return trMap("Tablet");
+    case K::Unknown: return trMap("Tür bilinmiyor");
+    }
+    return {};
+}
+
+QString confidenceText(MapDeviceConfidence confidence)
+{
+    switch (confidence) {
+    case MapDeviceConfidence::Low: return trMap("Düşük güven");
+    case MapDeviceConfidence::Medium: return trMap("Orta güven");
+    default: return trMap("Yetersiz kanıt");
+    }
+}
+
+QStringList securitySignals(const MapDeviceAssessment &a)
+{
+    QStringList result;
+    if (a.addressReassigned) result << trMap("IP yeniden atanmış");
+    if (a.multipleAddresses) result << trMap("MAC birden fazla IP'de");
+    if (a.newlyObserved) result << trMap("Yeni gözlem");
+    if (a.trusted) result << trMap("Güvenilir işaretli");
+    if (result.isEmpty()) result << trMap("Risk değerlendirilmedi");
+    return result;
+}
+
+void drawThumbnail(QPainter *p, MapDeviceKind kind, const MapColors &palette)
+{
+    using K = MapDeviceKind;
+    p->save();
+    p->translate(10, 9);
+    p->setPen(Qt::NoPen);
+    p->setBrush(palette.surface);
+    p->drawRoundedRect(QRectF(0, 0, 34, 34), 6, 6);
+    p->translate(5, 5);
+    p->setBrush(Qt::NoBrush);
+    p->setPen(QPen(kind == K::Unknown ? palette.muted : palette.gold, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    switch (kind) {
+    case K::Router:
+    case K::AccessPoint:
+        p->drawRoundedRect(QRectF(2, 12, 20, 8), 2, 2);
+        p->drawLine(QPointF(5,12), QPointF(5,5)); p->drawLine(QPointF(19,12), QPointF(19,5));
+        p->drawArc(QRectF(8,2,8,8), 30*16,120*16); p->drawPoint(QPointF(12,8));
+        p->drawPoint(QPointF(6,16)); p->drawPoint(QPointF(10,16)); break;
+    case K::Switch:
+        p->drawRoundedRect(QRectF(1,7,22,11),2,2);
+        for (int i=0;i<4;++i) p->drawRect(QRectF(4+i*5,10,3,4)); break;
+    case K::Phone:
+    case K::Tablet:
+        p->drawRoundedRect(QRectF(kind == K::Phone ? 6 : 3,1,kind == K::Phone ? 12 : 18,22),2,2);
+        p->drawLine(QPointF(10,19),QPointF(14,19)); break;
+    case K::Computer:
+    case K::Television:
+    case K::VirtualMachine:
+        p->drawRoundedRect(QRectF(1,3,22,15),2,2);
+        p->drawLine(QPointF(12,18),QPointF(12,22)); p->drawLine(QPointF(7,22),QPointF(17,22));
+        if (kind == K::VirtualMachine) p->drawRect(QRectF(7,7,10,7));
+        if (kind == K::Television) p->drawLine(QPointF(9,6),QPointF(15,6)); break;
+    case K::Server:
+    case K::Nas:
+        for (int i=0;i<3;++i) { p->drawRoundedRect(QRectF(3,2+i*7,18,6),1,1); p->drawPoint(QPointF(6,5+i*7)); }
+        break;
+    case K::Printer:
+        p->drawRect(QRectF(6,2,12,6)); p->drawRoundedRect(QRectF(2,8,20,10),2,2);
+        p->drawRect(QRectF(6,14,12,8)); p->drawPoint(QPointF(18,11)); break;
+    case K::Camera:
+        p->drawRoundedRect(QRectF(2,6,14,12),2,2);
+        p->drawPolygon(QPolygonF(QList<QPointF>{QPointF(16,10),QPointF(22,7),QPointF(22,17),QPointF(16,14)}));
+        p->drawEllipse(QRectF(6,10,5,5)); break;
+    case K::IoT:
+        p->drawRoundedRect(QRectF(6,6,12,12),2,2);
+        for (int i=0;i<3;++i) { const int v=8+i*4; p->drawLine(v,2,v,6); p->drawLine(v,18,v,22); p->drawLine(2,v,6,v); p->drawLine(18,v,22,v); }
+        p->drawEllipse(QRectF(10,10,4,4)); break;
+    case K::Unknown:
+        p->drawRoundedRect(QRectF(3,3,18,18),3,3);
+        p->drawText(QRectF(3,3,18,18),Qt::AlignCenter,QStringLiteral("?")); break;
+    }
+    p->restore();
+}
 
 QColor heatColor(MapHeatLevel level, const MapColors &p)
 {
@@ -144,9 +245,10 @@ class DeviceNode final : public QGraphicsItem
 public:
     DeviceNode(const Device &device, bool local, const MapColors &palette,
                MapPerformanceLayer layer, const MapPerformanceReading &reading,
-               const QString &replayStatus = {}, const QColor &replayColor = {})
+               const QString &replayStatus, const QColor &replayColor,
+               const MapDeviceAssessment &assessment, bool security)
         : m_device(device), m_local(local), m_colors(palette), m_layer(layer), m_reading(reading),
-          m_replayStatus(replayStatus), m_replayColor(replayColor)
+          m_replayStatus(replayStatus), m_replayColor(replayColor), m_assessment(assessment), m_security(security)
     {
         setFlag(ItemIsSelectable);
         setFlag(ItemIsFocusable);
@@ -157,6 +259,9 @@ public:
             .arg(device.address.toString().toHtmlEscaped(), device.hostname.toHtmlEscaped(),
                  device.macAddress.toHtmlEscaped()));
         if (!m_replayStatus.isEmpty()) setData(3, m_replayStatus);
+        setData(4, int(m_assessment.kind));
+        setData(5, m_assessment.trusted);
+        setToolTip(toolTip() + QStringLiteral(" · ") + kindText(m_assessment.kind).toHtmlEscaped());
         if (m_layer != MapPerformanceLayer::Off) {
             setData(1, readingText(m_layer, m_reading));
             setData(2, int(m_reading.level));
@@ -187,28 +292,34 @@ public:
         p->drawRoundedRect(QRectF(0, 0, NodeWidth, NodeHeight), 10, 10);
         p->setPen(Qt::NoPen);
         p->setBrush(m_replayColor.isValid() ? m_replayColor : online ? m_colors.online : m_colors.muted);
-        p->drawEllipse(QRectF(12, 14, 9, 9));
+        drawThumbnail(p, m_assessment.kind, m_colors);
+        p->setPen(Qt::NoPen);
+        p->setBrush(m_replayColor.isValid() ? m_replayColor : online ? m_colors.online : m_colors.muted);
+        p->drawEllipse(QRectF(36, 35, 8, 8));
         QFont font = QApplication::font();
         font.setPixelSize(15);
         font.setBold(true);
         p->setFont(font);
         p->setPen(m_colors.text);
-        p->drawText(QRectF(28, 6, NodeWidth - 39, 24), Qt::AlignVCenter,
+        p->drawText(QRectF(50, 6, NodeWidth - 61, 24), Qt::AlignVCenter,
                     m_device.address.toString());
         font.setPixelSize(12);
         font.setBold(false);
         p->setFont(font);
         p->setPen(m_colors.muted);
-        const QString host = m_device.hostname.isEmpty() ? m_device.macAddress : m_device.hostname;
-        p->drawText(QRectF(12, 30, NodeWidth - 24, 18), Qt::AlignVCenter,
-                    p->fontMetrics().elidedText(host, Qt::ElideRight, int(NodeWidth - 24)));
-        const QString state = !m_replayStatus.isEmpty() ? m_replayStatus : online ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
-        const QString meta = heat ? readingText(m_layer, m_reading) : m_local ? trMap("Bu cihaz") : m_device.latencyMs
+        const QString host = m_security ? kindText(m_assessment.kind) : m_device.hostname.isEmpty()
+            ? kindText(m_assessment.kind) : m_device.hostname;
+        p->drawText(QRectF(50, 30, NodeWidth - 62, 18), Qt::AlignVCenter,
+                    p->fontMetrics().elidedText(host, Qt::ElideRight, int(NodeWidth - 62)));
+        const QString state = m_security ? securitySignals(m_assessment).first() : !m_replayStatus.isEmpty() ? m_replayStatus : online ? trMap("Çevrimiçi") : trMap("Bilinmiyor");
+        const QString meta = m_security ? QString() : heat ? readingText(m_layer, m_reading) : m_local ? trMap("Bu cihaz") : m_device.latencyMs
             ? QStringLiteral("%1 ms").arg(*m_device.latencyMs, 0, 'f', 1) : QString();
         const int available = int(NodeWidth - 24);
         const int metaWidth = meta.isEmpty() ? 0 : qMin(available / 2, p->fontMetrics().horizontalAdvance(meta) + 4);
         const int stateWidth = available - metaWidth - (metaWidth ? 6 : 0);
-        p->setPen(m_replayColor.isValid() ? m_replayColor : online ? m_colors.online : m_colors.muted);
+        const QColor securityColor = (m_assessment.addressReassigned || m_assessment.multipleAddresses || m_assessment.newlyObserved)
+            ? m_colors.warning : m_assessment.trusted ? m_colors.online : m_colors.muted;
+        p->setPen(m_security ? securityColor : m_replayColor.isValid() ? m_replayColor : online ? m_colors.online : m_colors.muted);
         p->drawText(QRectF(12, 53, stateWidth, 18), Qt::AlignVCenter,
                     p->fontMetrics().elidedText(state, Qt::ElideRight, stateWidth));
         p->setPen(heat ? metricColor : m_local ? m_colors.gold : m_colors.muted);
@@ -223,6 +334,8 @@ private:
     MapPerformanceReading m_reading;
     QString m_replayStatus;
     QColor m_replayColor;
+    MapDeviceAssessment m_assessment;
+    bool m_security;
 };
 
 QGraphicsSimpleTextItem *sceneText(QGraphicsScene *scene, const QString &text, const QColor &color,
@@ -251,6 +364,8 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
 {
     auto *layout = new QVBoxLayout(this);
     setObjectName("NetworkMapPage");
+    const auto savedTrust = QSettings().value(QStringLiteral("networkMap/trustedMacs")).toStringList();
+    for (const auto &mac : savedTrust) m_trusted.insert(mac);
     layout->setContentsMargins(4, 6, 4, 6);
     layout->setSpacing(6);
     auto *heading = new QHBoxLayout;
@@ -282,7 +397,7 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     m_performance->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_performance->setMinimumContentsLength(12);
     for (const auto &option : Layers)
-        m_performance->addItem(trMap(option.label), int(option.layer));
+        m_performance->addItem(trMap(option.label), option.mode);
     controls->addWidget(m_performance);
     m_filtersToggle = new QPushButton(trMap("Filtreler"), this);
     m_filtersToggle->setObjectName("MapFiltersToggle");
@@ -478,6 +593,10 @@ NetworkMapPage::NetworkMapPage(QWidget *parent) : QWidget(parent)
     actions->addStretch();
     m_copy = new QPushButton(trMap("IP adresini kopyala"), panel);
     m_open = new QPushButton(trMap("Cihaz ayrıntılarını aç"), panel);
+    m_trust = new QPushButton(trMap("Güvenilir işaretle"), panel);
+    m_trust->setObjectName("MapTrustDevice");
+    actions->addWidget(m_trust);
+    connect(m_trust, &QPushButton::clicked, this, &NetworkMapPage::toggleTrust);
     actions->addWidget(m_copy);
     actions->addWidget(m_open);
     auto *dismiss = new QPushButton(QStringLiteral("×"), panel);
@@ -590,6 +709,16 @@ void NetworkMapPage::setScope(const QHostAddress &network, int prefix, const QSe
     m_prefix = prefix;
     m_localAddresses = localAddresses;
     m_interfaceIndex = interfaceIndex;
+    m_liveSecurityBaseline.clear();
+    m_hasLiveSecurityBaseline = false;
+    for (const auto &entry : m_historyEntries) {
+        if (NetworkTimeMachine::complete(entry) && entry.request.network == network
+            && entry.request.prefixLength == prefix && entry.request.interfaceIndex == interfaceIndex) {
+            m_liveSecurityBaseline = entry.devices;
+            m_hasLiveSecurityBaseline = true;
+            break;
+        }
+    }
     m_detectionHistory = NetworkPerformanceModel::detectionHistory(m_historyEntries, m_scope, m_prefix, m_interfaceIndex);
     updatePerformanceLegend();
     if (!isReplay()) {
@@ -706,7 +835,50 @@ void NetworkMapPage::updateReplayLabels()
 
 MapPerformanceLayer NetworkMapPage::performanceLayer() const
 {
-    return static_cast<MapPerformanceLayer>(m_performance->currentData().toInt());
+    return securityMode() ? MapPerformanceLayer::Off : static_cast<MapPerformanceLayer>(m_performance->currentData().toInt());
+}
+
+bool NetworkMapPage::securityMode() const
+{
+    return m_performance->currentData().toInt() == SecurityMode;
+}
+
+void NetworkMapPage::updateSecurityAssessments()
+{
+    if (!isReplay()) {
+        m_security = NetworkSecurityModel::assess(m_devices.values(), m_liveSecurityBaseline,
+            m_hasLiveSecurityBaseline, m_trusted);
+        return;
+    }
+    const int index = m_timeSlider->value();
+    const auto &entry = m_timeline.at(index);
+    const HistoryEntry *previous = nullptr;
+    if (NetworkTimeMachine::complete(entry))
+        for (int i = index - 1; i >= 0; --i)
+            if (NetworkTimeMachine::complete(m_timeline.at(i)) && NetworkTimeMachine::sameScope(entry, m_timeline.at(i))) {
+                previous = &m_timeline.at(i);
+                break;
+            }
+    const bool missing = m_replayFilter->currentData().toInt() == int(MapReplayFilter::Missing);
+    m_security = NetworkSecurityModel::assess(missing ? m_replayDevices.values() : entry.devices,
+        previous && !missing ? previous->devices : QVector<Device>{}, previous && !missing);
+}
+
+void NetworkMapPage::toggleTrust()
+{
+    if (isReplay() || !securityMode()) return;
+    const auto device = m_devices.value(QHostAddress(m_selected).toIPv4Address());
+    const auto mac = NetworkSecurityModel::identity(device);
+    if (mac.isEmpty()) return;
+    if (m_trusted.contains(mac)) m_trusted.remove(mac);
+    else m_trusted.insert(mac);
+    QStringList saved;
+    for (const auto &value : m_trusted) saved.append(value);
+    saved.sort();
+    QSettings().setValue(QStringLiteral("networkMap/trustedMacs"), saved);
+    updateSecurityAssessments();
+    updateDetails();
+    scheduleUpdate();
 }
 
 void NetworkMapPage::updatePerformanceLegend()
@@ -729,6 +901,7 @@ void NetworkMapPage::updatePerformanceLegend()
         legend = trMap("Bu katman için ek ölçüm kaynağı gerekiyor. Gri: ölçüm yok.");
         break;
     }
+    if (securityMode()) legend = trMap("Sarı: inceleme sinyali · Yeşil: kullanıcı işareti · Gri: değerlendirilmedi");
     m_performanceLegend->setText(legend);
     m_performanceLegend->setVisible(!legend.isEmpty());
     m_performance->setToolTip(m_performance->currentText());
@@ -821,6 +994,7 @@ void NetworkMapPage::rebuild()
     const QPointF previousCenter = m_view->mapToScene(m_view->viewport()->rect().center());
     const MapColors palette = colors();
     const auto layer = performanceLayer();
+    updateSecurityAssessments();
     const int columns = columnsForWidth(m_view->width());
     const qreal groupWidth = columns * NodeWidth + (columns - 1) * Gap + 32;
     m_columns = columns;
@@ -894,7 +1068,8 @@ void NetworkMapPage::rebuild()
                 }
             }
             auto *node = new DeviceNode(device, !historical && m_localAddresses.contains(device.address.toString()),
-                palette, layer, reading, replayStatus, replayColor);
+                palette, layer, reading, replayStatus, replayColor,
+                m_security.value(device.address.toIPv4Address()), securityMode());
             node->setPos(16 + (i % columns) * (NodeWidth + Gap), y + 36 + (i / columns) * (NodeHeight + Gap));
             m_scene->addItem(node);
             if (device.address.toString() == m_selected) selection = node;
@@ -948,6 +1123,8 @@ void NetworkMapPage::updateDetails()
     const auto it = valid ? inventory.constFind(ip.toIPv4Address()) : inventory.cend();
     const bool hasDevice = it != inventory.cend();
     m_open->setEnabled(hasDevice && !historical);
+    m_trust->setVisible(hasDevice && !historical && securityMode());
+    m_trust->setEnabled(hasDevice && !historical && !NetworkSecurityModel::identity(it == inventory.cend() ? Device{} : it.value()).isEmpty());
     m_open->setVisible(!historical);
     m_copy->setEnabled(hasDevice);
     m_detailsPanel->setVisible(hasDevice);
@@ -990,6 +1167,14 @@ void NetworkMapPage::updateDetails()
             }
         }
     }
+    const auto assessment = m_security.value(d.address.toIPv4Address(), NetworkSecurityModel::classify(d));
+    details += QLatin1Char('\n') + kindText(assessment.kind) + QStringLiteral(" · ") + confidenceText(assessment.confidence);
+    if (securityMode()) {
+        details += QLatin1Char('\n') + securitySignals(assessment).join(QStringLiteral(" · "));
+        if (assessment.hostnameEvidence) details += QStringLiteral(" · ") + trMap("Ana makine adı kanıtı");
+        if (assessment.vendorEvidence) details += QStringLiteral(" · ") + trMap("Üretici kanıtı");
+    }
+    m_trust->setText(assessment.trusted ? trMap("Güven işaretini kaldır") : trMap("Güvenilir işaretle"));
     m_details->setText(details);
 }
 

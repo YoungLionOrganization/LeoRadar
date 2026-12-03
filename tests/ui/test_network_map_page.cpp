@@ -16,6 +16,32 @@ class NetworkMapPageTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void deviceThumbnailsAndSecurityMode()
+    {
+        NetworkMapPage page;
+        page.resize(1000, 700);
+        page.show();
+        page.setScope(QHostAddress("192.168.1.0"), 24);
+        Device d; d.address = QHostAddress("192.168.1.2"); d.hostname = "printer-1";
+        page.upsertDevice(d);
+        page.selectAddress(d.address.toString());
+        auto *view = page.findChild<QGraphicsView *>("NetworkMapView");
+        auto *layer = page.findChild<QComboBox *>("MapPerformanceLayer");
+        auto *trust = page.findChild<QPushButton *>("MapTrustDevice");
+        QVERIFY(view && layer && trust);
+        QTRY_VERIFY(!view->scene()->selectedItems().isEmpty());
+        QCOMPARE(view->scene()->selectedItems().first()->data(4).toInt(), int(MapDeviceKind::Printer));
+        QVERIFY(!trust->isVisible());
+        const int index = layer->findText(QStringLiteral("Cihaz ve güvenlik"));
+        QVERIFY(index >= 0);
+        layer->setCurrentIndex(index);
+        QTRY_VERIFY(trust->isVisible());
+        QVERIFY(!trust->isEnabled());
+        QCOMPARE(view->scene()->selectedItems().first()->data(4).toInt(), int(MapDeviceKind::Printer));
+        layer->setCurrentIndex(0);
+        QTRY_VERIFY(!trust->isVisible());
+    }
+
     void secondaryControlsAreProgressivelyDisclosed()
     {
         NetworkMapPage page;

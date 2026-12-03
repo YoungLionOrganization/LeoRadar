@@ -46,6 +46,9 @@ private:
     void rebuild();
     void updateDetails();
     void updateFilterIndicator();
+    bool securityMode() const;
+    void updateSecurityAssessments();
+    void toggleTrust();
     void updatePerformanceLegend();
     void applyReplay();
     void updateReplayLabels();
@@ -63,6 +66,11 @@ private:
     int m_interfaceIndex{0};
     QVector<HistoryEntry> m_historyEntries;
     MapDetectionHistory m_detectionHistory;
+    QVector<Device> m_liveSecurityBaseline;
+    bool m_hasLiveSecurityBaseline{false};
+    QSet<QString> m_trusted;
+    QMap<quint32, MapDeviceAssessment> m_security;
+    QPushButton *m_trust{};
     MapDetectionHistory m_replayDetection;
     QVector<HistoryEntry> m_timeline;
     MapReplayFrame m_replayFrame;
