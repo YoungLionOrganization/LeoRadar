@@ -3,6 +3,8 @@
 #include <QtTest>
 #include <QThread>
 #include <stdexcept>
+#include <atomic>
+#include <memory>
 
 class ScanControllerTests final : public QObject
 {
@@ -171,6 +173,59 @@ private slots:
         QVERIFY(controller.start(validRequest(), error));
         QTRY_VERIFY(finished);
         QVERIFY(reportedError.contains(QStringLiteral("injected scan failure")));
+    }
+
+    void destructorCancelsAndWaitsForActiveScan()
+    {
+        std::atomic_bool scanStarted{false};
+        std::atomic_bool cancellationObserved{false};
+
+        ScanController::ScanFunction fakeScan =
+            [&scanStarted, &cancellationObserved](
+                const ScanRequest &,
+                const NetworkScanner::CancelCheck &shouldCancel,
+                const NetworkScanner::ResultCallback &,
+                const NetworkScanner::ProgressCallback &) {
+                scanStarted.store(true, std::memory_order_release);
+                while (!shouldCancel())
+                    QThread::msleep(1);
+                cancellationObserved.store(true, std::memory_order_release);
+                ScanReport report;
+                report.cancelled = true;
+                return report;
+            };
+
+        auto controller = std::make_unique<ScanController>(
+            nullptr, fakeScan, [](QString &) { return true; });
+        QString error;
+        QVERIFY(controller->start(validRequest(), error));
+        QTRY_VERIFY_WITH_TIMEOUT(scanStarted.load(std::memory_order_acquire), 2000);
+
+        controller.reset();
+
+        QVERIFY(cancellationObserved.load(std::memory_order_acquire));
+    }
+
+    void allowsAnotherScanAfterPreviousScanFinishes()
+    {
+        ScanController controller(
+            nullptr,
+            [](const ScanRequest &,
+               const NetworkScanner::CancelCheck &,
+               const NetworkScanner::ResultCallback &,
+               const NetworkScanner::ProgressCallback &) {
+                return ScanReport{};
+            },
+            [](QString &) { return true; });
+        int completedScans = 0;
+        connect(&controller, &ScanController::scanFinished, this,
+                [&completedScans](const ScanReport &) { ++completedScans; });
+
+        QString error;
+        QVERIFY(controller.start(validRequest(), error));
+        QTRY_COMPARE_WITH_TIMEOUT(completedScans, 1, 2000);
+        QVERIFY(controller.start(validRequest(), error));
+        QTRY_COMPARE_WITH_TIMEOUT(completedScans, 2, 2000);
     }
 
     void cancellationReachesRunningScan()
