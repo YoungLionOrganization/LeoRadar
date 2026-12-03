@@ -208,6 +208,28 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     languageHint->setWordWrap(true);
     languageLayout->addWidget(languageHint);
     settingsLayout->addWidget(language);
+    auto *about = new QFrame(settings);
+    about->setObjectName("Panel");
+    auto *aboutLayout = new QVBoxLayout(about);
+    aboutLayout->setContentsMargins(16,12,16,12);
+    auto *aboutTitle = new QLabel(QCoreApplication::translate("LeoRadar", "LeoRadar hakkında"),about);
+    aboutTitle->setObjectName("Section");
+    aboutLayout->addWidget(aboutTitle);
+    auto *aboutVersion = new QLabel(QStringLiteral("LeoRadar %1 · GPL-3.0-only · Qt %2")
+        .arg(QCoreApplication::applicationVersion(),QString::fromLatin1(qVersion())),about);
+    aboutVersion->setTextFormat(Qt::PlainText);
+    aboutVersion->setWordWrap(true);
+    aboutVersion->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    aboutLayout->addWidget(aboutVersion);
+    auto *notice = new QLabel(QCoreApplication::translate("LeoRadar",
+        "Alpha sürümü · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir."),about);
+    notice->setWordWrap(true);
+    notice->setObjectName("MetricHint");
+    aboutLayout->addWidget(notice);
+    auto *project = new QLabel(QStringLiteral("<a href=\"https://github.com/YoungLionOrganization/LeoRadar\">GitHub · LeoRadar</a>"),about);
+    project->setOpenExternalLinks(true);
+    aboutLayout->addWidget(project);
+    settingsLayout->addWidget(about);
     settingsLayout->addStretch();
     m_pages->addWidget(settings);
 

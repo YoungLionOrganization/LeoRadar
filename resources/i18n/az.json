@@ -390,5 +390,8 @@
   "Geçmişi görmek için cihaz seçin.": "Tarixçəni görmək üçün cihaz seçin.",
   "MAC yok · Yalnızca IP eşleşmeleri; cihaz kimliği doğrulanmadı.": "MAC yoxdur · Yalnız IP uyğunluğu; cihaz təsdiqlənməyib.",
   "MAC eşleşmeleri · Önceki taramalardaki gözlemler.": "MAC uyğunluğu · Əvvəlki skan müşahidələri.",
-  "Eşleşen geçmiş gözlemi yok.": "Uyğun tarixi müşahidə yoxdur."
+  "Eşleşen geçmiş gözlemi yok.": "Uyğun tarixi müşahidə yoxdur.",
+  "LeoRadar hakkında": "LeoRadar haqqında",
+  "Alpha sürümü · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir.": "Alfa buraxılışı · Yalnız icazəli şəbəkələri skan edin. Fiziki məkan və topologiya eksperimentaldır.",
+  "Harita modu": "Xəritə rejimi"
 }

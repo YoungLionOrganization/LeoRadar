@@ -449,7 +449,7 @@ NetworkMapPage::NetworkMapPage(QWidget *parent, const QString &physicalStoragePa
     controls->addWidget(m_search, 1);
     m_performance = new QComboBox(this);
     m_performance->setObjectName("MapPerformanceLayer");
-    m_performance->setAccessibleName(trMap("Network Performance Heatmap"));
+    m_performance->setAccessibleName(trMap("Harita modu"));
     m_performance->setToolTip(trMap("Network Performance Heatmap"));
     m_performance->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_performance->setMinimumContentsLength(12);

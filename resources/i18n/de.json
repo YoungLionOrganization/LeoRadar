@@ -390,5 +390,8 @@
   "Geçmişi görmek için cihaz seçin.": "Gerät für Verlauf auswählen.",
   "MAC yok · Yalnızca IP eşleşmeleri; cihaz kimliği doğrulanmadı.": "Keine MAC · Nur IP-Treffer; Geräteidentität unbestätigt.",
   "MAC eşleşmeleri · Önceki taramalardaki gözlemler.": "MAC-Treffer · Beobachtungen früherer Scans.",
-  "Eşleşen geçmiş gözlemi yok.": "Keine passende historische Beobachtung."
+  "Eşleşen geçmiş gözlemi yok.": "Keine passende historische Beobachtung.",
+  "LeoRadar hakkında": "Über LeoRadar",
+  "Alpha sürümü · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir.": "Alpha-Version · Nur autorisierte Netze scannen. Standort und Topologie sind experimentell.",
+  "Harita modu": "Kartenmodus"
 }

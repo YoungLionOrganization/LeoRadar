@@ -10,8 +10,12 @@ archive = Path(sys.argv[1])
 target = sys.argv[2]
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
-    with zipfile.ZipFile(archive) as z:
-        z.extractall(root)
+    if target.startswith('macos'):
+        # Preserve framework symlinks and executable modes in app bundles.
+        subprocess.run(['/usr/bin/ditto', '-x', '-k', str(archive.resolve()), str(root)], check=True)
+    else:
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(root)
     package = root / archive.stem
     if not (package / "LICENSE").is_file():
         raise SystemExit("Missing license or unexpected archive root")

@@ -4,6 +4,7 @@
 #include <QLocale>
 
 #include <QApplication>
+#include <QIcon>
 #include <QCommandLineParser>
 #include <QDebug>
 
@@ -13,6 +14,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName("LeoRadar");
     QCoreApplication::setApplicationVersion(QStringLiteral(LEORADAR_VERSION));
     QCoreApplication::setOrganizationName("YoungLionOrganization");
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/leoradar.xpm")));
 
     LanguageManager translator;
 

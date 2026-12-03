@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>xyz.younglion.leoradar</id>
+  <name>LeoRadar</name>
+  <summary>Discover and inspect local IPv4 network devices</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <description><p>LeoRadar displays observed devices, scan history, interactive network maps and experimental topology and physical location views.</p></description>
+  <launchable type="desktop-id">xyz.younglion.leoradar.desktop</launchable>
+  <url type="homepage">https://github.com/YoungLionOrganization/LeoRadar</url>
+  <url type="bugtracker">https://github.com/YoungLionOrganization/LeoRadar/issues</url>
+  <developer id="xyz.younglion"><name>YoungLionOrganization</name></developer>
+  <content_rating type="oars-1.1"/>
+</component>

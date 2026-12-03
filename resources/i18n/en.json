@@ -390,5 +390,8 @@
   "Geçmişi görmek için cihaz seçin.": "Select a device to see its history.",
   "MAC yok · Yalnızca IP eşleşmeleri; cihaz kimliği doğrulanmadı.": "No MAC · IP matches only; device identity unverified.",
   "MAC eşleşmeleri · Önceki taramalardaki gözlemler.": "MAC matches · Observations from previous scans.",
-  "Eşleşen geçmiş gözlemi yok.": "No matching historical observation."
+  "Eşleşen geçmiş gözlemi yok.": "No matching historical observation.",
+  "LeoRadar hakkında": "About LeoRadar",
+  "Alpha sürümü · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir.": "Alpha release · Scan only authorized networks. Physical location and topology are experimental.",
+  "Harita modu": "Map mode"
 }

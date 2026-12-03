@@ -390,5 +390,8 @@
   "Geçmişi görmek için cihaz seçin.": "Выберите устройство для просмотра истории.",
   "MAC yok · Yalnızca IP eşleşmeleri; cihaz kimliği doğrulanmadı.": "Нет MAC · Только совпадения IP; идентичность не подтверждена.",
   "MAC eşleşmeleri · Önceki taramalardaki gözlemler.": "Совпадения MAC · Наблюдения предыдущих сканирований.",
-  "Eşleşen geçmiş gözlemi yok.": "Нет совпадающих наблюдений."
+  "Eşleşen geçmiş gözlemi yok.": "Нет совпадающих наблюдений.",
+  "LeoRadar hakkında": "О LeoRadar",
+  "Alpha sürümü · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir.": "Альфа-версия · Сканируйте только разрешённые сети. Расположение и топология экспериментальны.",
+  "Harita modu": "Режим карты"
 }

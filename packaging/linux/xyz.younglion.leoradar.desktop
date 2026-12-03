@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=LeoRadar
+Comment=Discover and inspect devices on your local network
+Exec=leoradar
+Icon=xyz.younglion.leoradar
+Terminal=false
+Categories=Network;System;Utility;
+Keywords=Network;Scanner;LAN;Radar;
