@@ -719,6 +719,31 @@ private slots:
     }
 #endif
 
+    void scanTreatsProbeOriginatedCancellationAsCancellation()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.0.2.0");
+        request.prefixLength = 28;
+
+        std::atomic<quint32> probeCalls{0};
+        const NetworkScanner::ProbeFunction cancelledProbe =
+            [&probeCalls](const QString &, int,
+                          const NetworkScanner::CancelCheck &) {
+                probeCalls.fetch_add(1, std::memory_order_relaxed);
+                return NetworkScanner::ProbeResult{
+                    NetworkScanner::ProbeOutcome::Cancelled, {}};
+            };
+
+        const ScanReport report = NetworkScanner::scan(
+            request, [] { return false; }, {}, cancelledProbe);
+
+        QVERIFY(probeCalls.load(std::memory_order_relaxed) > 0);
+        QVERIFY(report.results.isEmpty());
+        QVERIFY(report.error.isEmpty());
+        QVERIFY(report.cancelled);
+        QVERIFY(report.completedTargets < report.totalTargets);
+    }
+
     void scanCancelsDuringActiveInjectedProbe()
     {
         ScanRequest request;
