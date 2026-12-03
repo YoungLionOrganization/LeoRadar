@@ -5,7 +5,7 @@
 The source tree is organized by responsibility:
 
 - `src/app/`: application entry point and process setup.
-- `src/ui/`: Qt Widgets presentation, centralized theme tokens and `ThemeManager` (application-wide QSS application, saved theme ID and fallback), the reusable `shell/NavigationRail`, `shell/NetworkToolbar` and `shell/StatusFooter` components, the data-driven `pages/OverviewPage`, `pages/ScannerPage` and `pages/DevicesPage`, reusable widgets, numeric device filtering/sorting, and the tabbed device details widget.
+- `src/ui/`: Qt Widgets presentation, centralized theme tokens and `ThemeManager` (application-wide QSS application, saved theme ID and fallback), the reusable `shell/NavigationRail`, `shell/NetworkToolbar` and `shell/StatusFooter` components, the data-driven `pages/OverviewPage`, `pages/ScannerPage`, `pages/DevicesPage` and `pages/NetworkMapPage`, reusable widgets, numeric device filtering/sorting, and the tabbed device details widget.
 - `src/application/`: `ScanController` owns scan execution lifecycle, cancellation, worker scheduling, progress/result delivery and post-scan neighbor-cache enrichment. `DiscoveryService` owns bounded asynchronous reverse-DNS scheduling, request deduplication and generation-scoped cancellation. `DeviceInventoryService` owns device-inventory use cases and the `DeviceRegistry`, validates/merges observations, and publishes inventory changes. These services keep application orchestration out of widgets.
 - `src/core/`: scan request/report types, bounded ICMP coordination, and the shared device model/registry.
 - `src/discovery/`: discovery-method adapters. The ICMP adapter validates its executable, IPv4 unicast target and bounded timeout before running the platform ping executable through QProcess. The active ARP adapter currently sends one interface-scoped Linux Ethernet/ARP request per target; other platforms return an explicit unsupported result.
@@ -60,3 +60,10 @@ The source tree is organized by responsibility:
 - Reverse DNS uses Qt's asynchronous `QHostInfo::lookupHost()` API. A new scan generation aborts active lookup IDs with `QHostInfo::abortHostLookup()`, clears queued work and rejects late callbacks. Resolver concurrency is capped at eight and the pending queue at 4096 unique addresses; active requests are aborted on generation changes and service destruction. Failed and unchanged hostnames remain silent as before.
 - Vendor lookup, TCP/UDP scanning, persistence, exports and network-map presentation are not part of the current implementation.
 - Further decomposition should follow real feature boundaries; empty placeholder directories and speculative abstractions are intentionally avoided.
+
+## Logical network map
+
+- `core/NetworkMapModel` validates the scan scope, partitions IPv4 observations deterministically, deduplicates by address, and applies typed status and text filters. It performs no network I/O.
+- `NetworkMapPage` receives device upserts and resets from the same inventory service as DevicesPage. MainWindow freezes the successfully submitted CIDR and locally assigned addresses for that scan. Changing the target controls does not relabel previous results.
+- The Qt Graphics View canvas uses native lightweight graphics items, theme tokens, and a coalescing timer. Hidden pages defer rendering; updates preserve zoom and viewport center unless a new scope/filter or explicit selection requires repositioning. Address groups are visual partitions, not physical topology.
+- The map links to the actual device row by IP; explicit navigation reveals the row if a table filter would hide it. Table selection is forwarded to the map. PNG export captures the visible viewport only, bounding memory use by viewport dimensions.

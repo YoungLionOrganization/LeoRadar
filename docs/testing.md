@@ -113,3 +113,9 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 ### Application device inventory tests
 
 `device-inventory-service-tests` verifies application-level observation merging, signal publication, preservation of partial data, rejection without mutation, value-based lookup/snapshots and inventory reset behavior.
+
+## Network Map tests
+
+- `network-map-unit-tests`: deterministic IPv4 sorting, address grouping, deduplication, scope exclusion, typed status and search filters.
+- `ui-network-map-tests`: real Qt scene updates, selection restoration, retained zoom, device navigation signals, filtering, inventory reset, and deferred rendering while hidden.
+- Manual acceptance: scan an authorized local network; open the map during discovery, inspect devices, change theme/language, use mouse-wheel zoom and drag, filter by address group, open a device row, and save a PNG of the visible viewport. Verify that no physical links or gateway are inferred from address grouping.

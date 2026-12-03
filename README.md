@@ -19,7 +19,20 @@
 - Return structured scan reports that distinguish cancellation and execution errors from hosts that simply do not respond.
 - Cancel an active scan.
 - Modern dark Qt Widgets dashboard with a persistent sidebar, adapter selector, overview metrics, searchable device table and contextual device details.
-- Overview, Devices and Scanner navigation; Network Map, History and Settings are clearly marked as in development until their data/features are implemented.
+- Overview, Devices, Network Map, Scanner and Settings navigation; History remains an explicit placeholder.
+- Interactive logical network map with live device observations, address-group and status filters, search, zoom/pan, selection, device navigation, and viewport PNG export.
+
+## Network Map
+
+Open **Network Map** and start a scan (or open the map after scanning). The displayed scope belongs to the last successfully started scan, not to subsequently edited target controls. Hosts are sorted by IPv4 address and grouped by address: scans larger than /24 are visually partitioned into /24 groups; smaller scans retain their actual requested prefix.
+
+- Search by IP, hostname, MAC or vendor; filter by reachability and address group.
+- Use the mouse wheel or zoom buttons, drag the canvas, fit the map or reset the view.
+- Select a device for its metadata; copy its IP or open its row in Devices.
+- Save the current visible viewport as a PNG. It may contain private network identifiers; share only when appropriate.
+- A discovered address matching a local interface is labeled as this device. Unconfirmed reachability is **Unknown**, not Offline.
+
+This is a logical discovery map, not a physical topology or routing graph. Address grouping is not evidence of switches, links, actual subnet boundaries, gateway identity or internet connectivity. No synthetic devices or guessed gateway nodes are created.
 
 ## Scope and safety
 
