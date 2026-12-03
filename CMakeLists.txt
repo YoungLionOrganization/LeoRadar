@@ -105,6 +105,12 @@ include(CTest)
 if(BUILD_TESTING)
     find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
 
+    add_executable(leoradar-history-tests tests/unit/test_scan_history.cpp)
+    target_link_libraries(leoradar-history-tests PRIVATE leoradar_core Qt6::Test)
+    leoradar_enable_warnings(leoradar-history-tests)
+    add_test(NAME scan-history-unit-tests COMMAND leoradar-history-tests)
+    set_tests_properties(scan-history-unit-tests PROPERTIES TIMEOUT 20)
+
     add_executable(leoradar-network-map-tests tests/unit/test_network_map.cpp)
     target_link_libraries(leoradar-network-map-tests PRIVATE leoradar_core Qt6::Test)
     leoradar_enable_warnings(leoradar-network-map-tests)
