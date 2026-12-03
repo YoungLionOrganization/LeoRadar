@@ -74,6 +74,8 @@ qt_add_executable(leoradar
     src/ui/pages/devices_page.h
     src/ui/pages/network_map_page.cpp
     src/ui/pages/network_map_page.h
+    src/ui/pages/history_page.cpp
+    src/ui/pages/history_page.h
     src/ui/widgets/metric_card.cpp
     src/ui/widgets/metric_card.h
     src/ui/widgets/placeholder_page.cpp

@@ -10,6 +10,10 @@
 #include "pages/scanner_page.h"
 #include "pages/devices_page.h"
 #include "pages/network_map_page.h"
+#include "pages/history_page.h"
+#include <QStandardPaths>
+#include <QDir>
+#include <QUuid>
 #include <QNetworkInterface>
 #include "device_details_widget.h"
 #include "theme_manager.h"
@@ -114,8 +118,23 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
         setScanActionsEnabled(!m_stopButton->isEnabled() && !target.trimmed().isEmpty());
     });
     m_pages->addWidget(m_scannerPage);
-    m_pages->addWidget(createPlaceholderPage(QCoreApplication::translate("LeoRadar", "Geçmiş"),
-        QCoreApplication::translate("LeoRadar", "Tarama geçmişi, yerel kayıt altyapısı ve sonuçları yeniden açma desteği tamamlandığında etkinleştirilecek.")));
+    m_historyPage = new HistoryPage;
+    m_pages->addWidget(m_historyPage);
+    const QString historyPath = QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath("scan-history.json");
+    m_history = std::make_unique<ScanHistory>(historyPath);
+    QString historyError;
+    if (!m_history->load(historyError)) m_historyPage->setStorageError(historyError);
+    m_historyPage->setEntries(m_history->entries());
+    connect(m_historyPage, &HistoryPage::removeRequested, this, [this](const QString &id) {
+        QString error;
+        if (m_history->remove(id,error)) m_historyPage->setEntries(m_history->entries());
+        m_historyPage->setStorageError(error);
+    });
+    connect(m_historyPage, &HistoryPage::clearRequested, this, [this] {
+        QString error;
+        if (m_history->clear(error)) m_historyPage->setEntries(m_history->entries());
+        m_historyPage->setStorageError(error);
+    });
     auto *settings = new QWidget;
     auto *settingsLayout = new QVBoxLayout(settings);
     settingsLayout->setContentsMargins(4, 8, 4, 8);
@@ -339,6 +358,13 @@ void MainWindow::startScan()
         return;
     }
 
+    m_pendingHistory.emplace();
+    m_pendingHistory->id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    m_pendingHistory->startedUtc = QDateTime::currentDateTimeUtc();
+    m_pendingHistory->request = request;
+    m_pendingHistory->target = QStringLiteral("%1/%2").arg(request.network.toString()).arg(request.prefixLength);
+    m_pendingHistory->adapter = customTarget ? QString() : m_interfaceCombo->currentText();
+    m_scanTimer.start();
     ++m_scanGeneration;
     m_discoveryService->beginGeneration(m_scanGeneration);
     m_deviceInventory->clear();
@@ -396,6 +422,16 @@ void MainWindow::handleScanFinished(const ScanReport &report)
             message += QCoreApplication::translate("LeoRadar", " MAC bilgisi alınamadı: ") + neighborError;
         return message;
     });
+    if (m_pendingHistory) {
+        m_pendingHistory->durationMs = m_scanTimer.elapsed();
+        m_pendingHistory->report = report;
+        m_pendingHistory->devices = m_deviceInventory->snapshot();
+        QString error;
+        if (m_history->append(*m_pendingHistory,error))
+            m_historyPage->setEntries(m_history->entries());
+        m_historyPage->setStorageError(error);
+        m_pendingHistory.reset();
+    }
     m_progress->hide();
     setScanning(false);
 }
@@ -484,6 +520,7 @@ void MainWindow::refreshLanguage()
 {
     m_devicesPage->retranslateDynamic();
     m_mapPage->retranslate();
+    m_historyPage->retranslate();
     QHostAddress address;
     const auto device = address.setAddress(m_devicesPage->detailsWidget()->ipAddress())
         ? m_deviceInventory->find(address) : std::optional<Device>{};

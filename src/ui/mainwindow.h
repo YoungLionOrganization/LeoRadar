@@ -2,6 +2,9 @@
 
 #include "scanner.h"
 #include "device.h"
+#include "scan_history.h"
+#include <QElapsedTimer>
+#include <memory>
 
 #include <QMainWindow>
 #include <functional>
@@ -16,6 +19,7 @@ class OverviewPage;
 class ScannerPage;
 class DevicesPage;
 class NetworkMapPage;
+class HistoryPage;
 class ScanController;
 class DiscoveryService;
 class DeviceInventoryService;
@@ -64,6 +68,10 @@ private:
     ScannerPage *m_scannerPage{};
     DevicesPage *m_devicesPage{};
     NetworkMapPage *m_mapPage{};
+    HistoryPage *m_historyPage{};
+    std::unique_ptr<ScanHistory> m_history;
+    std::optional<HistoryEntry> m_pendingHistory;
+    QElapsedTimer m_scanTimer;
     NavigationRail *m_navigation{};
     ScanController *m_scanController{};
     DiscoveryService *m_discoveryService{};
