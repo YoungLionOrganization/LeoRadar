@@ -53,7 +53,7 @@ is unknown). Choose **Device & security** from the map-mode selector to show est
 device types and review signals instead of performance values. Classification is based
 on hostname patterns and available manufacturer hints, not verified device identity.
 The inspector explains the available evidence and confidence. Generic vendor names
-alone do not establish a device type; conflicting classification hints yield unknown.
+alone do not establish a device type; conflicting classification hints yield unknown. The classifier ignores DNS suffixes, recognizes mobile model families (including OPPO A/Reno/Find, TECNO Spark/Camon/Pova, Redmi, Xiaomi Pad and Galaxy Tab), and uses local interface addresses as low-confidence computer hints for otherwise unidentified live hosts. The gateway hostname is a router hint, not verified routing topology.
 
 The live security view compares observations with the latest complete prior scan of
 the same CIDR and interface index, captured before the current scan. Historical

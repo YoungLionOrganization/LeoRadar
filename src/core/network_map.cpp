@@ -214,11 +214,14 @@ QString NetworkSecurityModel::identity(const Device &device)
     return mac;
 }
 
-MapDeviceAssessment NetworkSecurityModel::classify(const Device &device)
+MapDeviceAssessment NetworkSecurityModel::classify(const Device &device, bool localAddress)
 {
     using K = MapDeviceKind;
     MapDeviceAssessment result;
-    const QString hostname = device.hostname.toLower();
+    result.localAddressEvidence = localAddress;
+    // Ignore DNS suffixes: only the host label describes the device.
+    QString hostname = device.hostname.trimmed().toLower().section('.', 0, 0);
+    hostname.replace(QRegularExpression(QStringLiteral("[_\\s]+")), QStringLiteral("-"));
     const QString vendor = device.vendor.toLower();
     struct Rule { K kind; const char *pattern; };
     static const Rule rules[] = {
@@ -229,22 +232,33 @@ MapDeviceAssessment NetworkSecurityModel::classify(const Device &device)
         {K::Router, "router|gateway|openwrt|mikrotik"},
         {K::Switch, "switch"},
         {K::VirtualMachine, "vm|virtualbox|vmware|qemu|hyperv|hyper-v"},
-        {K::Tablet, "ipad|tablet"},
-        {K::Phone, "iphone|android|phone|pixel|galaxy"},
-        {K::Television, "smart[-_ ]?tv|tv|chromecast|roku"},
+        {K::Tablet, "ipad[a-z0-9]*|tablet|(?:xiaomi|redmi|oppo|oneplus|realme|honor|lenovo|huawei)[- ]?pad[a-z0-9]*|galaxy[- ]?tab[a-z0-9]*|matepad[a-z0-9]*|kindle"},
+        {K::Phone, "iphone[a-z0-9]*|android[a-z0-9]*|phone|pixel[0-9]*|galaxy[- ]?(?!tab)[aszmf][0-9]+[a-z0-9]*|redmi[- ]?(?!pad)(?:note|k[0-9]|[0-9])[a-z0-9]*|oppo[- ]?[afkr][0-9]+[a-z0-9]*|oppo[- ]?(?:reno|find)[a-z0-9]*|tecno[- ]?(?:spark|camon|pova|phantom|pop)[a-z0-9]*|infinix[- ]?(?:hot|note|zero|smart|gt)[a-z0-9]*|poco[- ]?[xfcm][0-9]+[a-z0-9]*|realme[- ]?[0-9]+[a-z0-9]*|oneplus[- ]?(?:nord|[0-9]+)[a-z0-9]*"},
+        {K::Television, "smart[- ]?tv|tv[0-9]*|chromecast|roku|bravia|android[- ]?tv|fire[- ]?tv"},
         {K::Server, "server|proxmox|pve"},
-        {K::IoT, "esp32|esp8266|tasmota|shelly|sensor|smartplug|iot"},
-        {K::Computer, "desktop|laptop|workstation|macbook|thinkpad|pc|imac"}
+        {K::IoT, "esp32[a-z0-9]*|esp8266[a-z0-9]*|tasmota|shelly[a-z0-9]*|sensor[0-9]*|smart[- ]?plug|iot"},
+        {K::Computer, "desktop[0-9]*|laptop[0-9]*|workstation[0-9]*|macbook[a-z0-9]*|thinkpad[a-z0-9]*|pc[0-9]*|imac[a-z0-9]*|ubuntu|debian|fedora|cachyos|archlinux"}
     };
     for (const auto &rule : rules) {
-        const QRegularExpression pattern(QStringLiteral("(?:^|[^a-z])(?:%1)(?:[^a-z]|$)")
+        const QRegularExpression pattern(QStringLiteral("(?:^|[^a-z0-9])(?:%1)(?:[^a-z0-9]|$)")
             .arg(QString::fromLatin1(rule.pattern)));
         if (!pattern.match(hostname).hasMatch()) continue;
-        if (result.kind != K::Unknown && result.kind != rule.kind)
-            return {};
+        if (result.kind == K::Tablet && rule.kind == K::Phone) continue;
+        if (result.kind == K::Phone && rule.kind == K::Television
+            && hostname.contains(QStringLiteral("android-tv"))) {
+            result.kind = K::Television;
+            continue;
+        }
+        if (result.kind != K::Unknown && result.kind != rule.kind) return {};
         result.kind = rule.kind;
         result.hostnameEvidence = true;
         result.confidence = MapDeviceConfidence::Medium;
+    }
+    static const QRegularExpression mobileBrand(QStringLiteral("^(?:oppo|tecno|infinix|realme|oneplus|redmi)(?:-|$)"));
+    if (result.kind == K::Unknown && mobileBrand.match(hostname).hasMatch()) {
+        result.kind = K::Phone;
+        result.hostnameEvidence = true;
+        result.confidence = MapDeviceConfidence::Low;
     }
     // Manufacturer strings are hints only. General-purpose vendors are not device types.
     static const Rule vendorRules[] = {
@@ -261,11 +275,15 @@ MapDeviceAssessment NetworkSecurityModel::classify(const Device &device)
         result.vendorEvidence = true;
         if (!result.hostnameEvidence) result.confidence = MapDeviceConfidence::Low;
     }
+    if (result.kind == K::Unknown && localAddress) {
+        result.kind = K::Computer;
+        result.confidence = MapDeviceConfidence::Low;
+    }
     return result;
 }
 
 QMap<quint32, MapDeviceAssessment> NetworkSecurityModel::assess(const QVector<Device> &devices,
-    const QVector<Device> &baseline, bool hasBaseline, const QSet<QString> &trusted)
+    const QVector<Device> &baseline, bool hasBaseline, const QSet<QString> &trusted, const QSet<QString> &localAddresses)
 {
     QMap<quint32, QString> oldAddresses;
     QSet<QString> oldIdentities;
@@ -282,7 +300,7 @@ QMap<quint32, MapDeviceAssessment> NetworkSecurityModel::assess(const QVector<De
     QMap<quint32, MapDeviceAssessment> result;
     for (const auto &d : devices) {
         if (d.address.protocol() != QAbstractSocket::IPv4Protocol) continue;
-        auto assessment = classify(d);
+        auto assessment = classify(d, localAddresses.contains(d.address.toString()));
         const auto ip = d.address.toIPv4Address();
         const auto mac = identity(d);
         assessment.trusted = !mac.isEmpty() && trusted.contains(mac);

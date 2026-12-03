@@ -858,7 +858,7 @@ void NetworkMapPage::updateSecurityAssessments()
             if (m_prefix >= 20 && m_prefix <= 30 && d.address.isInSubnet(m_scope, m_prefix))
                 scoped.append(d);
         m_security = NetworkSecurityModel::assess(scoped, m_liveSecurityBaseline,
-            m_hasLiveSecurityBaseline, m_trusted);
+            m_hasLiveSecurityBaseline, m_trusted, m_localAddresses);
         return;
     }
     const int index = m_timeSlider->value();
@@ -1178,8 +1178,9 @@ void NetworkMapPage::updateDetails()
             }
         }
     }
-    const auto assessment = m_security.value(d.address.toIPv4Address(), NetworkSecurityModel::classify(d));
+    const auto assessment = m_security.value(d.address.toIPv4Address(), NetworkSecurityModel::classify(d, !historical && m_localAddresses.contains(d.address.toString())));
     details += QLatin1Char('\n') + kindText(assessment.kind) + QStringLiteral(" · ") + confidenceText(assessment.confidence);
+    if (assessment.localAddressEvidence) details += QStringLiteral(" · ") + trMap("Bu cihaz");
     if (securityMode()) {
         details += QLatin1Char('\n') + securitySignals(assessment).join(QStringLiteral(" · "));
         if (assessment.hostnameEvidence) details += QStringLiteral(" · ") + trMap("Ana makine adı kanıtı");

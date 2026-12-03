@@ -82,6 +82,7 @@ struct MapDeviceAssessment {
     MapDeviceConfidence confidence{MapDeviceConfidence::Unknown};
     bool hostnameEvidence{false};
     bool vendorEvidence{false};
+    bool localAddressEvidence{false};
     bool trusted{false};
     bool newlyObserved{false};
     bool addressReassigned{false};
@@ -92,7 +93,7 @@ class NetworkSecurityModel final
 {
 public:
     static QString identity(const Device &device);
-    static MapDeviceAssessment classify(const Device &device);
+    static MapDeviceAssessment classify(const Device &device, bool localAddress = false);
     static QMap<quint32, MapDeviceAssessment> assess(const QVector<Device> &devices,
-        const QVector<Device> &baseline, bool hasBaseline, const QSet<QString> &trusted = {});
+        const QVector<Device> &baseline, bool hasBaseline, const QSet<QString> &trusted = {}, const QSet<QString> &localAddresses = {});
 };

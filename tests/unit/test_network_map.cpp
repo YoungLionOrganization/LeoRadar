@@ -6,6 +6,37 @@ class NetworkMapTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void recognizesRealWorldHostnames()
+    {
+        using K = MapDeviceKind;
+        const QVector<QPair<QString, K>> cases = {
+            {"OPPO-A5i.netis.cc", K::Phone},
+            {"TECNO-SPARK-40-Pro.netis.cc", K::Phone},
+            {"Android_PQPSFQFD.local", K::Phone},
+            {"Xiaomi-Pad-7.netis.cc", K::Tablet},
+            {"redmi7.netis.cc", K::Phone},
+            {"_gateway", K::Router},
+            {"Galaxy-Tab-S9.local", K::Tablet},
+            {"Android-TV.local", K::Television},
+            {"ESP32S3.local", K::IoT},
+            {"DESKTOP-ABC.local", K::Computer},
+            {"random-host.router.example", K::Unknown},
+            {"cavan.netis.cc", K::Unknown}
+        };
+        for (const auto &entry : cases) {
+            Device d; d.hostname = entry.first;
+            QCOMPARE(int(NetworkSecurityModel::classify(d).kind), int(entry.second));
+        }
+        Device local; local.hostname = "cavan"; local.address = QHostAddress("192.168.1.107");
+        const auto a = NetworkSecurityModel::assess({local}, {}, false, {}, {local.address.toString()})
+            .value(local.address.toIPv4Address());
+        QVERIFY(a.kind == K::Computer && a.localAddressEvidence);
+        QVERIFY(a.confidence == MapDeviceConfidence::Low);
+        local.hostname = "OPPO-Pad-2";
+        QVERIFY(NetworkSecurityModel::classify(local).kind == K::Tablet);
+        local.hostname = "random"; local.vendor = "Xiaomi";
+        QVERIFY(NetworkSecurityModel::classify(local).kind == K::Unknown);
+    }
     void securityClassificationAndEvidence()
     {
         Device d; d.address = QHostAddress("192.168.1.2");
