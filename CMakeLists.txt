@@ -28,6 +28,8 @@ add_library(leoradar_core STATIC
     src/discovery/active_arp_probe.h
     src/core/device.cpp
     src/core/device.h
+    src/core/network_map.cpp
+    src/core/network_map.h
     src/platform/neighbor_table.cpp
     src/platform/neighbor_table.h
     src/platform/network_interface_discovery.cpp
@@ -96,6 +98,12 @@ install(FILES LICENSE DESTINATION .)
 include(CTest)
 if(BUILD_TESTING)
     find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
+
+    add_executable(leoradar-network-map-tests tests/unit/test_network_map.cpp)
+    target_link_libraries(leoradar-network-map-tests PRIVATE leoradar_core Qt6::Test)
+    leoradar_enable_warnings(leoradar-network-map-tests)
+    add_test(NAME network-map-unit-tests COMMAND leoradar-network-map-tests)
+    set_tests_properties(network-map-unit-tests PROPERTIES TIMEOUT 20)
 
     add_executable(leoradar-tests
         tests/unit/test_scanner.cpp
