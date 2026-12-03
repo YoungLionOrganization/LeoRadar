@@ -29,11 +29,27 @@ private slots:
         QVERIFY(qAbs(estimates.value(mac).position.x()-0.3)<0.001);
         QVERIFY(qAbs(estimates.value(mac).position.y()-0.4)<0.001);
         QVERIFY(PhysicalLocation::estimates(feed,layout,now.addSecs(60)).isEmpty());
+        auto observations=feed.value("observations").toArray();
+        auto rssi=observations[0].toObject();
+        rssi.remove("distanceMeters");
+        rssi["rssiDbm"]=-40.0-20.0*std::log10(5.0);
+        rssi["referenceDbmAt1m"]=-40;
+        rssi["pathLossExponent"]=2;
+        observations[0]=rssi;
+        feed["observations"]=observations;
+        QVERIFY(PhysicalLocation::estimates(feed,layout,now).contains(mac));
+        rssi.remove("referenceDbmAt1m");
+        observations[0]=rssi;
+        feed["observations"]=observations;
+        QVERIFY(PhysicalLocation::estimates(feed,layout,now).isEmpty());
+        rssi["referenceDbmAt1m"]=-40;
+        observations[0]=rssi;
+        feed["observations"]=observations;
         auto anchors=feed.value("anchors").toArray(); anchors[2]=QJsonObject{{"id","c"},{"xMeters",5},{"yMeters",0}};
         feed["anchors"]=anchors;
         QVERIFY(PhysicalLocation::estimates(feed,layout,now).isEmpty());
-        const auto signals=PhysicalLocation::stationSignals("Station aa:bb:cc:11:22:33 (on wlan0)\n\tsignal: -54 [-54] dBm\n\tsignal avg: -60 dBm\n");
-        QCOMPARE(signals.value(mac),-54);
+        const auto readings=PhysicalLocation::stationSignals("Station aa:bb:cc:11:22:33 (on wlan0)\n\tsignal: -54 [-54] dBm\n\tsignal avg: -60 dBm\n");
+        QCOMPARE(readings.value(mac),-54);
     }
 
     void physicalMapPersistsOnlyExplicitMacPlacement()

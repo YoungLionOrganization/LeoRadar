@@ -70,8 +70,53 @@ Ordinary LAN scans do not provide physical coordinates. The map does not infer
 rooms from IP addresses, latency, or hostname. A manually placed mobile device may
 have moved since the user last annotated it. Time Machine shows historical device
 observations but does not apply current physical annotations to old snapshots.
-Automatic RSSI/RTT/BLE/UWB/GPS positioning, calibrated distances and historical
-position tracking require additional measurement and are not implemented.
+**Automatic location:** while the live physical view is open, LeoRadar refreshes
+local Wi-Fi peer RSSI on Linux using read-only `iw dev <interface> station dump`
+when the command and driver permit it. A managed Wi-Fi client generally sees
+only its AP, not the other wireless clients. RSSI is shown only for matching
+MACs; a single signal is never converted to a coordinate.
+
+For automatic coordinates, a trusted local hardware/controller adapter can
+atomically publish `physical-map/ranging.json` alongside `layout.json`.
+LeoRadar reads it every five seconds. The feed describes one floor, its actual
+width and height in meters, known anchor coordinates and simultaneous per-MAC
+range observations. At least three distinct, non-collinear anchors are required.
+Calibrated RSSI can also be supplied per observation instead of a range; no
+default path-loss calibration is assumed. Out-of-bounds estimates, stale data
+(older than 30 seconds), duplicate anchor observations and inconsistent ranges
+(RMS residual above 3 m) are rejected. The residual is a fit diagnostic, not
+a guaranteed position error. Manual placements override estimates and estimates
+are not written into the persistent layout or replay history.
+
+Example feed schema (illustrative synthetic test data only; replace the UUID,
+timestamp, geometry and measurements with real provider data):
+
+```json
+{
+  "schema": 1,
+  "floor": "<existing floor UUID from layout.json>",
+  "measuredUtc": "<current ISO-8601 UTC timestamp>",
+  "widthMeters": 10,
+  "heightMeters": 10,
+  "anchors": [
+    {"id":"a","xMeters":0,"yMeters":0},
+    {"id":"b","xMeters":10,"yMeters":0},
+    {"id":"c","xMeters":0,"yMeters":10}
+  ],
+  "observations": [
+    {"mac":"aa:bb:cc:11:22:33","anchor":"a","distanceMeters":5},
+    {"mac":"aa:bb:cc:11:22:33","anchor":"b","distanceMeters":8.06225775},
+    {"mac":"aa:bb:cc:11:22:33","anchor":"c","distanceMeters":6.70820393}
+  ]
+}
+```
+
+Alternatively, a calibrated RSSI observation has `rssiDbm`,
+`referenceDbmAt1m` and `pathLossExponent` rather than `distanceMeters`.
+These values must come from an actual measurement and calibration. No remote
+router/controller adapter, Wi-Fi RTT, BLE, UWB or GPS driver is bundled yet.
+Windows and macOS can consume the same local ranging feed; the direct `iw`
+collector is Linux-only. No measurements or floor plans are uploaded.
 
 ### Intelligent Device & Security Map
 

@@ -799,6 +799,15 @@ NetworkMapPage::NetworkMapPage(QWidget *parent, const QString &physicalStoragePa
     rebuild();
 }
 
+NetworkMapPage::~NetworkMapPage()
+{
+    if (m_wirelessProcess) {
+        disconnect(m_wirelessProcess,nullptr,this,nullptr);
+        m_wirelessProcess->kill();
+        m_wirelessProcess->waitForFinished(1000);
+    }
+}
+
 void NetworkMapPage::setScope(const QHostAddress &network, int prefix, const QSet<QString> &localAddresses, int interfaceIndex)
 {
     m_scope = network;
@@ -891,6 +900,7 @@ void NetworkMapPage::applyReplay()
     }
     updateReplayLabels();
     refreshPhysicalControls();
+    if (physicalMode() && !isReplay()) refreshAutomaticLocation();
     updatePerformanceLegend();
     updateSecurityAssessments();
     updateDetails();
@@ -1003,10 +1013,20 @@ void NetworkMapPage::updatePerformanceLegend()
         legend = trMap("Bu katman için ek ölçüm kaynağı gerekiyor. Gri: ölçüm yok.");
         break;
     }
-    if (physicalMode()) legend = isReplay() ? trMap("Geçmiş fiziksel konum kaydedilmedi.")
-        : !m_physicalWritable ? trMap("Kat planı okunamadı. Kayıtlar korunuyor.")
-        : trMap("Otomatik konum: %1 · Wi-Fi ölçümü: %2").arg(m_autoLocations.size()).arg(m_stationSignals.size())
-          + QStringLiteral(" · ") + trMap("Elle yerleştirme · Cihazı plana sürükleyin.");
+    if (physicalMode()) {
+        int estimated=0, measured=0;
+        for (const auto &d:m_devices) {
+            if (!d.address.isInSubnet(m_scope,m_prefix)) continue;
+            const auto mac=NetworkSecurityModel::identity(d);
+            if (m_stationSignals.contains(mac)) ++measured;
+            if (!m_physical.location(d) && !m_security.value(d.address.toIPv4Address()).multipleAddresses
+                && m_autoLocations.contains(mac) && m_physical.hasFloor(m_autoLocations.value(mac).floorId)) ++estimated;
+        }
+        legend = isReplay() ? trMap("Geçmiş fiziksel konum kaydedilmedi.")
+            : !m_physicalWritable ? trMap("Kat planı okunamadı. Kayıtlar korunuyor.")
+            : trMap("Otomatik konum: %1 · Wi-Fi ölçümü: %2").arg(estimated).arg(measured)
+              + QStringLiteral(" · ") + trMap("Elle yerleştirme · Cihazı plana sürükleyin.");
+    }
     if (securityMode()) legend = trMap("Sarı: inceleme sinyali · Yeşil: kullanıcı işareti · Gri: değerlendirilmedi");
     m_performanceLegend->setText(legend);
     m_performanceLegend->setVisible(!legend.isEmpty());
@@ -1300,7 +1320,8 @@ void NetworkMapPage::updateDetails()
     if (physicalMode() && !historical) {
         const auto mac = NetworkSecurityModel::identity(d);
         const auto estimate = m_autoLocations.constFind(mac);
-        const bool automatic = !assessment.multipleAddresses && estimate != m_autoLocations.cend();
+        const bool automatic = !assessment.multipleAddresses && estimate != m_autoLocations.cend()
+            && m_physical.hasFloor(estimate->floorId);
         if (location && !assessment.multipleAddresses) {
             QString floorName;
             for (const auto &floor : m_physical.floors)
@@ -1617,7 +1638,7 @@ void NetworkMapPage::rebuildPhysical(const QVector<NetworkMapGroup> &groups, con
             const auto mac = NetworkSecurityModel::identity(device);
             const auto estimate = m_autoLocations.constFind(mac);
             const bool automatic = !historical && !location && !assessment.multipleAddresses
-                && estimate != m_autoLocations.cend();
+                && estimate != m_autoLocations.cend() && m_physical.hasFloor(estimate->floorId);
             if (automatic) location = PhysicalPlacement{estimate->floorId,estimate->position,{}};
             const bool placed = hasFloor && location && location->floorId == floor && !assessment.multipleAddresses;
             const QString status = placed ? (automatic ? trMap("Otomatik tahmin")
@@ -1698,6 +1719,7 @@ void NetworkMapPage::refreshAutomaticLocation()
     scheduleUpdate();
 #ifdef Q_OS_LINUX
     if (m_wirelessProcess) return;
+    m_stationSignals.clear();
     m_pendingSignals.clear();
     m_wirelessInterfaces.clear();
     for (const auto &iface:QNetworkInterface::allInterfaces()) {

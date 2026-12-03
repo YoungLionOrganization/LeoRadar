@@ -35,7 +35,7 @@ std::optional<PhysicalEstimate> solve(const QString &floor, double width, double
         xx+=x*x; xy+=x*y; yy+=y*y; xb+=x*b; yb+=y*b;
     }
     const double det=xx*yy-xy*xy;
-    if (xx<=0 || yy<=0 || det<=0.01*xx*yy) return std::nullopt;
+    if (xx<=0 || yy<=0 || det<=0.0025*(xx+yy)*(xx+yy)) return std::nullopt;
     const double x=(yy*xb-xy*yb)/det, y=(xx*yb-xy*xb)/det;
     if (!std::isfinite(x)||!std::isfinite(y)||x<0||x>width||y<0||y>height) return std::nullopt;
     double sum=0;
@@ -75,7 +75,19 @@ QMap<QString, PhysicalEstimate> PhysicalLocation::estimates(const QJsonObject &f
     for (const auto &value:observations) {
         const auto o=value.toObject(); const auto mac=macKey(o.value("mac").toString());
         const auto anchor=o.value("anchor").toString(); double distance=0;
-        if (mac.isEmpty()||!positions.contains(anchor)||!number(o,"distanceMeters",distance,0,1000)) continue;
+        if (mac.isEmpty() || !positions.contains(anchor)) continue;
+        if (o.contains("distanceMeters")) {
+            if (!number(o,"distanceMeters",distance,0,1000)) continue;
+        } else {
+            // RSSI ranging is optional and requires explicit per-link calibration.
+            // A single generic transmit-power assumption is not a distance measurement.
+            double rssi=0, reference=0, exponent=0;
+            if (!number(o,"rssiDbm",rssi,-127,-1)
+                || !number(o,"referenceDbmAt1m",reference,-100,-1)
+                || !number(o,"pathLossExponent",exponent,1,6)) continue;
+            distance=std::pow(10.0,(reference-rssi)/(10.0*exponent));
+            if (!std::isfinite(distance) || distance>1000) continue;
+        }
         auto &ranges=byDevice[mac];
         if (ranges.contains(anchor)) { invalid.insert(mac); continue; }
         ranges.insert(anchor,{positions.value(anchor),distance});

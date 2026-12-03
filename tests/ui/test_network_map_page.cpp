@@ -14,11 +14,54 @@
 #include <QTemporaryDir>
 #include <QFile>
 #include <QJsonDocument>
+#include <QJsonArray>
+#include <cmath>
 
 class NetworkMapPageTests final : public QObject
 {
     Q_OBJECT
 private slots:
+    void physicalModeDisplaysAutomaticEstimateWithoutPersistingIt()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        PhysicalMap model;
+        const auto floor=model.addFloor("Office");
+        Device d; d.address=QHostAddress("192.168.1.2"); d.macAddress="aa:bb:cc:11:22:33";
+        const auto writeJson=[&directory](const QString &name,const QJsonObject &object){
+            QFile file(directory.filePath(name));
+            const auto bytes=QJsonDocument(object).toJson();
+            return file.open(QIODevice::WriteOnly) && file.write(bytes)==bytes.size();
+        };
+        QVERIFY(writeJson("layout.json",model.toJson()));
+        const QJsonObject feed{{"schema",1},{"floor",floor},
+            {"measuredUtc",QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},
+            {"widthMeters",10},{"heightMeters",10},
+            {"anchors",QJsonArray{QJsonObject{{"id","a"},{"xMeters",0},{"yMeters",0}},
+                QJsonObject{{"id","b"},{"xMeters",10},{"yMeters",0}},
+                QJsonObject{{"id","c"},{"xMeters",0},{"yMeters",10}}}},
+            {"observations",QJsonArray{QJsonObject{{"mac",d.macAddress},{"anchor","a"},{"distanceMeters",5}},
+                QJsonObject{{"mac",d.macAddress},{"anchor","b"},{"distanceMeters",std::sqrt(65.0)}},
+                QJsonObject{{"mac",d.macAddress},{"anchor","c"},{"distanceMeters",std::sqrt(45.0)}}}}};
+        QVERIFY(writeJson("ranging.json",feed));
+        NetworkMapPage page(nullptr,directory.path());
+        page.resize(1000,700);
+        page.show();
+        page.setScope(QHostAddress("192.168.1.0"),24);
+        page.upsertDevice(d);
+        auto *mode=page.findChild<QComboBox *>("MapPerformanceLayer");
+        auto *view=page.findChild<QGraphicsView *>("NetworkMapView");
+        QVERIFY(mode && view);
+        mode->setCurrentIndex(mode->findText(QStringLiteral("Fiziksel konum")));
+        page.selectAddress(d.address.toString());
+        QTRY_VERIFY(!view->scene()->selectedItems().isEmpty());
+        QTRY_VERIFY(view->scene()->selectedItems().first()->data(7).toBool());
+        QFile file(directory.filePath("layout.json"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const auto restored=PhysicalMap::fromJson(QJsonDocument::fromJson(file.readAll()).object());
+        QVERIFY(restored && !restored->location(d));
+    }
+
     void physicalModeShowsOnlyExplicitLiveLocations()
     {
         QTemporaryDir directory;

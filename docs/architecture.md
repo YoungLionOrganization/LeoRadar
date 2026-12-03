@@ -87,3 +87,7 @@ The replay model orders saved scan attempts by UTC timestamp and compares comple
 ## Physical Location Map
 
 `PhysicalMap` is a Qt Core model for UUID-addressed floors, normalized manual coordinates and optional room labels. MAC-keyed annotations survive DHCP changes and are independent of scan history. It validates versioned JSON, capacity limits and coordinates; floor removal also removes its annotations. The map page owns local atomic metadata persistence and imported raster plan copies. Graphics items support manual drag placement; rebuilding is deferred while an item owns the mouse grab. The physical view reuses the existing classified device thumbnails and search/status filters. Historical snapshots do not show or edit present-day physical coordinates. No location telemetry is inferred from LAN scans.
+
+### Automatic physical location
+
+`PhysicalLocation` validates a local versioned ranging feed, computes a linear least-squares 2D multilateration estimate from fresh calibrated distance or RSSI-derived ranges, and rejects degenerate geometry, stale timestamps and large range residuals. Its normalized estimates are volatile, subordinate to explicit manual annotations, and excluded from replay. A bounded asynchronous Linux `iw station dump` collector obtains actual local peer RSSI; the strongest observed value per MAC is shown as a signal, not a location. No remote controller credentials or arbitrary network endpoints are assumed. External adapters must supply real calibrated telemetry to enable automatic coordinates.
