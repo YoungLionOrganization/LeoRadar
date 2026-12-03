@@ -2,7 +2,7 @@
 
 **LeoRadar** is a cross-platform desktop application for discovering devices on your local IPv4 network. It is developed by YoungLionOrganization with C++20 and Qt 6.
 
-> Current status: early development. The first milestone provides network-adapter selection, one-click local IPv4 scanning, concurrent ICMP discovery, existing ARP-cache MAC enrichment, live incremental results, and CIDR and scan-request validation tests.
+> Current status: **v0.1.0-alpha.1 candidate**. This is an early public preview, not a stable security-monitoring product. See [installation instructions](docs/installation.md), [release notes](releases/notes/v0.1.0-alpha.1.md) and [release checklist](docs/release-checklist.md).
 
 ## Features
 
@@ -10,12 +10,14 @@
 - Start scanning the selected adapter's local IPv4 network with one click; the subnet is calculated automatically.
 - Discover responding hosts using ICMP echo requests.
 - Enrich discovered devices with MAC addresses from the operating system's existing IPv4 neighbor cache when available (Linux rtnetlink, Windows IP Helper, macOS route table).
-- Resolve hostnames where reverse DNS is available.
+- Resolve hostnames where reverse DNS is available. Optional mDNS/SSDP discovery queries the selected local IPv4 network, with bounded response collection; it does not fetch UPnP device-description URLs.
+- Optional Linux active ARP fallback for hosts that do not answer ICMP (requires suitable CAP_NET_RAW privileges). A failure is reported without disabling the remaining ICMP scan.
+- Resolve manufacturers from locally available IEEE MA-L OUI data; locally administered and multicast MACs are not assigned manufacturers. The database is not bundled.
 - Run probes concurrently with a fixed-size worker pool (up to 32 workers) instead of queuing one task per address.
 - Show truthful target-completion progress while the scan runs, including partial progress when cancelled.
 - Stop active ping subprocesses promptly when a scan is cancelled.
 - Validate CIDR targets, address classes, prefix lengths and timeout bounds before probing.
-- Detect a missing `ping` runtime dependency before starting a scan.
+- Detect a missing `ping` runtime dependency before starting a scan on Linux/macOS; Windows uses its native ICMP API.
 - Return structured scan reports that distinguish cancellation and execution errors from hosts that simply do not respond.
 - Cancel an active scan.
 - Modern dark Qt Widgets dashboard with a persistent sidebar, adapter selector, overview metrics, searchable device table and contextual device details.
@@ -26,7 +28,7 @@
 
 The History page stores the latest 50 completed, cancelled or failed scan attempts on the local device, under Qt's application-local data directory in `scan-history.json`. Records include the canonical CIDR, selected adapter (when applicable), scan parameters, UTC start time, duration, progress, errors and device observations at scan completion. Reverse-DNS callbacks received later may enrich the live inventory but do not change the saved snapshot.
 
-Search by target, adapter or device identity; filter by completion state; inspect the selected snapshot; compare with the previous scan of the same target and adapter; export JSON or delete records with confirmation. Comparison uses IP addresses, not permanent device identity; a missing observation does not establish that a device disconnected. Timing differences can count as changes.
+Search by target, adapter or device identity; filter by completion state; inspect the selected snapshot; compare with the previous scan of the same target and adapter; export JSON or delete records with confirmation. The History page comparison uses IP addresses, not permanent device identity; the device inspector and Time Machine additionally match usable MAC addresses when available. a missing observation does not establish that a device disconnected. Timing differences can count as changes.
 
 The file uses a versioned JSON schema and atomic replacement, with a 64 MiB size ceiling. An unreadable or unsupported file is not silently overwritten. History is local and not encrypted; device identifiers may be sensitive. The current version is intended for one running instance per user; concurrent writers are not coordinated.
 
@@ -43,10 +45,10 @@ Open **Network Map** and start a scan (or open the map after scanning). The disp
 - Save the current visible viewport as a PNG. It may contain private network identifiers; share only when appropriate.
 - A discovered address matching a local interface is labeled as this device. Unconfirmed reachability is **Unknown**, not Offline.
 
-This is a logical discovery map, not a physical topology or routing graph. Address grouping is not evidence of switches, links, actual subnet boundaries, gateway identity or internet connectivity. No synthetic devices or guessed gateway nodes are created.
+The standard map is a logical discovery map, not a physical topology or routing graph. Address grouping is not evidence of switches, links, actual subnet boundaries, gateway identity or internet connectivity. No synthetic devices or guessed gateway nodes are created.
 
 
-### Intelligent Network Topology
+### Intelligent Network Topology (experimental)
 
 Choose **Intelligent network topology** in the map-mode selector. The graph separates
 infrastructure nodes, devices with observed relationships, and devices with only
@@ -97,7 +99,7 @@ vendor-specific switch management APIs are not bundled. The application never
 guesses management credentials or claims that a subnet or an ICMP response reveals
 physical cabling. No additional mandatory dependency is introduced.
 
-### Physical Location Map
+### Physical Location Map (experimental)
 
 Select **Physical location** in the map-mode selector. Add named floors (up to 32),
 then use the floor options menu to import a local PNG or JPEG floor plan, or SVG
@@ -332,28 +334,18 @@ ctest --test-dir build --output-on-failure
 
 ```text
 src/
-  app/main.cpp
-  ui/mainwindow.h
-  ui/mainwindow.cpp
-  ui/device_details_widget.h
-  ui/device_details_widget.cpp
-  core/
-    scanner.h
-    scanner.cpp
-    device.h
-    device.cpp
-  discovery/
-    icmp_probe.h
-    icmp_probe.cpp
-  platform/
-    neighbor_table.h
-    neighbor_table.cpp
-    network_interface_discovery.h
-    network_interface_discovery.cpp
-tests/
-  unit/test_scanner.cpp
-CMakeLists.txt
-LICENSE
+  app/          application entry point
+  application/ scan and discovery services
+  core/         scanner, inventory, OUI, history and map models
+  discovery/    ICMP, active ARP and local service probes
+  platform/     network interfaces and neighbor tables
+  ui/           Qt Widgets shell, pages, controls and themes
+resources/      themes, icons and four translation catalogs
+packaging/      Linux desktop metadata and native package recipes
+releases/       metadata, asset allowlist, notes and publication gates
+tests/          unit and Qt UI regression tests
+tools/          location collection and package smoke checks
+docs/           architecture, testing and installation
 ```
 
 ## UI design
@@ -362,19 +354,9 @@ The approved visual direction, page specifications, interaction rules and implem
 
 ## Roadmap
 
-- [x] Qt 6 application skeleton and dark desktop UI
-- [x] Automatic IPv4 interface detection
-- [x] One-click scan of the selected adapter's local IPv4 network
-- [x] Adapter selection for available Wi-Fi/Ethernet interfaces and bounded concurrent ping scan
-- [x] Scan cancellation and hostname display
-- [ ] ARP discovery for hosts that do not answer ICMP
-- [ ] TCP port checks with user-selectable port profiles
-- [ ] MAC address and vendor identification
-- [ ] Export results to CSV and JSON
-- [ ] Packaging for Linux, Windows, and macOS
-- [x] Automated IPv4 CIDR and scan-request validation unit tests
-- [ ] Scanner process-lifecycle and live-network integration tests
-- [ ] Discovery integration tests
+Implemented in the alpha candidate: local IPv4 discovery, bounded scan profiles, native Windows ICMP, neighbor caches, opt-in Linux ARP and local service probes, local OUI lookup, live inventory, CSV/JSON/PNG exports, scan history, device history and six map modes. Source/build and runtime archive workflows exist; publication remains gated on artifact validation.
+
+Next: real-hardware acceptance tests, full port/service inventory, IPv6, management APIs, native installers, signed package repositories, and stable release quality. See [roadmap.md](roadmap.md) for the original product specification and [release checklist](docs/release-checklist.md) for the actual verification gates.
 
 ## License
 
@@ -385,3 +367,7 @@ Linux release ZIPs are checked for the expected x86-64 or AArch64 ELF executable
 ### Optional Vulkan headers
 
 Qt may report `Could NOT find WrapVulkanHeaders` at configure time. LeoRadar's QWidget map does not require Vulkan, and configuration can succeed without those headers. On Arch-based development systems, install `vulkan-headers` if Vulkan headers are desired; do not disable compiler diagnostics or make Vulkan a required runtime dependency just to suppress this optional Qt message.
+
+### Local manufacturer data
+
+On Linux, LeoRadar checks distribution-provided `oui.txt` files (including `/usr/share/hwdata/oui.txt` and `/usr/share/ieee-data/oui.txt`). On any platform, a lawfully obtained IEEE MA-L `oui.csv` or `oui.txt` can be placed in Qt's application-local data directory and loaded on restart. No manufacturer database is redistributed here. Prefix owners may differ from the actual product manufacturer; randomized MACs remain unknown.

@@ -397,5 +397,6 @@
   "Aktif ARP (Linux, ek yetki gerekebilir)": "Активный ARP (Linux, могут требоваться права)",
   "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Активный ARP требует выбранной локальной подсети.",
   "Yerel servis keşfi (mDNS / SSDP)": "Поиск локальных служб (mDNS / SSDP)",
-  "Yerel servis keşfi seçili yerel ağ gerektirir.": "Поиск служб требует выбранной локальной подсети."
+  "Yerel servis keşfi seçili yerel ağ gerektirir.": "Поиск служб требует выбранной локальной подсети.",
+  "Deneysel": "Экспериментально"
 }

@@ -50,6 +50,10 @@ Bu bölüm, önceki kod incelemesinde belirlenen tüm kalite ve ürün geliştir
 
 ---
 
+## Alpha release hazırlığı (güncel uygulama durumu)
+
+Bu ürün gereksinimleri tarihsel hedefleri de içerir. Güncel yayın koşulları [docs/release-checklist.md](docs/release-checklist.md) belgesinde takip edilir. Özellikle MAC/OUI, aktif ARP, yerel servis keşfi, geçmiş, haritalar ve dağıtım altyapısındaki kod değişiklikleri, CI ve gerçek cihaz doğrulamaları ayrı ele alınır.
+
 ## 1. Ürün vizyonu
 
 **LeoRadar**, kullanıcının sahip olduğu veya tarama izni bulunan ağları keşfetmek, ağdaki cihazları anlaşılır biçimde tanımlamak ve uygulanabilir teknik bilgi sunmak için geliştirilen modern, açık kaynaklı, modüler bir masaüstü ağ keşif ve analiz uygulamasıdır.

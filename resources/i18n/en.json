@@ -397,5 +397,6 @@
   "Aktif ARP (Linux, ek yetki gerekebilir)": "Active ARP (Linux, may require privileges)",
   "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Active ARP requires the selected local subnet.",
   "Yerel servis keşfi (mDNS / SSDP)": "Local service discovery (mDNS / SSDP)",
-  "Yerel servis keşfi seçili yerel ağ gerektirir.": "Local service discovery requires the selected local subnet."
+  "Yerel servis keşfi seçili yerel ağ gerektirir.": "Local service discovery requires the selected local subnet.",
+  "Deneysel": "Experimental"
 }

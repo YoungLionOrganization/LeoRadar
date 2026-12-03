@@ -1,0 +1,28 @@
+# Alpha release checklist
+
+Target: `v0.1.0-alpha.1`. This document distinguishes implementation from completed validation.
+
+## Before public publication
+
+- [x] Define an explicit publisher allowlist and require both dispatching actors to match.
+- [x] Versioned release notes, version consistency and exact asset allowlist.
+- [x] Windows/macOS Qt runtime deployment configuration and extracted-archive smoke test.
+- [x] Linux system-runtime documentation, DEB/RPM package build/install jobs, local Arch recipe.
+- [x] App icon, desktop entry, AppStream metadata, About panel, device-history tab.
+- [x] Local OUI lookup and optional scoped ARP, mDNS and SSDP discovery with parser tests.
+- [ ] Successful CI push run on the final candidate SHA (six platforms, minimum Qt, sanitizers, Debian).
+- [ ] Successful Build Release Artifacts manual workflow on the identical SHA, including native packages and archive smoke checks.
+- [ ] Real-device acceptance: Linux/Windows/macOS start, authorized local scan, cancellation, language/theme switching, history, map filtering, close/reopen and export. Record failures and supported environments.
+- [ ] Verify Qt and other redistributed runtime licenses and corresponding source arrangements; check installer/ZIP contents and notices. Do not publish bundled binaries before satisfying applicable licenses.
+- [ ] Verify release environment approval settings and authorized publisher access.
+- [ ] Run Publish Release in validate mode with the successful artifact run ID; inspect results before explicit publish.
+
+## Later milestones (not advertised as complete)
+
+- Full TCP/UDP port and detailed service inventory; IPv6 and SNMPv3; more complete OUI data including MA-M/MA-S.
+- Real hardware ranging calibration, security review, topology controller adapters, historical topology measurements.
+- AppImage, DMG, Windows installer, native store submissions, signed YoungLion APT/RPM/Pacman repositories, Flatpak/Snap/Alpine; these need their own build and credential verification.
+- Performance profiles with /20 networks, accessibility and high-DPI manual checks, leak testing, SBOM, signed artifacts, macOS notarization.
+- Stable release after acceptance criteria are satisfied.
+
+No workflow publishes automatically from a push. The Alpha can be built and validated without publishing.

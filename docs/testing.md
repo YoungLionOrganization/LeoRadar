@@ -40,7 +40,7 @@ ctest --test-dir build-quality --output-on-failure
 - Injected probe tests exercise the parallel scan coordinator without network access or a system `ping` dependency.
 - Injected probe tests verify all host addresses in a subnet are scheduled, result callbacks are invoked concurrently, results are sorted deterministically, probe failures become report errors, and cancellation interrupts active probes.
 - Progress tests verify total/completed target accounting and strictly increasing, final-complete progress notifications under concurrent workers.
-- Device details widget tests verify observed fields, ICMP/ARP/reverse-DNS method labels, latency formatting, unknown reachability, copy-button state, tab structure and honest placeholders for unimplemented ports/services/history.
+- Device details widget tests verify observed fields, ICMP/ARP/reverse-DNS method labels, latency formatting, unknown reachability, copy-button state, tab structure and MAC-based historical observations; unavailable ports/services tabs are not shown.
 - ICMP adapter tests cover IPv4/unicast/timeout validation, cancellation before work starts, Linux process startup/timeout/cancellation and abnormal exit behavior. Windows uses the native IP Helper ICMP API, distinguishes an actual timeout/ICMP non-success response from API/system failures, and does not require `ping.exe`; a Windows CI smoke test exercises the native path.
 - Active ARP scope tests cover invalid IPv4 targets, out-of-subnet/network/broadcast addresses, timeout bounds, missing interface selection and cancellation before socket creation. They do not send packets or require raw-socket privileges.
 - Device registry tests cover same-IP observation merging, preservation of previously collected fields, monotonic reachability, invalid discovery-method rejection, atomic rejection of malformed observations, MAC/latency validation and numeric IPv4 snapshot ordering.
@@ -123,3 +123,7 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 ## Scan history
 
 `scan-history-unit-tests` covers persistence round trips, cancellation metadata, deletion, retention, corruption handling and IP-keyed comparison. Manual acceptance: scan an authorized subnet, restart LeoRadar, inspect the saved record, compare two scans of the same scope, change language, export JSON and confirm deletion. Verify a malformed history file is not overwritten and a failed write is reported.
+
+## Release-specific coverage
+
+The candidate adds OUI parser tests, bounded mDNS/SSDP packet parser tests, device history matching across DHCP changes and package smoke checks. Native DEB/RPM workflows build against distribution Qt and install the resulting packages. Physical map and topology require manual acceptance on actual hardware; the automated fixtures do not establish real positioning accuracy. See `docs/release-checklist.md` for publication gates.

@@ -1099,6 +1099,7 @@ void NetworkMapPage::updatePerformanceLegend()
     }
     if (topologyMode()) legend = isReplay() ? trMap("Geçmişte yalnızca mantıksal ağ üyeliği kaydedildi.")
         : trMap("Düz: gözlemlenen ilişki · Kesikli: mantıksal veya FDB · Gri: eski gözlem");
+    if (measurementMode()) legend = trMap("Deneysel") + QStringLiteral(" · ") + legend;
     if (securityMode()) legend = trMap("Sarı: inceleme sinyali · Yeşil: kullanıcı işareti · Gri: değerlendirilmedi");
     m_performanceLegend->setText(legend);
     m_performanceLegend->setVisible(!legend.isEmpty());
