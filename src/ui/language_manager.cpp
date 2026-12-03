@@ -24,7 +24,8 @@ constexpr auto LanguageKey = "appearance/language";
 bool supported(const QString &value)
 {
     return value == QStringLiteral("system") || value == QStringLiteral("tr")
-        || value == QStringLiteral("en") || value == QStringLiteral("az");
+        || value == QStringLiteral("en") || value == QStringLiteral("az")
+        || value == QStringLiteral("de") || value == QStringLiteral("ru");
 }
 }
 
@@ -47,7 +48,8 @@ QString LanguageManager::resolveLanguage(const QString &preference, const QStrin
         return supported(preference) ? preference : QStringLiteral("tr");
 
     const auto code = systemLocale.toLower().replace('-', '_').section('_', 0, 0);
-    if (code == QStringLiteral("tr") || code == QStringLiteral("az"))
+    if (code == QStringLiteral("tr") || code == QStringLiteral("az")
+        || code == QStringLiteral("de") || code == QStringLiteral("ru"))
         return code;
     return QStringLiteral("en");
 }
@@ -59,7 +61,7 @@ bool LanguageManager::loadLanguage(const QString &language)
         m_messages = {};
         return true;
     }
-    if (language != QStringLiteral("en") && language != QStringLiteral("az"))
+    if (!supported(language) || language == QStringLiteral("system"))
         return false;
 
     QFile file(QStringLiteral(":/i18n/%1.json").arg(language));

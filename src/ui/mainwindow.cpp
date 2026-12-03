@@ -151,6 +151,8 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     languageCombo->addItem(QStringLiteral("Türkçe"), QStringLiteral("tr"));
     languageCombo->addItem(QStringLiteral("English"), QStringLiteral("en"));
     languageCombo->addItem(QStringLiteral("Azərbaycan dili"), QStringLiteral("az"));
+    languageCombo->addItem(QStringLiteral("Deutsch"), QStringLiteral("de"));
+    languageCombo->addItem(QStringLiteral("Русский"), QStringLiteral("ru"));
     languageCombo->setCurrentIndex(languageCombo->findData(LanguageManager::savedLanguage()));
     connect(languageCombo, &QComboBox::activated, this, [this, languageCombo, languageManager](int index) {
         if (languageManager && languageManager->applyPreference(languageCombo->itemData(index).toString())) {
