@@ -34,7 +34,7 @@ ctest --test-dir build-quality --output-on-failure
 - Preservation of the previous request when parsing fails.
 - Scan request prefix and timeout boundaries.
 - Rejection of invalid requests before any network probe, with a structured error report.
-- Cancellation before work is scheduled, explicitly marked in the scan report.
+- Cancellation before work is scheduled, explicitly marked in the scan report; a probe-originated `Cancelled` outcome also stops peer workers and marks the final report cancelled even when the external cancellation token is false.
 - Injected probe tests exercise the parallel scan coordinator without network access or a system `ping` dependency.
 - Injected probe tests verify all host addresses in a subnet are scheduled, result callbacks are invoked, results are sorted deterministically, probe failures become report errors, and cancellation interrupts active probes.
 - Progress tests verify total/completed target accounting and strictly increasing, final-complete progress notifications under concurrent workers.
