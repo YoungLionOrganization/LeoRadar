@@ -95,12 +95,21 @@ jobs:
       - run: cmake --build build --config Release --parallel 2
       - run: ctest --test-dir build -C Release --output-on-failure
       - name: Package executable
-        if: inputs.package
+        if: inputs.package && runner.os != 'macOS'
         shell: bash
         working-directory: build
         env:
           PACKAGE_NAME: ${{ inputs.prefix }}-${{ matrix.target }}
         run: cpack -G ZIP -C Release -B ../dist -D "CPACK_PACKAGE_FILE_NAME=$PACKAGE_NAME"
+      - name: Package macOS bundle with symlinks preserved
+        if: inputs.package && runner.os == 'macOS'
+        shell: bash
+        env:
+          PACKAGE_NAME: ${{ inputs.prefix }}-${{ matrix.target }}
+        run: |
+          mkdir -p dist
+          cmake --install build --config Release --prefix "$PWD/staging/$PACKAGE_NAME"
+          /usr/bin/ditto -c -k --keepParent "$PWD/staging/$PACKAGE_NAME" "$PWD/dist/$PACKAGE_NAME.zip"
       - name: Verify Linux ZIP architecture
         if: inputs.package && runner.os == 'Linux'
         uses: YoungLionOrganization/github-release-template/.github/actions/linux-package-validation@b17631f729768d1032a8321fcbc6b0cecb576bf0
