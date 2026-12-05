@@ -18,7 +18,7 @@ private slots:
         QCOMPARE(rail.currentPage(), 0);
         QCOMPARE(navigation->item(0)->text(), QStringLiteral("Genel Bakış"));
         QCOMPARE(navigation->item(3)->text(), QStringLiteral("Tarayıcı"));
-        QCOMPARE(navigation->item(6)->text(), QStringLiteral("Çalışma Alanı"));
+        QCOMPARE(navigation->item(6)->text(), QStringLiteral("Canlı İzleme" ));
     }
 
     void emitsPageSelectionAndIgnoresInvalidIndexes()
