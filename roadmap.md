@@ -10,7 +10,92 @@ Bu belge LeoRadar'ın ürün vizyonunu, kullanıcı deneyimini, görsel dilini, 
 
 ---
 
-## Uygulama öncelikleri ve yürütme sırası (2026-12-03)
+## Stabilite odaklı yürütme planı (2026-12-05)
+
+> **Yeni birincil öncelik:** v0.1.0 sonrasında yeni özellik geliştirmeden önce mevcut ürünün doğruluğu, güvenilirliği, performansı ve yayın kalitesi güçlendirilecektir. Bu plan, aşağıdaki eski öncelik/faz listelerinden önce gelir. Eski maddeler silinmemiştir; yalnızca mevcut çalışma sırası bu bölümle belirlenir.
+
+### S0 — 46 açık issue'nun doğrulanması ve sıralanması
+
+- [ ] Main dalındaki güncel kodu her issue'nun dayandığı kaynak ve davranışla karşılaştır.
+- [ ] Bulguları **doğrulanmış hata**, **iyileştirme/teknik borç**, **tekrar/çakışma** veya **kanıt bekleyen bulgu** olarak sınıflandır.
+- [ ] Her bulgu için tekrar üretme senaryosu, etkilenen platformlar, kabul kriteri ve gerekli regresyon testini belirle.
+- [ ] Öncelik ve bağımlılıkları belirle; yalnızca kaynak incelemesine dayanan bulguları doğrulanmış hata olarak işaretleme.
+- [ ] Issue listesini uygulama sırasına dönüştür; bu aşamada issue kapatma veya kapsamı daraltma yalnızca gerçek çözüm ve doğrulama sonrasında yapılmalı.
+
+### S1 — Ağ kapsamı ve cihaz kimliği doğruluğu
+
+**İlk uygulama önceliği: yanlış arayüzde tarama ve yanlış cihaz kimliği üretme risklerini kapatmak.**
+
+- [ ] ICMP ve diğer keşif sağlayıcılarının seçilen ağ arayüzü/kaynak adresiyle doğru bağlandığını doğrula; desteklenmeyen veya kullanılamayan arayüzde sessizce başka rotaya düşme.
+- [ ] Özel CIDR taramasında gerçek çıkış rotasını ve arayüz değişikliklerini izle; canlı izlemeyi kapsam değiştiğinde güvenli biçimde durdur veya yeniden onay iste.
+- [ ] MAC kanıtlarını kaynak, zaman ve güven düzeyiyle ele al; çelişen MAC gözlemlerinde mevcut cihaz kimliğini sessizce ezme.
+- [ ] DHCP/IP değişimini, IP'nin başka cihaza atanmasını ve aynı MAC'in birden fazla IP'de görünmesini birbirinden ayır.
+- [ ] Birden fazla adaptör, çakışan alt ağlar, VPN/rota değişimi ve arayüz kaybı için kontrollü entegrasyon/regresyon testleri ekle.
+
+**İlgili ilk inceleme kümesi:** #4, #5, #16 ve cihaz kimliği/IP hareketiyle ilgili bulgular.
+
+### S2 — Canlı izleme ve envanter tutarlılığı
+
+- [ ] Her tarama turunun güncel kanıtını, önceki turlardan kalan kimlik metadata'sını ve komşu önbelleği verisini birbirinden ayır.
+- [ ] Eski neighbor-cache girdilerinin cihazın son görülme zamanını yenilemesini veya cihazı güncelmiş gibi göstermesini engelle.
+- [ ] ICMP/ARP/servis keşfi sonuçlarının farklı zamanlarda gelmesi durumunda hostname, MAC ve vendor bilgisini kaybetmeden birleştir; eski erişilebilirlik durumunu yeni kanıt gibi kullanma.
+- [ ] Tamamlanmamış, iptal edilmiş veya hata veren turdan cihazın kaybolduğu sonucunu çıkarma.
+- [ ] Cihaz IP değişimi, IP yeniden kullanımı, gecikmiş DNS zenginleştirmesi, eksik komşu tablosu ve ardışık canlı tarama senaryolarını test et.
+- [ ] Ağ/arayıüz değişiminde router, Wi-Fi ölçümü, topoloji ve güvenlik baseline verilerinin önceki kapsama ait kalmasını önle.
+
+**İlgili ilk inceleme kümesi:** #6–#10, #25 ve canlı veri eskiliğiyle ilgili bulgular.
+
+### S3 — Geçmiş ve kalıcı veri güvenilirliği
+
+- [ ] Eşzamanlı geçmiş yazma/okuma işlemlerinde kayıt kaybı, bozulma ve yarış durumlarını doğrula.
+- [ ] Atomik kayıt, hata sonrası kurtarma, bozuk dosya davranışı ve salt okunur/izin sorunlarını test et.
+- [ ] Şema sürümü ve migration yaklaşımını netleştir; eski geçmiş dosyaları için geriye dönük uyumluluk testleri ekle.
+- [ ] Eksik/iptal edilmiş taramaların geçmiş karşılaştırmalarında yanlış pozitif/negatif değişiklik üretmesini önle.
+- [ ] Geçmiş ve dışa aktarma işlemlerinin büyük envanterlerde bellek ve UI yanıt verebilirliğine etkisini ölç.
+
+**İlgili ilk inceleme kümesi:** #19 ve geçmiş/karşılaştırma doğruluğuna ilişkin issue'lar.
+
+### S4 — Büyük ağlarda performans ve arayüz doğruluğu
+
+- [ ] Temsili küçük, orta ve büyük ağ envanterleriyle başlangıç, tarama, filtreleme, sıralama, seçim ve dışa aktarma performansını ölç.
+- [ ] Ağ haritasında her cihaz güncellemesinde tüm sahneyi yeniden kurma maliyetini ölç; gerekirse artımlı güncelleme ve görünür alan odaklı çizim uygula.
+- [ ] Cihaz tablosu filtrelerinin ve sıralamasının metinsel gösterime değil doğru veri tiplerine dayanmasını sağla.
+- [ ] Eski veriyi güncel veri gibi göstermeyen zaman/kanıt göstergelerini tüm ilgili ekranlarda tutarlı hale getir.
+- [ ] Optimizasyonları profil ve regresyon testleriyle doğrula; ölçüm olmadan büyük mimari yeniden yazım yapma.
+
+**İlgili ilk inceleme kümesi:** #20 ve #45–#48.
+
+### S5 — CI, yayın ve platform kabul kapıları
+
+- [ ] Yayın öncesi sürüm, kaynak commit, platform matrisi, test ve artifact doğrulamalarını tek bir izlenebilir akışta birleştir.
+- [ ] Başarısız/yarıda kalan release işlerinden güvenli toparlanma ve tekrar çalıştırma senaryolarını doğrula.
+- [ ] Release checklist durumunu gerçek CI ve yayın sonuçlarıyla senkronize et.
+- [ ] Desteklenen platformlarda temiz kurulum, açılış, temel tarama, iptal, kaldırma ve yükseltme testleri ekle.
+- [ ] macOS imzalama/notarization, artifact bütünlüğü, SBOM ve yayın güvenliği gereksinimlerini platform kapsamına göre tamamla.
+
+**İlgili ilk inceleme kümesi:** #34–#35 ve yayın/dağıtım kalite kapıları.
+
+### S6 — Stabilite kapısından sonra ürün geliştirme
+
+- [ ] S1–S5 kapsamındaki kritik ve yüksek öncelikli doğrulanmış sorunlar çözülmeden yeni büyük özellik fazına geçme.
+- [ ] IPv6, daha kapsamlı TCP/UDP taraması ve ileri servis analizi gibi ürün geliştirmelerini stabilite sonuçlarına göre yeniden sırala.
+- [ ] Yeni özellikler için açık kullanıcı kapsamı, kaynak sınırları, platform davranışı, gizlilik ve regresyon testleri tanımla.
+
+### Stabilite tamamlanma ölçütü
+
+- Kritik/yüksek öncelikli doğrulanmış issue'lar çözülmüş veya gerekçeli biçimde ertelenmiş olmalı.
+- Ağ kapsamı, arayüz seçimi, cihaz kimliği ve canlı izleme için regresyon/entegrasyon testleri bulunmalı.
+- Geçmiş kayıtları ve ağ haritası için eşzamanlılık, veri tutarlılığı ve performans testleri geçmeli.
+- İlgili platform CI işleri ve release doğrulamaları başarılı olmalı.
+- README, mimari belgeler, release checklist ve roadmap gerçek uygulama durumuyla tutarlı olmalı.
+
+**Yürütme kuralı:** Önce S0 doğrulama ve issue sıralaması yapılır; ardından S1'den başlayarak sırayla ilerlenir. Her issue kod, test ve ilgili platform doğrulamasıyla çözülür. Bu plan boyunca mevcut kullanıcıya dönük özellikler korunur; kapsam dışı refactor veya yeni özellik eklenmez.
+
+---
+
+## Önceki teknik öncelikler ve ürün fazları (referans)
+
+## Uygulama öncelikleri ve yürütme sırası (2026-12-03) — tarihsel sıra
 
 Bu bölüm, önceki kod incelemesinde belirlenen tüm kalite ve ürün geliştirme ihtiyaçlarını tek bir bağlayıcı sıraya koyar. Aşağıdaki sıra, eski faz başlıklarından önce gelir; fazlardaki maddeler bu önceliklerle birlikte değerlendirilir. Mevcut davranış ve özellikler korunur. Bir iş ancak kod, uygun testler ve ilgili CI/platform doğrulaması tamamlandığında bitmiş sayılır.
 
