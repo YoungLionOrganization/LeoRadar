@@ -80,7 +80,7 @@ public:
         case LastSeenColumn:
             return device.lastObservedUtc.isValid()
                 ? QLocale().toString(device.lastObservedUtc.toLocalTime(), QLocale::ShortFormat)
-                : trList("Not recorded");
+                : trList("Kaydedilmedi");
         default: return {};
         }
     }
@@ -90,11 +90,11 @@ public:
         if (orientation != Qt::Horizontal || role != Qt::DisplayRole)
             return {};
         switch (section) {
-        case AddressColumn: return trList("IP address");
-        case HostnameColumn: return trList("Hostname");
-        case VendorColumn: return trList("Vendor");
-        case StatusColumn: return trList("Status");
-        case LastSeenColumn: return trList("Last seen");
+        case AddressColumn: return trList("IP adresi");
+        case HostnameColumn: return trList("Ana makine adı");
+        case VendorColumn: return trList("Üretici");
+        case StatusColumn: return trList("Durum");
+        case LastSeenColumn: return trList("Son görülme");
         default: return {};
         }
     }
@@ -127,9 +127,9 @@ private:
     static QString statusText(const Device &device)
     {
         if (device.notObservedInLatestScan)
-            return trList("Not observed in latest completed scan");
+            return trList("Son tamamlanan taramada gözlemlenmedi");
         return device.reachability == DeviceReachability::Reachable
-            ? trList("Reachable") : trList("Not currently verified");
+            ? trList("Erişilebilir") : trList("Şu anda doğrulanmadı");
     }
 
     QVector<Device> m_devices;
@@ -167,9 +167,9 @@ LiveDeviceListView::LiveDeviceListView(QWidget *parent)
     m_table->horizontalHeader()->setSectionResizeMode(VendorColumn, QHeaderView::Stretch);
     m_table->horizontalHeader()->setSectionResizeMode(StatusColumn, QHeaderView::ResizeToContents);
     m_table->horizontalHeader()->setSectionResizeMode(LastSeenColumn, QHeaderView::ResizeToContents);
-    m_table->setAccessibleName(trList("Live device list"));
+    m_table->setAccessibleName(trList("Canlı cihaz listesi"));
     m_table->setAccessibleDescription(trList(
-        "Select a row to inspect a device. The list uses the same live inventory as the topology view."));
+        "Cihaz ayrıntılarını görmek için bir satır seçin. Liste, topoloji görünümüyle aynı canlı envanteri kullanır."));
 
     connect(m_table->selectionModel(), &QItemSelectionModel::currentRowChanged,
             this, [this](const QModelIndex &current) {
@@ -236,9 +236,9 @@ QString LiveDeviceListView::selectedDevice() const
 
 void LiveDeviceListView::retranslate()
 {
-    m_table->setAccessibleName(trList("Live device list"));
+    m_table->setAccessibleName(trList("Canlı cihaz listesi"));
     m_table->setAccessibleDescription(trList(
-        "Select a row to inspect a device. The list uses the same live inventory as the topology view."));
+        "Cihaz ayrıntılarını görmek için bir satır seçin. Liste, topoloji görünümüyle aynı canlı envanteri kullanır."));
     m_model->headerDataChanged(Qt::Horizontal, 0, ColumnCount - 1);
     updateEmptyState();
 }
@@ -250,7 +250,7 @@ void LiveDeviceListView::updateEmptyState()
         return;
     }
     m_emptyLabel->setText(m_devices.isEmpty()
-        ? trList("No devices detected in this scope")
-        : trList("No devices match the current visibility filter"));
+        ? trList("Bu kapsamda cihaz bulunamadı")
+        : trList("Mevcut görünürlük filtresine uyan cihaz yok"));
     m_stack->setCurrentWidget(m_emptyLabel);
 }
