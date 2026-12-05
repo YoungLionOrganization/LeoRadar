@@ -73,8 +73,18 @@ bool LanguageManager::loadLanguage(const QString &language)
         return false;
     if (document.object().isEmpty())
         return false;
+    QHash<QString, QString> messages;
+    const auto object = document.object();
+    for (auto it = object.constBegin(); it != object.constEnd(); ++it) {
+        if (!it.value().isString() || it.value().toString().trimmed().isEmpty())
+            return false;
+        messages.insert(it.key(), it.value().toString());
+    }
+    if (messages.isEmpty())
+        return false;
+
     QWriteLocker lock(&m_lock);
-    m_messages = document.object();
+    m_messages = std::move(messages);
     return true;
 }
 
@@ -90,7 +100,7 @@ QString LanguageManager::translate(const char *context, const char *sourceText,
     if (!context || !sourceText || std::strcmp(context, "LeoRadar") != 0)
         return {};
     QReadLocker lock(&m_lock);
-    return m_messages.value(QString::fromUtf8(sourceText)).toString();
+    return m_messages.value(QString::fromUtf8(sourceText));
 }
 
 void LanguageManager::captureUi(QWidget *root)
