@@ -457,4 +457,17 @@
   "Şu anda doğrulanmadı": "В данный момент не проверено",
   "Use the arrow keys to select devices. Solid circles are reachable; muted dashed circles are not currently verified.": "Используйте клавиши со стрелками для выбора устройств. Сплошные круги доступны; бледные пунктирные круги сейчас не проверены.",
   "No devices detected in this scope": "В этой области устройства не обнаружены"
+,
+  "Topology": "Топология",
+  "Device list": "Список устройств",
+  "Live network view": "Представление сети в реальном времени",
+  "IP address": "IP-адрес",
+  "Hostname": "Имя узла",
+  "Vendor": "Производитель",
+  "Status": "Статус",
+  "Last seen": "Последнее обнаружение",
+  "Not recorded": "Не записано",
+  "Live device list": "Список устройств в реальном времени",
+  "Select a row to inspect a device. The list uses the same live inventory as the topology view.: "Выберите строку, чтобы просмотреть сведения об устройстве. Список использует тот же текущий инвентарь, что и топология.",
+  "CANLI AĞ GÖRÜNÜMÜ": "СЕТЬ В РЕАЛЬНОМ ВРЕМЕНИ",
 }
