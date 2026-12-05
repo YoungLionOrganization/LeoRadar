@@ -61,6 +61,8 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
     setFrameShape(QFrame::NoFrame);
     setMinimumHeight(250);
     setAccessibleName(trTopology("Live network topology"));
+    setAccessibleDescription(trTopology("Use the arrow keys to select devices. "
+        "Solid circles are reachable; muted dashed circles are not currently verified."));
     m_scene->setSceneRect(-640, -520, 1280, 1040);
     m_hubCircle = new QGraphicsEllipseItem(-HubRadius, -HubRadius,
                                             HubRadius * 2, HubRadius * 2);
@@ -197,8 +199,10 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
         updateNode(it.value(), m_positions.value(ip));
         updateEdge(ip, m_positions.value(ip), online);
     }
-    m_summary = trTopology("%1 devices · %2 reachable · %3 unverified")
-        .arg(current.size()).arg(reachable).arg(unverified);
+    m_summary = current.isEmpty()
+        ? trTopology("No devices detected in this scope")
+        : trTopology("%1 devices · %2 reachable · %3 unverified")
+              .arg(current.size()).arg(reachable).arg(unverified);
     m_monitoringActive = monitoringActive;
     m_scene->setSceneRect(m_scene->itemsBoundingRect().adjusted(-120, -120, 120, 120));
     if (m_monitoringActive && m_animationEnabled && isVisible()) {
@@ -277,7 +281,6 @@ void LiveTopologyView::keyPressEvent(QKeyEvent *event)
             : (current + (forward ? 1 : addresses.size() - 1)) % addresses.size();
         selectDevice(addresses.at(next));
         if (m_nodes.contains(m_selected)) {
-            m_nodes.value(m_selected).group->setFocus();
             ensureVisible(m_nodes.value(m_selected).group, 40, 40);
         }
         event->accept();
@@ -337,6 +340,9 @@ void LiveTopologyView::updateNode(const Device &device, const QPointF &position)
         node.circle = new QGraphicsEllipseItem(-NodeRadius, -NodeRadius,
                                                 NodeRadius * 2, NodeRadius * 2);
         node.label = new QGraphicsSimpleTextItem;
+        QFont nodeFont = font();
+        nodeFont.setPointSizeF(8.5);
+        node.label->setFont(nodeFont);
         node.group->addToGroup(node.circle);
         node.group->addToGroup(node.label);
         node.group->setFlag(QGraphicsItem::ItemIsSelectable, true);
