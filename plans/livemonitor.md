@@ -47,6 +47,8 @@ Kullanıcının seçtiği görünüm tercihi uygun şekilde hatırlanabilir; kal
 
 ### 3.1 Genel düzen
 
+**Ana görsel hedef (kullanıcının tarif ettiği model):** Router merkezde bir güneş gibi durur; ağdaki cihazlar bu merkezin çevresine dağıtılır. Router ile cihazlar arasındaki çizgiler canlı görünümün temel görsel öğesidir. Bir cihaz çevrimdışı olduğunda o cihaza ait aktif çizgi kopar/pasifleşir; cihaz çevrimdışı cihazları gösterme tercihi açıksa haritada kalır, kapalıysa görünümden gizlenir. Cihaz yeniden erişilebilir olduğunda durumu ve çizgisi tekrar güncellenir. Bu davranış, görsel tasarımın ana referansıdır; sonraki ayrıntılar bu hedefle tutarlı olmalıdır.
+
 - Router veya doğrulanmış varsayılan ağ geçidi haritanın merkezinde, görsel bir odak noktası olarak gösterilir.
 - Ağda gözlemlenen cihazlar bu merkez çevresinde dengeli ve otomatik biçimde yerleştirilir.
 - Cihazlar ile merkez arasındaki bağlantılar çizgilerle gösterilir.
@@ -203,6 +205,32 @@ Aşağıdaki konular tasarım görüşmelerinde netleştirilecektir; bu belge ş
 - Cihaz düğümlerinde ilk bakışta gösterilecek bilgiler.
 - Mobil/çok küçük pencere boyutlarında davranış.
 - Görünüm tercihleri ve izleme ayarlarının kalıcılığı.
+
+
+## 12. Tasarım kararlarını kaydetme ve çalışma yöntemi
+
+Bu belge, canlı izleme tasarımının ortak ve kalıcı referansıdır. Tasarım görüşmelerinde alınan kararlar yalnızca sohbet içinde bırakılmamalı; bu dosyaya işlenmelidir. Bunun amacı hem ürün kararlarının hem de çalışmanın hangi aşamada olduğunun zaman içinde kaybolmasını önlemektir.
+
+Her tasarım adımında gerektiğinde şu bilgiler kaydedilmelidir:
+
+- **Karar:** Üzerinde uzlaşılan davranış veya tasarım tercihi.
+- **Gerekçe:** Bu kararın neden alındığı ve hangi kullanıcı ihtiyacını karşıladığı.
+- **Kapsam:** Hangi ekranı, görünümü, bileşeni veya davranışı etkilediği.
+- **Açık konu:** Henüz karara bağlanmamış ayrıntılar ve cevap bekleyen sorular.
+- **Alternatifler:** Değerlendirilen fakat seçilmeyen yaklaşımlar ve seçim nedeni.
+- **İlerleme durumu:** Tasarım aşamasında, onaylandı, uygulama bekliyor, uygulandı veya doğrulandı gibi açık bir durum.
+
+Çalışma kuralları:
+
+1. Önceki kararlar, kullanıcı açıkça değiştirmedikçe geçerliliğini korur.
+2. Belirsiz bir konu kesinleşmiş karar gibi yazılmaz; açık konu olarak tutulur.
+3. Yeni bir karar eski kararla çelişiyorsa değişiklik ve gerekçesi belgede açıkça belirtilir.
+4. Tasarım görüşmesinde yeni bir karar veya önemli netleştirme yapıldığında bu dosya güncellenir ve değişiklik doğrulanır.
+5. Kodda yapılan uygulama, tasarım kararının kendisiyle karıştırılmaz; tasarım durumu ve uygulama durumu ayrı izlenir.
+6. Bu dosya ile `roadmap.md` farklı amaçlara hizmet eder: bu dosya canlı izleme ürün/tasarım/mimari hedefini, roadmap ise projenin genel önceliklerini ve yürütme sırasını tutar.
+7. Sohbet geçmişi tek kayıt kaynağı kabul edilmez. Devam eden çalışmaya başlamadan önce ilgili plan dosyası okunur; yeni kararlar tekrar bu dosyaya işlenir.
+
+**Unutulmaması gereken ana ilke:** Her adımın yazılı kaydı tutulur; böylece kullanıcı ve geliştirme sürecine yardımcı olan asistan aynı hedef, kararlar ve mevcut ilerleme üzerinden devam eder.
 
 ---
 
