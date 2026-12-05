@@ -7,9 +7,12 @@
 #include <QWidget>
 
 class QCheckBox;
+class QComboBox;
 class QLabel;
 class QPushButton;
 class QSpinBox;
+class QStackedWidget;
+class LiveDeviceListView;
 class LiveTopologyView;
 
 class WorkspacePage final : public QWidget
@@ -35,6 +38,7 @@ public:
                              const QVector<TopologyRoute> &routes, bool monitoringActive);
     void selectDevice(const QString &ip);
     QString selectedDevice() const;
+    int activeViewIndex() const;
     void setSelectedDeviceDetails(const Device *device);
 
 signals:
@@ -44,6 +48,8 @@ signals:
 
 private:
     void updateControls();
+    void handleTopologySelection(const QString &ip);
+    void handleListSelection(const QString &ip);
 
     QPushButton *m_toggleButton{};
     QSpinBox *m_interval{};
@@ -55,6 +61,10 @@ private:
     bool m_active{false};
     bool m_startEnabled{false};
     LiveTopologyView *m_topology{};
+    LiveDeviceListView *m_deviceList{};
+    QStackedWidget *m_viewStack{};
+    QComboBox *m_viewSwitcher{};
+    QString m_selectedDeviceIp;
     QLabel *m_topologySummary{};
     QCheckBox *m_showUnverified{};
     QCheckBox *m_animateConnections{};
