@@ -118,6 +118,29 @@ private slots:
         QVERIFY(gatewayEvidence);
     }
 
+    void keyboardNavigationSkipsHiddenUnverifiedDevices()
+    {
+        LiveTopologyView view;
+        view.resize(720, 520);
+        view.show();
+
+        Device online;
+        online.address = QHostAddress(QStringLiteral("192.168.70.10"));
+        online.reachability = DeviceReachability::Reachable;
+        Device unverified;
+        unverified.address = QHostAddress(QStringLiteral("192.168.70.11"));
+        unverified.reachability = DeviceReachability::Unknown;
+
+        view.setSnapshot({online, unverified}, QHostAddress(QStringLiteral("192.168.70.0")),
+                         24, 0, {}, true);
+        view.setShowUnverified(false);
+        view.selectDevice(online.address.toString());
+        view.setFocus();
+        QTest::keyClick(&view, Qt::Key_Right);
+
+        QCOMPARE(view.selectedDevice(), online.address.toString());
+    }
+
     void doesNotCollapseMultipleGatewaysOrUseAnotherInterface()
     {
         const auto interfaces = QNetworkInterface::allInterfaces();
