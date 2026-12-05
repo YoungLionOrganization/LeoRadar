@@ -8,6 +8,7 @@
 #include <QSignalBlocker>
 #include <QCoreApplication>
 #include <QFrame>
+#include <QFontMetrics>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -60,8 +61,8 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     adapterLabel->setObjectName("WorkspaceAdapterLabel");
     m_interfaceSelector = new QComboBox(sessionBar);
     m_interfaceSelector->setObjectName("WorkspaceInterfaceSelector");
-    m_interfaceSelector->setMinimumWidth(145);
-    m_interfaceSelector->setMaximumWidth(180);
+    m_interfaceSelector->setMinimumWidth(125);
+    m_interfaceSelector->setMaximumWidth(150);
     m_interfaceSelector->setToolTip(trWorkspace("Canlı izleme için kullanılacak ağ arayüzü"));
     adapterLabel->setBuddy(m_interfaceSelector);
     sessionLayout->addWidget(adapterLabel);
@@ -69,7 +70,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
 
     m_toggleButton = new QPushButton(trWorkspace("Canlı izlemeyi başlat"), sessionBar);
     m_toggleButton->setObjectName("Primary");
-    m_toggleButton->setMinimumWidth(140);
+    m_toggleButton->setMinimumWidth(130);
     m_toggleButton->setMinimumHeight(34);
     sessionLayout->addWidget(m_toggleButton);
 
@@ -86,7 +87,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     sessionLayout->addWidget(intervalLabel);
     sessionLayout->addWidget(m_interval);
 
-    m_recordHistory = new QCheckBox(trWorkspace("Geçmişe kaydet"), sessionBar);
+    m_recordHistory = new QCheckBox(trWorkspace("Geçmiş"), sessionBar);
     m_recordHistory->setObjectName("WorkspaceRecordHistory");
     m_recordHistory->setChecked(true);
     m_recordHistory->setToolTip(
@@ -96,7 +97,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
 
     m_status = makeValue(trWorkspace("İzleme kapalı"), sessionBar);
     m_status->setObjectName("WorkspaceStatus");
-    m_status->setMinimumWidth(105);
+    m_status->setMinimumWidth(90);
     sessionLayout->addWidget(m_status);
 
     // Detailed session metadata remains available as a tooltip instead of consuming graph width.
@@ -128,30 +129,35 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     m_viewSwitcher->addItem(trWorkspace("Topoloji"), 0);
     m_viewSwitcher->addItem(trWorkspace("Cihaz listesi"), 1);
     m_viewSwitcher->setAccessibleName(trWorkspace("Canlı ağ görünümü"));
-    m_viewSwitcher->setMaximumWidth(135);
+    m_viewSwitcher->setMaximumWidth(105);
     viewLayout->addWidget(m_viewSwitcher);
 
     m_topologySummary = makeCaption(trWorkspace("0 devices · 0 reachable · 0 unverified"), viewBar);
+    m_topologySummary->setMaximumWidth(120);
     m_topologySummary->setObjectName("WorkspaceTopologySummary");
     viewLayout->addWidget(m_topologySummary);
     viewLayout->addStretch(1);
 
-    m_showUnverified = new QCheckBox(trWorkspace("Doğrulanamayanları göster"), viewBar);
+    m_showUnverified = new QCheckBox(trWorkspace("Bilinmeyenler"), viewBar);
+    m_showUnverified->setToolTip(trWorkspace("Doğrulanamayan cihazları göster"));
     m_showUnverified->setObjectName("WorkspaceShowUnverified");
     m_showUnverified->setChecked(true);
     viewLayout->addWidget(m_showUnverified);
 
-    m_animateConnections = new QCheckBox(trWorkspace("Bağlantı animasyonu"), viewBar);
+    m_animateConnections = new QCheckBox(trWorkspace("Animasyon"), viewBar);
+    m_animateConnections->setToolTip(trWorkspace("Bağlantı animasyonunu etkinleştir"));
     m_animateConnections->setObjectName("WorkspaceAnimateConnections");
     m_animateConnections->setChecked(QSettings().value("monitor/animateConnections", true).toBool());
     viewLayout->addWidget(m_animateConnections);
 
     auto *fitButton = new QPushButton(trWorkspace("Sığdır"), viewBar);
+    fitButton->setMaximumWidth(60);
     fitButton->setObjectName("WorkspaceFitTopology");
     fitButton->setToolTip(trWorkspace("Bütün topolojiyi görünüme sığdır"));
     viewLayout->addWidget(fitButton);
 
     m_fullscreenButton = new QPushButton(trWorkspace("Tam ekran"), viewBar);
+    m_fullscreenButton->setMaximumWidth(82);
     m_fullscreenButton->setObjectName("WorkspaceFullscreen");
     m_fullscreenButton->setToolTip(trWorkspace("Canlı izlemeyi tam ekranda görüntüle"));
     viewLayout->addWidget(m_fullscreenButton);
@@ -329,9 +335,11 @@ void WorkspacePage::retranslate()
     setLabel("WorkspaceInspectorTitle", "SEÇİLİ CİHAZ");
     m_toggleButton->setText(m_active
         ? trWorkspace("Canlı izlemeyi durdur") : trWorkspace("Canlı izlemeyi başlat"));
-    m_recordHistory->setText(trWorkspace("Geçmişe kaydet"));
-    m_showUnverified->setText(trWorkspace("Doğrulanamayanları göster"));
-    m_animateConnections->setText(trWorkspace("Bağlantı animasyonu"));
+    m_recordHistory->setText(trWorkspace("Geçmiş"));
+    m_showUnverified->setText(trWorkspace("Bilinmeyenler"));
+    m_showUnverified->setToolTip(trWorkspace("Doğrulanamayan cihazları göster"));
+    m_animateConnections->setText(trWorkspace("Animasyon"));
+    m_animateConnections->setToolTip(trWorkspace("Bağlantı animasyonunu etkinleştir"));
     m_fullscreenButton->setText(m_fullscreen
         ? trWorkspace("Pencere moduna dön") : trWorkspace("Tam ekran"));
     m_fullscreenButton->setToolTip(trWorkspace("Canlı izlemeyi tam ekranda görüntüle"));
@@ -346,7 +354,10 @@ void WorkspacePage::retranslate()
     m_viewSwitcher->setItemText(1, trWorkspace("Cihaz listesi"));
     m_viewSwitcher->setAccessibleName(trWorkspace("Canlı ağ görünümü"));
     setSelectedDeviceDetails(m_selectedDevice ? &*m_selectedDevice : nullptr);
-    m_topologySummary->setText(m_topology->summary());
+    const QString summary = m_topology->summary();
+    m_topologySummary->setToolTip(summary);
+    m_topologySummary->setText(QFontMetrics(m_topologySummary->font())
+        .elidedText(summary, Qt::ElideRight, m_topologySummary->maximumWidth()));
     updateControls();
 }
 
@@ -375,7 +386,10 @@ void WorkspacePage::setTopologySnapshot(const QVector<Device> &devices, const QH
             setSelectedDeviceDetails(nullptr);
         }
     }
-    m_topologySummary->setText(m_topology->summary());
+    const QString summary = m_topology->summary();
+    m_topologySummary->setToolTip(summary);
+    m_topologySummary->setText(QFontMetrics(m_topologySummary->font())
+        .elidedText(summary, Qt::ElideRight, m_topologySummary->maximumWidth()));
 }
 
 void WorkspacePage::selectDevice(const QString &ip)
