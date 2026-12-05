@@ -486,4 +486,5 @@ void WorkspacePage::updateControls()
     m_toggleButton->setEnabled(m_active || m_startEnabled);
     m_interval->setEnabled(!m_active && m_startEnabled);
     m_recordHistory->setEnabled(!m_active && m_startEnabled);
+    m_interfaceSelector->setEnabled(!m_active && m_interfaceSelector->count() > 1);
 }
