@@ -301,14 +301,6 @@ void WorkspacePage::setSessionMetrics(quint64 completedCycles, const QString &la
     m_lastCompleted->setText(lastCompleted.isEmpty() ? QStringLiteral("—") : lastCompleted);
 }
 
-void WorkspacePage::setSessionActive(bool active)
-{
-    if (m_active == active)
-        return;
-    m_active = active;
-    updateControls();
-}
-
 void WorkspacePage::retranslate()
 {
     const auto setLabel = [this](const char *name, const char *source) {
