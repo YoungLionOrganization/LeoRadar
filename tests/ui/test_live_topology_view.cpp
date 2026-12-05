@@ -117,6 +117,31 @@ private slots:
             });
         QVERIFY(gatewayEvidence);
     }
+
+    void doesNotCollapseMultipleGatewaysOrUseAnotherInterface()
+    {
+        const auto interfaces = QNetworkInterface::allInterfaces();
+        auto it = std::find_if(interfaces.cbegin(), interfaces.cend(),
+            [](const QNetworkInterface &iface) { return iface.isValid() && iface.index() > 0; });
+        if (it == interfaces.cend())
+            QSKIP("No network interface is available in this test environment.");
+
+        LiveTopologyView view;
+        const QVector<TopologyRoute> routes{
+            {QHostAddress(QStringLiteral("192.168.60.1")), it->name(), 10},
+            {QHostAddress(QStringLiteral("192.168.60.254")), it->name(), 20},
+            {QHostAddress(QStringLiteral("192.168.60.2")), QStringLiteral("unselected-interface"), 1}
+        };
+        view.setSnapshot({}, QHostAddress(QStringLiteral("192.168.60.0")), 24,
+                         it->index(), routes, false);
+
+        const auto items = view.scene()->items();
+        const bool multipleGatewayEvidence = std::any_of(items.cbegin(), items.cend(),
+            [](QGraphicsItem *item) {
+                return item->toolTip().contains(QStringLiteral("More than one usable gateway"));
+            });
+        QVERIFY(multipleGatewayEvidence);
+    }
 };
 
 QTEST_MAIN(LiveTopologyViewTests)
