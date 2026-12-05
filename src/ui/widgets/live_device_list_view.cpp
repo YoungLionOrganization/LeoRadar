@@ -193,8 +193,8 @@ void LiveDeviceListView::setShowUnverified(bool enabled)
 void LiveDeviceListView::selectDevice(const QString &ip)
 {
     m_syncing = true;
-    m_selected = ip;
     const int row = static_cast<LiveDeviceListModel *>(m_model)->rowForAddress(ip);
+    m_selected = row >= 0 ? ip : QString();
     const QSignalBlocker blocker(m_table->selectionModel());
     if (row >= 0) {
         const auto index = m_model->index(row, AddressColumn);
