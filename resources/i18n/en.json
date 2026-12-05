@@ -457,4 +457,17 @@
   "Şu anda doğrulanmadı": "Not currently verified",
   "Use the arrow keys to select devices. Solid circles are reachable; muted dashed circles are not currently verified.": "Use the arrow keys to select devices. Solid circles are reachable; muted dashed circles are not currently verified.",
   "No devices detected in this scope": "No devices detected in this scope"
+,
+  "Topology": "Topology",
+  "Device list": "Device list",
+  "Live network view": "Live network view",
+  "IP address": "IP address",
+  "Hostname": "Hostname",
+  "Vendor": "Vendor",
+  "Status": "Status",
+  "Last seen": "Last seen",
+  "Not recorded": "Not recorded",
+  "Live device list": "Live device list",
+  "Select a row to inspect a device. The list uses the same live inventory as the topology view.: "Select a row to inspect a device. The list uses the same live inventory as the topology view.",
+  "CANLI AĞ GÖRÜNÜMÜ": "LIVE NETWORK VIEW",
 }
