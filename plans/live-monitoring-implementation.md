@@ -3,6 +3,8 @@
 > Status: Approved implementation plan — design and architecture strategy.
 > Scope: Workspace-based live monitoring, the first router-centered topology view, and an extensible presentation layer.
 > This document is the execution reference for this workstream. It does not claim that planned components already exist.
+> Implementation status: the session controller and Workspace page are implemented on `feature/live-monitoring-workspace`; CI validation is in progress. Router-centered live topology is the next implementation stage.
+> Implementation branch: `feature/live-monitoring-workspace` (the `main` branch remains untouched).
 
 ## 1. Purpose and ownership
 
@@ -12,7 +14,7 @@ This workstream implements the product and presentation direction defined in [li
 - **Stability workstream:** scanner correctness, reliability defects, lifecycle bugs, cross-platform stabilization, and unrelated hardening. Those changes belong to the other contributor.
 - Do not silently absorb stability tasks into this plan. If implementation exposes a blocking defect, document the finding and coordinate with its owner before changing shared scanner/core behavior.
 
-The current branch is `main`. Before implementation, re-read the current branch and recent commits: the repository may change while the two workstreams proceed. Never overwrite or revert another contributor's work.
+Before each implementation phase, re-read the feature branch and recent commits: the repository may change while the two workstreams proceed. Never overwrite or revert another contributor's work.
 
 ## 2. Repository findings that shape the design
 
