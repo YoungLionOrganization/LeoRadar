@@ -243,3 +243,79 @@ Her tasarım adımında gerektiğinde şu bilgiler kaydedilmelidir:
 - Her mimari değişiklik doğruluk, test edilebilirlik, performans ve bakım kolaylığı gerekçesiyle açıklanmalıdır.
 
 **Temel yön:** Önce kullanıcı deneyimini ve davranışları netleştir; ardından bunları destekleyen en sade, test edilebilir ve genişletilebilir mimariyi oluştur.
+
+---
+
+## 13. Canlı İzleme ekranı sadeleştirme ve tam ekran deneyimi
+
+**Durum:** Tasarım kararı onaylandı; uygulama bekliyor.
+
+### 13.1 Amaç
+
+Sol gezinme menüsündeki mevcut **“Çalışma Alanı”** bölümü **“Canlı İzleme”** olarak adlandırılmalıdır. Bu bölüme girildiğinde kullanıcı doğrudan canlı ağ topolojisini izleyebileceği, grafik merkezli ve sade bir ekrana ulaşmalıdır.
+
+Canlı İzleme, genel amaçlı bir çalışma alanı veya çok sayıda kontrol kartı içeren bir yönetim paneli gibi sunulmamalıdır. Ana odak, yerel ağdaki cihazların görsel topolojisi ve bu topolojide gerçekleşen canlı değişikliklerdir.
+
+### 13.2 Normal ekran düzeni
+
+- Topoloji grafiği sayfanın ana bileşeni olmalı ve kullanılabilir alanın büyük bölümünü kaplamalıdır.
+- Ağ arayüzü seçimi ve izlemeyi başlatma/durdurma gibi gerekli kontroller küçük, sade bir üst kontrol alanında tutulmalıdır.
+- Oturum durumu, tur sayısı ve son tarama gibi bilgiler grafiğin alanını daraltan büyük kartlar yerine kompakt biçimde sunulmalıdır.
+- Ayrı ve sürekli görünür büyük açıklama metinleri kaldırılmalıdır.
+- Cihaz ayrıntıları yalnızca bir cihaz seçildiğinde açılan ikincil/yüzer bir panelde gösterilmelidir; panel kapatılabilmelidir.
+- Görünüm seçimi gerekiyorsa erişilebilir ve küçük bir kontrol olarak kalmalıdır. Topoloji varsayılan görünüm olmalıdır.
+- Grafik yakınlaştırma, uzaklaştırma, sürükleme ve tüm topolojiyi görünüme sığdırma etkileşimlerini desteklemelidir.
+
+### 13.3 Tam ekran modu
+
+- Canlı İzleme ekranında açıkça erişilebilir bir tam ekran kontrolü bulunmalıdır.
+- Tam ekrana geçildiğinde sol gezinme alanı, uygulamanın genel ağ araç çubuğu ve alt durum çubuğu gizlenmelidir.
+- Topoloji grafiği ekranın kullanılabilir tamamını kaplamalıdır.
+- İzlemeyi durdurma ve gerekli temel kontroller küçük bir yüzer araç çubuğu üzerinden erişilebilir kalmalıdır.
+- `Esc` tuşu tam ekrandan çıkmalıdır; ayrıca görünür bir geri dönüş kontrolü bulunmalıdır.
+- Tam ekrana girme veya çıkma canlı izleme oturumunu yeniden başlatmamalı, durdurmamalı ya da oturum durumunu değiştirmemelidir.
+- Pencere yeniden boyutlandırıldığında veya tam ekran durumu değiştiğinde topoloji uygun şekilde yeniden ölçeklenmeli ve görünür kalmalıdır.
+
+### 13.4 Canlı grafik davranışları
+
+- Yeni keşfedilen cihazlar topolojiye yumuşak ve dikkat dağıtmayan bir animasyonla eklenmelidir.
+- Cihaz erişilebilirlik durumu değiştiğinde düğüm ve bağlantı görsel durumu güncellenmelidir.
+- Tek bir başarısız tarama cihazın çevrimdışı olduğunu kanıtlamamalıdır; mevcut kanıta dayalı durum/gecikme kuralları korunmalıdır.
+- Bağlantı çizgileri yalnızca mantıksal izleme ilişkisini göstermeli; fiziksel bağlantı kanıtı gibi sunulmamalıdır.
+- Animasyonlar performansı düşürmemeli ve azaltılmış hareket tercihine saygı göstermelidir.
+
+### 13.5 Mimari ve değişiklik sınırları
+
+- Mevcut `LiveMonitoringController`, `DeviceInventoryService` ve canlı tarama/veri toplama akışı korunmalıdır.
+- Bu işin kapsamı öncelikle `NavigationRail`, `MainWindow` sayfa sunumu ve `WorkspacePage`/topoloji görünümünün kullanıcı arayüzü bileşimidir.
+- Tam ekran davranışı sunum katmanında uygulanmalı; canlı izleme oturumunun yaşam döngüsüne bağlanmamalıdır.
+- Mevcut ağ keşif algoritmaları, tarama motoru, cihaz envanteri semantiği ve geçmiş kayıt sistemi bu tasarım işi kapsamında yeniden yazılmamalıdır.
+- Mevcut Ağ Haritası, cihaz detayları, geçmiş ve diğer sayfaların davranışları bozulmamalıdır.
+- İlgisiz refactor, yeni özellik veya stabilite çalışması bu kapsama eklenmemelidir.
+
+### 13.6 Uygulama sırası
+
+1. Gezinme menüsündeki “Çalışma Alanı” etiketini “Canlı İzleme” olarak değiştir.
+2. Canlı İzleme sayfasındaki büyük başlık/açıklama ve ayrı kontrol/durum kartlarını sadeleştir.
+3. Topoloji grafiğini ana ve geniş çalışma alanı hâline getir.
+4. Oturum ve ağ kontrollerini kompakt bir alana taşı.
+5. Cihaz ayrıntılarını seçimle açılan ikincil/yüzer panele taşı.
+6. Tam ekran giriş/çıkışını, `Esc` davranışını ve yüzer temel kontrolleri uygula.
+7. Pencere boyutlandırma, yakınlaştırma, sürükleme ve görünüme sığdırma davranışlarını doğrula.
+8. Canlı cihaz ekleme/durum güncelleme animasyonlarını ve azaltılmış hareket davranışını doğrula.
+9. İlgili testleri çalıştır; yalnızca gerçekten çalıştırılan testlerin sonuçlarını kaydet.
+
+### 13.7 Tamamlanma ölçütleri
+
+- Menüde “Çalışma Alanı” yerine “Canlı İzleme” görünür.
+- Canlı İzleme'ye girildiğinde kullanıcı doğrudan grafik merkezli ekrana ulaşır.
+- Topoloji grafiği normal pencerede belirgin biçimde geniştir; gereksiz kartlar grafiği sıkıştırmaz.
+- Tam ekran modunda uygulama kabuğu gizlenir ve grafik ekranı doldurur.
+- `Esc` ve görünür kontrol ile tam ekrandan çıkılabilir.
+- Tam ekran geçişleri sırasında canlı izleme oturumu kesintiye uğramaz.
+- Cihaz seçimi ayrıntıları açar; seçim kaldırıldığında veya panel kapatıldığında grafik alanı yeniden genişler.
+- Var olan keşif, cihaz durumu, geçmiş ve diğer sayfa davranışları korunur.
+- Bu kapsam dışındaki dosyalara ve işlevlere dokunulmaz.
+
+**Kapsam notu:** Bu bölüm yalnızca Canlı İzleme ekranının adlandırılması, sadeleştirilmesi ve tam ekran grafik deneyimini tanımlar. Tek başına kodun değiştirildiği veya özelliğin uygulandığı anlamına gelmez.
+
