@@ -6,6 +6,10 @@
 #include <QGraphicsScene>
 #include <QGraphicsSimpleTextItem>
 #include <QPainter>
+#include <QNetworkInterface>
+#include <QFrame>
+#include <QStringList>
+#include <QEvent>
 #include <QPalette>
 #include <QWheelEvent>
 #include <QtMath>
@@ -64,6 +68,7 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
         }
         if (m_selected == selected) return;
         m_selected = selected;
+        refreshPalette();
         emit deviceSelected(m_selected);
     });
     m_animationTimer.setInterval(55);
@@ -81,6 +86,7 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
 {
     const bool scopeChanged = m_scope != scope || m_prefix != prefix
         || m_interfaceIndex != interfaceIndex;
+    bool addedNode = false;
     if (scopeChanged) {
         m_scope = scope;
         m_prefix = prefix;
@@ -101,6 +107,7 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
     QVector<TopologyRoute> matchingRoutes;
     if (scope.protocol() == QAbstractSocket::IPv4Protocol && prefix >= 0 && prefix <= 32) {
         for (const auto &route : routes) {
+            if (interfaceIndex <= 0) continue;
             if (route.interfaceName.isEmpty() || !route.gateway.isInSubnet(scope, prefix))
                 continue;
             if (interfaceIndex > 0) {
@@ -168,7 +175,7 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
         const auto ip = it.key();
         const bool online = it->reachability == DeviceReachability::Reachable;
         online ? ++reachable : ++unverified;
-        if (!m_positions.contains(ip)) m_positions.insert(ip, allocatePosition(ip));
+        if (!m_positions.contains(ip)) { m_positions.insert(ip, allocatePosition(ip)); addedNode = true; }
         updateNode(it.value(), m_positions.value(ip));
         updateEdge(ip, m_positions.value(ip), online);
     }
@@ -183,7 +190,8 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
         advanceAnimation();
     }
     refreshVisibility();
-    if (!m_userZoomed) fitTopology();
+    if (!m_userZoomed && (scopeChanged || !m_hasSnapshot || addedNode)) fitTopology();
+    m_hasSnapshot = true;
 }
 
 void LiveTopologyView::setAnimationEnabled(bool enabled)
@@ -250,8 +258,6 @@ QPointF LiveTopologyView::allocatePosition(const QString &ip)
 
 void LiveTopologyView::updateHub(const QString &label, const QString &tooltip)
 {
-    const auto textBounds = m_hubLabel->boundingRect();
-    Q_UNUSED(textBounds);
     m_hubLabel->setText(label);
     const auto bounds = m_hubLabel->boundingRect();
     m_hubLabel->setPos(-bounds.width() / 2.0, -bounds.height() / 2.0);
