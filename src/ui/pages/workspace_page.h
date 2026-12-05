@@ -34,6 +34,7 @@ public:
                              int prefix, int interfaceIndex,
                              const QVector<TopologyRoute> &routes, bool monitoringActive);
     void selectDevice(const QString &ip);
+    QString selectedDevice() const;
     void setSelectedDeviceDetails(const Device *device);
 
 signals:
@@ -58,4 +59,5 @@ private:
     QCheckBox *m_showUnverified{};
     QCheckBox *m_animateConnections{};
     QLabel *m_selectedDeviceDetails{};
+    std::optional<Device> m_selectedDevice;
 };
