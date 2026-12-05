@@ -140,7 +140,7 @@ private slots:
         page.setTopologySnapshot({first, second, outside}, QHostAddress(), -1, 0, {}, false);
         QCOMPARE(table->model()->rowCount(), 0);
         QVERIFY(page.findChild<QLabel *>(QStringLiteral("WorkspaceDeviceListEmptyState"))->text()
-                    .contains(QStringLiteral("scope"), Qt::CaseInsensitive));
+                    .contains(QStringLiteral("kapsamda"), Qt::CaseInsensitive));
     }
 
     void updatesSessionSummary()
