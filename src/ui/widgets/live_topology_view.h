@@ -73,6 +73,7 @@ private:
     bool m_showUnverified{true};
     bool m_userZoomed{false};
     bool m_hasSnapshot{false};
+    bool m_fitting{false};
     QString m_selected;
     QString m_summary;
 };
