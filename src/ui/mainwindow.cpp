@@ -112,7 +112,9 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
         if (m_workspacePage) {
             if (!ip.isEmpty()) {
                 m_workspacePage->selectDevice(ip);
-                m_workspacePage->setSelectedDeviceDetails(device ? &*device : nullptr);
+                const bool inWorkspaceScope = m_workspacePage->selectedDevice() == ip;
+                m_workspacePage->setSelectedDeviceDetails(
+                    inWorkspaceScope && device ? &*device : nullptr);
             } else {
                 m_workspacePage->setSelectedDeviceDetails(nullptr);
             }
