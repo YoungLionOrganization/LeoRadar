@@ -70,7 +70,7 @@ The source tree is organized by responsibility:
 
 ## Live monitoring Workspace
 
-`WorkspacePage` is the single live-monitoring destination. It owns the session controls and presentation selection, but it does not probe the network or own device inventory. `LiveMonitoringController` freezes the session's `ScanRequest`, schedules non-overlapping cycles, tracks waiting/countdown state and records only fully completed cycles. `MainWindow` connects it to the existing `ScanController`, `LiveScanCycle`, `DeviceInventoryService` and history writer.
+`WorkspacePage` is the single live-monitoring destination. It owns the session controls and presentation selection, but it does not probe the network or own device inventory. `LiveMonitoringController` freezes the session's `ScanRequest`, schedules non-overlapping cycles, tracks waiting/countdown state and counts only fully completed cycles. `MainWindow` connects it to the existing `ScanController`, `LiveScanCycle`, `DeviceInventoryService` and history writer.
 
 Both live views consume the same `DeviceInventoryService` snapshot:
 
