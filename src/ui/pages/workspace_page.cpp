@@ -1,7 +1,11 @@
 #include "workspace_page.h"
 #include "../widgets/live_topology_view.h"
+#include "../widgets/live_device_list_view.h"
 
 #include <QCheckBox>
+#include <QComboBox>
+#include <QStackedWidget>
+#include <QSignalBlocker>
 #include <QCoreApplication>
 #include <QFrame>
 #include <QGridLayout>
@@ -137,6 +141,13 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     topologyHeader->addWidget(topologyTitle);
     topologyHeader->addStretch();
 
+    m_viewSwitcher = new QComboBox(this);
+    m_viewSwitcher->setObjectName("WorkspaceViewSwitcher");
+    m_viewSwitcher->addItem(trWorkspace("Topology"), 0);
+    m_viewSwitcher->addItem(trWorkspace("Device list"), 1);
+    m_viewSwitcher->setAccessibleName(trWorkspace("Live network view"));
+    topologyHeader->addWidget(m_viewSwitcher);
+
     m_topologySummary = new QLabel(trWorkspace("0 devices · 0 reachable · 0 unverified"), this);
     m_topologySummary->setObjectName("MetricHint");
     topologyHeader->addWidget(m_topologySummary);
@@ -157,8 +168,13 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     layout->addLayout(topologyHeader);
 
     auto *topologyBody = new QHBoxLayout;
-    m_topology = new LiveTopologyView(this);
-    topologyBody->addWidget(m_topology, 1);
+    m_viewStack = new QStackedWidget(this);
+    m_viewStack->setObjectName("WorkspaceLiveViewStack");
+    m_topology = new LiveTopologyView(m_viewStack);
+    m_deviceList = new LiveDeviceListView(m_viewStack);
+    m_viewStack->addWidget(m_topology);
+    m_viewStack->addWidget(m_deviceList);
+    topologyBody->addWidget(m_viewStack, 1);
 
     auto *inspector = new QFrame(this);
     inspector->setObjectName("Panel");
@@ -187,15 +203,32 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     topologyHint->setWordWrap(true);
     layout->addWidget(topologyHint);
 
-    connect(m_showUnverified, &QCheckBox::toggled,
-            m_topology, &LiveTopologyView::setShowUnverified);
+    connect(m_showUnverified, &QCheckBox::toggled, this, [this](bool enabled) {
+        m_topology->setShowUnverified(enabled);
+        m_deviceList->setShowUnverified(enabled);
+        if (!m_selectedDeviceIp.isEmpty() && m_deviceList->selectedDevice().isEmpty()) {
+            m_selectedDeviceIp.clear();
+            const QSignalBlocker topologyBlocker(m_topology);
+            m_topology->selectDevice({});
+            setSelectedDeviceDetails(nullptr);
+            emit deviceSelected({});
+        }
+    });
     connect(m_animateConnections, &QCheckBox::toggled, this, [this](bool enabled) {
         QSettings().setValue("monitor/animateConnections", enabled);
         m_topology->setAnimationEnabled(enabled);
     });
     connect(fitButton, &QPushButton::clicked, m_topology, &LiveTopologyView::fitTopology);
+    fitButton->setVisible(true);
+    connect(m_viewSwitcher, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [this, fitButton](int index) {
+        m_viewStack->setCurrentIndex(index);
+        fitButton->setVisible(index == 0);
+    });
     connect(m_topology, &LiveTopologyView::deviceSelected,
-            this, &WorkspacePage::deviceSelected);
+            this, &WorkspacePage::handleTopologySelection);
+    connect(m_deviceList, &LiveDeviceListView::deviceSelected,
+            this, &WorkspacePage::handleListSelection);
     m_topology->setAnimationEnabled(m_animateConnections->isChecked());
     m_topology->setShowUnverified(m_showUnverified->isChecked());
 
@@ -267,7 +300,7 @@ void WorkspacePage::retranslate()
     setLabel("WorkspaceScopeCaption", "TARAMA KAPSAMI");
     setLabel("WorkspaceCyclesCaption", "TAMAMLANAN TUR");
     setLabel("WorkspaceLastCaption", "SON TAMAMLANMA");
-    setLabel("WorkspaceTopologyTitle", "CANLI AĞ TOPOLOJİSİ");
+    setLabel("WorkspaceTopologyTitle", "CANLI AĞ GÖRÜNÜMÜ");
     setLabel("WorkspaceInspectorTitle", "SEÇİLİ CİHAZ");
     setLabel("WorkspaceTopologyHint",
         "Çizgiler mantıksal izleme ilişkisini gösterir; fiziksel bağlantı kanıtı değildir. "
@@ -277,6 +310,11 @@ void WorkspacePage::retranslate()
     if (auto *fit = findChild<QPushButton *>(QStringLiteral("WorkspaceFitTopology")))
         fit->setText(trWorkspace("Görünüme sığdır"));
     m_topology->retranslate();
+    m_deviceList->retranslate();
+    const QSignalBlocker switcherBlocker(m_viewSwitcher);
+    m_viewSwitcher->setItemText(0, trWorkspace("Topology"));
+    m_viewSwitcher->setItemText(1, trWorkspace("Device list"));
+    m_viewSwitcher->setAccessibleName(trWorkspace("Live network view"));
     setSelectedDeviceDetails(m_selectedDevice ? &*m_selectedDevice : nullptr);
     m_topologySummary->setText(m_topology->summary());
     updateControls();
@@ -295,17 +333,60 @@ void WorkspacePage::setTopologySnapshot(const QVector<Device> &devices, const QH
                                          const QVector<TopologyRoute> &routes, bool monitoringActive)
 {
     m_topology->setSnapshot(devices, scope, prefix, interfaceIndex, routes, monitoringActive);
+    m_deviceList->setSnapshot(devices);
+    if (!m_selectedDeviceIp.isEmpty()) {
+        const QSignalBlocker topologyBlocker(m_topology);
+        const QSignalBlocker listBlocker(m_deviceList);
+        m_topology->selectDevice(m_selectedDeviceIp);
+        m_deviceList->selectDevice(m_selectedDeviceIp);
+        if (m_deviceList->selectedDevice().isEmpty()) {
+            m_selectedDeviceIp.clear();
+            m_topology->selectDevice({});
+            setSelectedDeviceDetails(nullptr);
+        }
+    }
     m_topologySummary->setText(m_topology->summary());
 }
 
 void WorkspacePage::selectDevice(const QString &ip)
 {
+    m_selectedDeviceIp = ip;
+    const QSignalBlocker topologyBlocker(m_topology);
+    const QSignalBlocker listBlocker(m_deviceList);
     m_topology->selectDevice(ip);
+    m_deviceList->selectDevice(ip);
+    if (m_deviceList->selectedDevice().isEmpty())
+        m_selectedDeviceIp.clear();
 }
 
 QString WorkspacePage::selectedDevice() const
 {
-    return m_topology->selectedDevice();
+    return m_selectedDeviceIp;
+}
+
+int WorkspacePage::activeViewIndex() const
+{
+    return m_viewStack->currentIndex();
+}
+
+void WorkspacePage::handleTopologySelection(const QString &ip)
+{
+    if (m_selectedDeviceIp == ip)
+        return;
+    m_selectedDeviceIp = ip;
+    const QSignalBlocker listBlocker(m_deviceList);
+    m_deviceList->selectDevice(ip);
+    emit deviceSelected(ip);
+}
+
+void WorkspacePage::handleListSelection(const QString &ip)
+{
+    if (m_selectedDeviceIp == ip)
+        return;
+    m_selectedDeviceIp = ip;
+    const QSignalBlocker topologyBlocker(m_topology);
+    m_topology->selectDevice(ip);
+    emit deviceSelected(ip);
 }
 
 void WorkspacePage::setSelectedDeviceDetails(const Device *device)
