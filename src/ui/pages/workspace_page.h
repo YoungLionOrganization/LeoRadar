@@ -4,6 +4,7 @@
 #include "network_topology.h"
 
 #include <QString>
+#include <QDateTime>
 #include <QWidget>
 
 class QCheckBox;
@@ -18,6 +19,7 @@ class LiveTopologyView;
 class WorkspacePage final : public QWidget
 {
     Q_OBJECT
+    Q_OBJECT
 
 public:
     explicit WorkspacePage(QWidget *parent = nullptr);
@@ -27,10 +29,10 @@ public:
     void setIntervalSeconds(int seconds);
     void setRecordHistory(bool enabled);
 
-    void setSessionStatus(const QString &status);
-    void setScopeSummary(const QString &scope);
-    void setSessionMetrics(quint64 completedCycles, const QString &lastCompleted);
-    void setSessionActive(bool active);
+    enum class SessionDisplayState { Stopped, Starting, Scanning, Waiting, Stopping };
+    void setSessionState(SessionDisplayState state, bool active, bool startEnabled,
+                         const QString &scope, int remainingSeconds,
+                         quint64 completedCycles, const QDateTime &lastCompletedUtc);
     void retranslate();
     void setStartEnabled(bool enabled);
     void setTopologySnapshot(const QVector<Device> &devices, const QHostAddress &scope,
@@ -48,6 +50,7 @@ signals:
 
 private:
     void updateControls();
+    void setSessionMetrics(quint64 completedCycles, const QString &lastCompleted);
     void handleTopologySelection(const QString &ip);
     void handleListSelection(const QString &ip);
 
