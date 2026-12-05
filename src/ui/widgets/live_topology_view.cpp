@@ -10,12 +10,18 @@
 #include <QFrame>
 #include <QStringList>
 #include <QEvent>
+#include <QCoreApplication>
+#include <QScrollBar>
+#include <QLineF>
+#include <cmath>
 #include <QPalette>
 #include <QWheelEvent>
 #include <QtMath>
 #include <algorithm>
 
 namespace {
+QString trTopology(const char *text) { return QCoreApplication::translate("LeoRadar", text); }
+
 constexpr qreal HubRadius = 54.0;
 constexpr qreal NodeRadius = 34.0;
 constexpr qreal BaseOrbit = 190.0;
@@ -28,10 +34,10 @@ QString deviceDescription(const Device &device)
     if (!device.hostname.isEmpty()) lines.append(device.hostname);
     if (!device.macAddress.isEmpty()) lines.append(QStringLiteral("MAC: %1").arg(device.macAddress));
     lines.append(device.reachability == DeviceReachability::Reachable
-        ? QObject::tr("Reachable")
-        : QObject::tr("Not currently verified"));
+        ? trTopology("Reachable")
+        : trTopology("Not currently verified"));
     if (device.notObservedInLatestScan)
-        lines.append(QObject::tr("Not observed in the latest completed scan"));
+        lines.append(trTopology("Not observed in the latest completed scan"));
     return lines.join(QLatin1Char('\n'));
 }
 }
@@ -50,7 +56,7 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setFrameShape(QFrame::NoFrame);
     setMinimumHeight(300);
-    setAccessibleName(tr("Live network topology"));
+    setAccessibleName(trTopology("Live network topology"));
     m_scene->setSceneRect(-640, -520, 1280, 1040);
     m_hubCircle = new QGraphicsEllipseItem(-HubRadius, -HubRadius,
                                             HubRadius * 2, HubRadius * 2);
@@ -73,8 +79,14 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
     });
     m_animationTimer.setInterval(55);
     connect(&m_animationTimer, &QTimer::timeout, this, &LiveTopologyView::advanceAnimation);
+    connect(horizontalScrollBar(), &QScrollBar::valueChanged, this, [this] {
+        if (!m_fitting) m_userZoomed = true;
+    });
+    connect(verticalScrollBar(), &QScrollBar::valueChanged, this, [this] {
+        if (!m_fitting) m_userZoomed = true;
+    });
     refreshPalette();
-    updateHub(tr("Gateway not detected\nScope anchor"),
+    updateHub(trTopology("Gateway not detected\nScope anchor"),
               tr("No usable default gateway was identified for the selected interface. "
                  "This is a neutral scope anchor, not a router."));
 }
@@ -128,11 +140,11 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
     QString hubLabel;
     QString hubTip;
     if (gateways.size() == 1) {
-        hubLabel = tr("Router / gateway\n%1").arg(gateways.first());
+        hubLabel = trTopology("Router / gateway\n%1").arg(gateways.first());
         hubTip = tr("Gateway identified from the selected interface's default route. "
                     "The spokes are logical monitoring associations, not physical-link evidence.");
     } else if (gateways.size() > 1) {
-        hubLabel = tr("Multiple gateways\n%1 routes").arg(gateways.size());
+        hubLabel = trTopology("Multiple gateways\n%1 routes").arg(gateways.size());
         hubTip = tr("More than one usable gateway route exists for this scope. "
                     "The center represents the monitoring scope, not one physical router.");
     } else {
@@ -179,7 +191,7 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
         updateNode(it.value(), m_positions.value(ip));
         updateEdge(ip, m_positions.value(ip), online);
     }
-    m_summary = tr("%1 devices · %2 reachable · %3 unverified")
+    m_summary = trTopology("%1 devices · %2 reachable · %3 unverified")
         .arg(current.size()).arg(reachable).arg(unverified);
     m_monitoringActive = monitoringActive;
     if (m_monitoringActive && m_animationEnabled) {
@@ -226,8 +238,10 @@ QString LiveTopologyView::summary() const { return m_summary; }
 void LiveTopologyView::fitTopology()
 {
     if (m_scene->items().isEmpty()) return;
+    m_fitting = true;
     fitInView(m_scene->itemsBoundingRect().adjusted(-90, -90, 90, 90),
               Qt::KeepAspectRatio);
+    m_fitting = false;
     m_userZoomed = false;
 }
 
@@ -310,7 +324,7 @@ void LiveTopologyView::updateEdge(const QString &ip, const QPointF &position, bo
     if (!edge) {
         edge = m_scene->addLine(QLineF(QPointF(0, 0), position));
         edge->setZValue(-1);
-        edge->setToolTip(tr("Logical monitoring association · not a physical connection"));
+        edge->setToolTip(trTopology("Logical monitoring association · not a physical connection"));
         m_edges.insert(ip, edge);
     }
     edge->setLine(QLineF(0, 0, position.x(), position.y()));
