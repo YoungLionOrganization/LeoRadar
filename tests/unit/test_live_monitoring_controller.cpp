@@ -1,6 +1,8 @@
 #include "live_monitoring_controller.h"
 #include <QtTest>
 
+Q_DECLARE_METATYPE(ScanRequest)
+
 class LiveMonitoringControllerTests final : public QObject
 {
     Q_OBJECT
@@ -126,6 +128,5 @@ private slots:
         QCOMPARE(controller.state(), LiveMonitoringController::State::Starting);
     }
 };
-Q_DECLARE_METATYPE(ScanRequest)
 QTEST_GUILESS_MAIN(LiveMonitoringControllerTests)
 #include "test_live_monitoring_controller.moc"
