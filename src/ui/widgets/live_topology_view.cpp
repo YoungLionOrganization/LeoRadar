@@ -18,6 +18,7 @@
 #include <QWheelEvent>
 #include <QKeyEvent>
 #include <QShowEvent>
+#include <QResizeEvent>
 #include <QHideEvent>
 #include <QMouseEvent>
 #include <QtMath>
@@ -323,6 +324,13 @@ void LiveTopologyView::hideEvent(QHideEvent *event)
 {
     m_animationTimer.stop();
     QGraphicsView::hideEvent(event);
+}
+
+void LiveTopologyView::resizeEvent(QResizeEvent *event)
+{
+    QGraphicsView::resizeEvent(event);
+    if (m_hasSnapshot && !m_userZoomed)
+        fitTopology();
 }
 
 void LiveTopologyView::mousePressEvent(QMouseEvent *event)
