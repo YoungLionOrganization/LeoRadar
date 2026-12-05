@@ -125,7 +125,7 @@ QVector<TopologyRoute> NetworkTopology::defaultRoutes()
                         result.append({
                             QHostAddress(ntohl(gateway->sin_addr.s_addr)),
                             interface.name(),
-                            static_cast<quint32>(message->rtm_rmx.rmx_hopcount)
+                            0u
                         });
                     }
                 }
