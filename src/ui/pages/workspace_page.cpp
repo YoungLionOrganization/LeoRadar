@@ -186,7 +186,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     inspectorTitle->setObjectName("WorkspaceInspectorTitle");
     inspectorLayout->addWidget(inspectorTitle);
     m_selectedDeviceDetails = new QLabel(
-        trWorkspace("Ayrıntılarını görmek için topolojiden bir cihaz seçin."), inspector);
+        trWorkspace("Ayrıntılarını görmek için canlı görünümden bir cihaz seçin."), inspector);
     m_selectedDeviceDetails->setObjectName("WorkspaceDeviceDetails");
     m_selectedDeviceDetails->setTextFormat(Qt::PlainText);
     m_selectedDeviceDetails->setWordWrap(true);
