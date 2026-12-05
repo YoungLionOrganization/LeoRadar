@@ -482,5 +482,6 @@
   "Mevcut görünürlük filtresine uyan cihaz yok": "Нет устройств, соответствующих текущему фильтру отображения",
   "Topoloji": "Топология",
   "Cihaz listesi": "Список устройств",
-  "Canlı ağ görünümü": "Сеть в реальном времени"
+  "Canlı ağ görünümü": "Сеть в реальном времени",
+  "No devices match the current visibility filter": "Нет устройств, соответствующих текущему фильтру отображения"
 }
