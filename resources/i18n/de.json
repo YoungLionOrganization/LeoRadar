@@ -456,8 +456,7 @@
   "Erişilebilir": "Erreichbar",
   "Şu anda doğrulanmadı": "Derzeit nicht verifiziert",
   "Use the arrow keys to select devices. Solid circles are reachable; muted dashed circles are not currently verified.": "Verwenden Sie die Pfeiltasten, um Geräte auszuwählen. Durchgezogene Kreise sind erreichbar; blasse gestrichelte Kreise sind derzeit nicht verifiziert.",
-  "No devices detected in this scope": "In diesem Bereich wurden keine Geräte erkannt"
-,
+  "No devices detected in this scope": "In diesem Bereich wurden keine Geräte erkannt",
   "Topology": "Topologie",
   "Device list": "Geräteliste",
   "Live network view": "Live-Netzwerkansicht",
@@ -469,9 +468,20 @@
   "Not recorded": "Nicht aufgezeichnet",
   "Live device list": "Live-Geräteliste",
   "Select a row to inspect a device. The list uses the same live inventory as the topology view.": "Wählen Sie eine Zeile, um Gerätedetails anzuzeigen. Die Liste verwendet dasselbe Live-Inventar wie die Topologieansicht.",
-  "CANLI AĞ GÖRÜNÜMÜ": "LIVE-NETZWERKANSICHT"
-,
-  "Ayrıntılarını görmek için canlı görünümden bir cihaz seçin.": "Wählen Sie in der Live-Ansicht ein Gerät aus, um Details anzuzeigen."
-,
-  "Keine Geräte entsprechen dem aktuellen Sichtbarkeitsfilter": "Keine Geräte entsprechen dem aktuellen Sichtbarkeitsfilter"
+  "Ayrıntılarını görmek için canlı görünümden bir cihaz seçin.": "Wählen Sie in der Live-Ansicht ein Gerät aus, um Details anzuzeigen.",
+  "Keine Geräte entsprechen dem aktuellen Sichtbarkeitsfilter": "Keine Geräte entsprechen dem aktuellen Sichtbarkeitsfilter",
+  "IP adresi": "IP-Adresse",
+  "Ana makine adı": "Hostname",
+  "Üretici": "Hersteller",
+  "Durum": "Status",
+  "Son görülme": "Zuletzt gesehen",
+  "Kaydedilmedi": "Nicht aufgezeichnet",
+  "Son tamamlanan taramada gözlemlenmedi": "Beim letzten abgeschlossenen Scan nicht beobachtet",
+  "Canlı cihaz listesi": "Live-Geräteliste",
+  "Cihaz ayrıntılarını görmek için bir satır seçin. Liste, topoloji görünümüyle aynı canlı envanteri kullanır.": "Wählen Sie eine Zeile, um Gerätedetails anzuzeigen. Die Liste verwendet dasselbe Live-Inventar wie die Topologieansicht.",
+  "Bu kapsamda cihaz bulunamadı": "Keine Geräte in diesem Bereich gefunden",
+  "Mevcut görünürlük filtresine uyan cihaz yok": "Keine Geräte entsprechen dem aktuellen Sichtbarkeitsfilter",
+  "Topoloji": "Topologie",
+  "Cihaz listesi": "Geräteliste",
+  "Canlı ağ görünümü": "Live-Netzwerkansicht"
 }
