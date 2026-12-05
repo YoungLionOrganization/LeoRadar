@@ -564,8 +564,10 @@ void MainWindow::startScan()
     m_discoveryService->beginGeneration(m_scanGeneration);
     if (!m_liveController->isActive() || m_liveController->isFirstCycle())
         m_deviceInventory->clear();
-    if (m_liveController->isActive())
+    if (m_liveController->isActive()) {
         m_liveCycle.emplace();
+        m_liveCycle->setPreviousInventory(m_deviceInventory->snapshot());
+    }
     QSet<QString> localAddresses;
     for (const auto &address : QNetworkInterface::allAddresses()) {
         if (address.protocol() == QAbstractSocket::IPv4Protocol
@@ -640,7 +642,7 @@ void MainWindow::handleScanFinished(const ScanReport &report)
     if (m_pendingHistory) {
         m_pendingHistory->durationMs = m_scanTimer.elapsed();
         m_pendingHistory->report = report;
-        m_pendingHistory->devices = liveCycle?m_liveCycle->observations():m_deviceInventory->snapshot();
+        m_pendingHistory->devices = m_deviceInventory->snapshot();
         QString error;
         if ((!liveCycle || m_liveController->recordHistory()) && m_history->append(*m_pendingHistory,error)) {
             m_historyPage->setEntries(m_history->entries());
