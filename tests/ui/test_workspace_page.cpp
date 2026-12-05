@@ -108,9 +108,13 @@ private slots:
 
         QSignalSpy selected(&page, &WorkspacePage::deviceSelected);
         QVERIFY(selected.isValid());
+        const auto startStatus = page.findChild<QLabel *>(QStringLiteral("WorkspaceStatus"))->text();
+        const auto startCycles = page.findChild<QLabel *>(QStringLiteral("WorkspaceCompletedCycles"))->text();
         switcher->setCurrentIndex(1);
         QCOMPARE(page.activeViewIndex(), 1);
-        table->selectRow(0);
+        QCOMPARE(page.findChild<QLabel *>(QStringLiteral("WorkspaceStatus"))->text(), startStatus);
+        QCOMPARE(page.findChild<QLabel *>(QStringLiteral("WorkspaceCompletedCycles"))->text(), startCycles);
+        table->setCurrentIndex(table->model()->index(0, 0));
         const QString selectedIp = table->currentIndex().data(Qt::UserRole).toString();
         QVERIFY(!selectedIp.isEmpty());
         QCOMPARE(page.selectedDevice(), selectedIp);
