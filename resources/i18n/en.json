@@ -470,4 +470,6 @@
   "Live device list": "Live device list",
   "Select a row to inspect a device. The list uses the same live inventory as the topology view.": "Select a row to inspect a device. The list uses the same live inventory as the topology view.",
   "CANLI AĞ GÖRÜNÜMÜ": "LIVE NETWORK VIEW"
+,
+  "No devices match the current visibility filter": "No devices match the current visibility filter"
 }
