@@ -456,8 +456,7 @@
   "Erişilebilir": "Əlçatandır",
   "Şu anda doğrulanmadı": "Hazırda yoxlanılmayıb",
   "Use the arrow keys to select devices. Solid circles are reachable; muted dashed circles are not currently verified.": "Cihazları seçmək üçün ox düymələrindən istifadə edin. Dolu dairələr əlçatan, solğun kəsik dairələr hazırda yoxlanılmamış cihazlardır.",
-  "No devices detected in this scope": "Bu əhatədə cihaz aşkarlanmadı"
-,
+  "No devices detected in this scope": "Bu əhatədə cihaz aşkarlanmadı",
   "Topology": "Topologiya",
   "Device list": "Cihaz siyahısı",
   "Live network view": "Canlı şəbəkə görünüşü",
@@ -469,9 +468,20 @@
   "Not recorded": "Qeyd edilməyib",
   "Live device list": "Canlı cihaz siyahısı",
   "Select a row to inspect a device. The list uses the same live inventory as the topology view.": "Cihaz məlumatlarına baxmaq üçün sətir seçin. Siyahı topologiya ilə eyni canlı inventardan istifadə edir.",
-  "CANLI AĞ GÖRÜNÜMÜ": "CANLI ŞƏBƏKƏ GÖRÜNÜŞÜ"
-,
-  "Ayrıntılarını görmek için canlı görünümden bir cihaz seçin.": "Cihaz məlumatlarına baxmaq üçün canlı görünüşdən cihaz seçin."
-,
-  "Cari görünürlük filtrinə uyğun cihaz yoxdur": "Cari görünürlük filtrinə uyğun cihaz yoxdur"
+  "Ayrıntılarını görmek için canlı görünümden bir cihaz seçin.": "Cihaz məlumatlarına baxmaq üçün canlı görünüşdən cihaz seçin.",
+  "Cari görünürlük filtrinə uyğun cihaz yoxdur": "Cari görünürlük filtrinə uyğun cihaz yoxdur",
+  "IP adresi": "IP ünvanı",
+  "Ana makine adı": "Host adı",
+  "Üretici": "İstehsalçı",
+  "Durum": "Status",
+  "Son görülme": "Son görülmə",
+  "Kaydedilmedi": "Qeyd edilməyib",
+  "Son tamamlanan taramada gözlemlenmedi": "Son tamamlanmış skanda müşahidə edilməyib",
+  "Canlı cihaz listesi": "Canlı cihaz siyahısı",
+  "Cihaz ayrıntılarını görmek için bir satır seçin. Liste, topoloji görünümüyle aynı canlı envanteri kullanır.": "Cihaz məlumatlarına baxmaq üçün sətir seçin. Siyahı topologiya ilə eyni canlı inventardan istifadə edir.",
+  "Bu kapsamda cihaz bulunamadı": "Bu əhatədə cihaz tapılmadı",
+  "Mevcut görünürlük filtresine uyan cihaz yok": "Cari görünürlük filtrinə uyğun cihaz yoxdur",
+  "Topoloji": "Topologiya",
+  "Cihaz listesi": "Cihaz siyahısı",
+  "Canlı ağ görünümü": "Canlı şəbəkə görünüşü"
 }
