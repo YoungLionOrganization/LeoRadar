@@ -60,8 +60,8 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     adapterLabel->setObjectName("WorkspaceAdapterLabel");
     m_interfaceSelector = new QComboBox(sessionBar);
     m_interfaceSelector->setObjectName("WorkspaceInterfaceSelector");
-    m_interfaceSelector->setMinimumWidth(170);
-    m_interfaceSelector->setMaximumWidth(230);
+    m_interfaceSelector->setMinimumWidth(145);
+    m_interfaceSelector->setMaximumWidth(180);
     m_interfaceSelector->setToolTip(trWorkspace("Canlı izleme için kullanılacak ağ arayüzü"));
     adapterLabel->setBuddy(m_interfaceSelector);
     sessionLayout->addWidget(adapterLabel);
@@ -69,7 +69,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
 
     m_toggleButton = new QPushButton(trWorkspace("Canlı izlemeyi başlat"), sessionBar);
     m_toggleButton->setObjectName("Primary");
-    m_toggleButton->setMinimumWidth(160);
+    m_toggleButton->setMinimumWidth(140);
     m_toggleButton->setMinimumHeight(34);
     sessionLayout->addWidget(m_toggleButton);
 
@@ -80,7 +80,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     m_interval->setRange(1, 300);
     m_interval->setValue(5);
     m_interval->setSuffix(QStringLiteral(" s"));
-    m_interval->setFixedWidth(82);
+    m_interval->setFixedWidth(72);
     m_interval->setToolTip(trWorkspace("Tarama bittikten sonra beklenecek süre"));
     intervalLabel->setBuddy(m_interval);
     sessionLayout->addWidget(intervalLabel);
@@ -96,19 +96,19 @@ WorkspacePage::WorkspacePage(QWidget *parent)
 
     m_status = makeValue(trWorkspace("İzleme kapalı"), sessionBar);
     m_status->setObjectName("WorkspaceStatus");
+    m_status->setMinimumWidth(105);
     sessionLayout->addWidget(m_status);
 
+    // Detailed session metadata remains available as a tooltip instead of consuming graph width.
     m_scope = makeCaption(QString(), sessionBar);
     m_scope->setObjectName("WorkspaceScope");
-    sessionLayout->addWidget(m_scope);
-
+    m_scope->hide();
     m_completedCycles = makeCaption(QStringLiteral("0 tur"), sessionBar);
     m_completedCycles->setObjectName("WorkspaceCompletedCycles");
-    sessionLayout->addWidget(m_completedCycles);
-
+    m_completedCycles->hide();
     m_lastCompleted = makeCaption(QStringLiteral("—"), sessionBar);
     m_lastCompleted->setObjectName("WorkspaceLastCompleted");
-    sessionLayout->addWidget(m_lastCompleted);
+    m_lastCompleted->hide();
     sessionLayout->addStretch(1);
     layout->addWidget(sessionBar);
 
@@ -311,6 +311,9 @@ void WorkspacePage::setSessionState(SessionDisplayState state, bool active, bool
     m_lastCompleted->setText(lastText);
     m_lastCompleted->setToolTip(lastCompletedUtc.isValid()
         ? lastCompletedUtc.toLocalTime().toString(Qt::DefaultLocaleLongDate) : QString());
+    m_status->setToolTip(QStringLiteral("%1 · %2 · %3")
+        .arg(scope.isEmpty() ? trWorkspace("Ağ kapsamı yok") : scope,
+             m_completedCycles->text(), lastText));
     updateControls();
 }
 
