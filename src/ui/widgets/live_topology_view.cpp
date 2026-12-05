@@ -98,6 +98,15 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
                  "This is a neutral scope anchor, not a router."));
 }
 
+LiveTopologyView::~LiveTopologyView()
+{
+    m_animationTimer.stop();
+    // QGraphicsScene is a QObject child and is destroyed after this class's
+    // members. Disconnect callbacks before derived members begin teardown.
+    if (m_scene)
+        disconnect(m_scene, nullptr, this, nullptr);
+}
+
 void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAddress &scope,
                                    int prefix, int interfaceIndex,
                                    const QVector<TopologyRoute> &routes,
