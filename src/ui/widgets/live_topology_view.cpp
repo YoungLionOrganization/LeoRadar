@@ -87,7 +87,7 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
     });
     refreshPalette();
     updateHub(trTopology("Gateway not detected\nScope anchor"),
-              tr("No usable default gateway was identified for the selected interface. "
+              trTopology("No usable default gateway was identified for the selected interface. "
                  "This is a neutral scope anchor, not a router."));
 }
 
@@ -141,15 +141,15 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
     QString hubTip;
     if (gateways.size() == 1) {
         hubLabel = trTopology("Router / gateway\n%1").arg(gateways.first());
-        hubTip = tr("Gateway identified from the selected interface's default route. "
+        hubTip = trTopology("Gateway identified from the selected interface's default route. "
                     "The spokes are logical monitoring associations, not physical-link evidence.");
     } else if (gateways.size() > 1) {
         hubLabel = trTopology("Multiple gateways\n%1 routes").arg(gateways.size());
-        hubTip = tr("More than one usable gateway route exists for this scope. "
+        hubTip = trTopology("More than one usable gateway route exists for this scope. "
                     "The center represents the monitoring scope, not one physical router.");
     } else {
-        hubLabel = tr("Gateway not detected\nScope anchor");
-        hubTip = tr("No usable default gateway was identified for the selected interface. "
+        hubLabel = trTopology("Gateway not detected\nScope anchor");
+        hubTip = trTopology("No usable default gateway was identified for the selected interface. "
                     "This is a neutral scope anchor, not a router.");
     }
     updateHub(hubLabel, hubTip);
