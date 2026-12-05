@@ -31,6 +31,7 @@ public:
     QString selectedDevice() const;
     QString summary() const;
     void fitTopology();
+    void retranslate();
 
 signals:
     void deviceSelected(const QString &ip);
@@ -76,4 +77,6 @@ private:
     bool m_fitting{false};
     QString m_selected;
     QString m_summary;
+    QVector<Device> m_lastDevices;
+    QVector<TopologyRoute> m_lastRoutes;
 };
