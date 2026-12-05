@@ -11,6 +11,7 @@
 #include <QLocale>
 #include <QStringList>
 #include <QSignalBlocker>
+#include <QSet>
 #include <QTableView>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -101,17 +102,70 @@ public:
 
     void setDevices(const QVector<Device> &devices, bool showUnverified)
     {
-        beginResetModel();
-        m_devices.clear();
-        m_devices.reserve(devices.size());
+        QVector<Device> desired;
+        desired.reserve(devices.size());
         for (const auto &device : devices) {
             if (showUnverified || device.reachability == DeviceReachability::Reachable)
-                m_devices.append(device);
+                desired.append(device);
         }
-        std::sort(m_devices.begin(), m_devices.end(), [](const Device &a, const Device &b) {
+        std::sort(desired.begin(), desired.end(), [](const Device &a, const Device &b) {
             return a.address.toIPv4Address() < b.address.toIPv4Address();
         });
-        endResetModel();
+
+        QSet<QString> wantedAddresses;
+        for (const auto &device : desired)
+            wantedAddresses.insert(device.address.toString());
+
+        // Remove absent rows in contiguous ranges, from the bottom upward.
+        for (int row = m_devices.size() - 1; row >= 0;) {
+            if (wantedAddresses.contains(m_devices.at(row).address.toString())) {
+                --row;
+                continue;
+            }
+            int first = row;
+            while (first > 0
+                   && !wantedAddresses.contains(m_devices.at(first - 1).address.toString()))
+                --first;
+            beginRemoveRows(QModelIndex(), first, row);
+            for (int removeRow = row; removeRow >= first; --removeRow)
+                m_devices.removeAt(removeRow);
+            endRemoveRows();
+            row = first - 1;
+        }
+
+        for (int targetRow = 0; targetRow < desired.size(); ++targetRow) {
+            const QString address = desired.at(targetRow).address.toString();
+            if (targetRow >= m_devices.size()
+                || m_devices.at(targetRow).address.toString() != address) {
+                int existingRow = -1;
+                for (int row = targetRow + 1; row < m_devices.size(); ++row) {
+                    if (m_devices.at(row).address.toString() == address) {
+                        existingRow = row;
+                        break;
+                    }
+                }
+
+                if (existingRow >= 0) {
+                    const bool moveStarted = beginMoveRows(
+                        QModelIndex(), existingRow, existingRow, QModelIndex(), targetRow);
+                    Q_ASSERT(moveStarted);
+                    const Device moved = m_devices.takeAt(existingRow);
+                    m_devices.insert(targetRow, moved);
+                    endMoveRows();
+                } else {
+                    beginInsertRows(QModelIndex(), targetRow, targetRow);
+                    m_devices.insert(targetRow, desired.at(targetRow));
+                    endInsertRows();
+                }
+            }
+
+            if (!sameDevice(m_devices.at(targetRow), desired.at(targetRow))) {
+                m_devices[targetRow] = desired.at(targetRow);
+                emit dataChanged(index(targetRow, 0),
+                                 index(targetRow, ColumnCount - 1),
+                                 {Qt::DisplayRole, Qt::ToolTipRole});
+            }
+        }
     }
 
     int rowForAddress(const QString &ip) const
@@ -124,6 +178,19 @@ public:
     }
 
 private:
+    static bool sameDevice(const Device &left, const Device &right)
+    {
+        return left.address == right.address
+            && left.hostname == right.hostname
+            && left.macAddress == right.macAddress
+            && left.vendor == right.vendor
+            && left.latencyMs == right.latencyMs
+            && left.discoveryMethods == right.discoveryMethods
+            && left.reachability == right.reachability
+            && left.lastObservedUtc == right.lastObservedUtc
+            && left.notObservedInLatestScan == right.notObservedInLatestScan;
+    }
+
     static QString statusText(const Device &device)
     {
         if (device.notObservedInLatestScan)
