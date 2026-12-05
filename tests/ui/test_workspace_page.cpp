@@ -109,7 +109,12 @@ private slots:
         QCOMPARE(page.activeViewIndex(), 0);
         QCOMPARE(table->model()->rowCount(), 2);
 
+        page.setSessionState(WorkspacePage::SessionDisplayState::Waiting, true, false,
+                             QStringLiteral("192.168.70.0/24"), 9, 3,
+                             QDateTime::fromString(QStringLiteral("2026-12-05T14:00:00Z"), Qt::ISODate));
         QSignalSpy selected(&page, &WorkspacePage::deviceSelected);
+        QSignalSpy startRequested(&page, &WorkspacePage::startRequested);
+        QSignalSpy stopRequested(&page, &WorkspacePage::stopRequested);
         QVERIFY(selected.isValid());
         const auto startStatus = page.findChild<QLabel *>(QStringLiteral("WorkspaceStatus"))->text();
         const auto startCycles = page.findChild<QLabel *>(QStringLiteral("WorkspaceCompletedCycles"))->text();
@@ -117,6 +122,8 @@ private slots:
         QCOMPARE(page.activeViewIndex(), 1);
         QCOMPARE(page.findChild<QLabel *>(QStringLiteral("WorkspaceStatus"))->text(), startStatus);
         QCOMPARE(page.findChild<QLabel *>(QStringLiteral("WorkspaceCompletedCycles"))->text(), startCycles);
+        QCOMPARE(startRequested.count(), 0);
+        QCOMPARE(stopRequested.count(), 0);
         table->setCurrentIndex(table->model()->index(0, 0));
         const QString selectedIp = table->currentIndex().data(Qt::UserRole).toString();
         QVERIFY(!selectedIp.isEmpty());
