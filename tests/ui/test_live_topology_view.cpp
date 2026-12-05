@@ -30,6 +30,16 @@ private slots:
         QCOMPARE(view.selectedDevice(), QString());
     }
 
+    void doesNotShowInventoryWithoutAValidScope()
+    {
+        LiveTopologyView view;
+        Device device;
+        device.address = QHostAddress(QStringLiteral("192.168.40.10"));
+        device.reachability = DeviceReachability::Reachable;
+        view.setSnapshot({device}, QHostAddress(), -1, 0, {}, false);
+        QVERIFY(view.summary().contains(QStringLiteral("No devices detected")));
+    }
+
     void preservesSelectionAcrossIncrementalUpdates()
     {
         LiveTopologyView view;
