@@ -63,7 +63,7 @@ NavigationRail::NavigationRail(QWidget *parent)
         QCoreApplication::translate("LeoRadar", "Tarayıcı"),
         QCoreApplication::translate("LeoRadar", "Geçmiş"),
         QCoreApplication::translate("LeoRadar", "Ayarlar"),
-        QCoreApplication::translate("LeoRadar", "Çalışma Alanı")
+        QCoreApplication::translate("LeoRadar", "Canlı İzleme")
     };
 
     for (qsizetype i = 0; i < sections.size(); ++i) {
