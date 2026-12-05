@@ -24,6 +24,7 @@ public:
     void setScopeSummary(const QString &scope);
     void setSessionMetrics(quint64 completedCycles, const QString &lastCompleted);
     void setSessionActive(bool active);
+    void retranslate();
     void setStartEnabled(bool enabled);
 
 signals:
