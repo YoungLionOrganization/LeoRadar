@@ -6,6 +6,7 @@
 #include <QString>
 #include <QDateTime>
 #include <QWidget>
+#include <QStringList>
 #include <optional>
 
 class QCheckBox;
@@ -44,12 +45,15 @@ public:
     int activeViewIndex() const;
     void setSelectedDeviceDetails(const Device *device);
     void setFullscreenMode(bool enabled);
+    void setNetworkInterfaces(const QStringList &labels, const QStringList &cidrs, int currentIndex);
+    void setSelectedInterfaceIndex(int index);
 
 signals:
     void startRequested();
     void stopRequested();
     void deviceSelected(const QString &ip);
     void fullscreenToggled(bool enabled);
+    void interfaceSelectionChanged(int index);
 
 private:
     void updateControls();
@@ -76,6 +80,7 @@ private:
     QLabel *m_selectedDeviceDetails{};
     QFrame *m_inspector{};
     QPushButton *m_fullscreenButton{};
+    QComboBox *m_interfaceSelector{};
     std::optional<Device> m_selectedDevice;
     bool m_fullscreen{false};
 };
