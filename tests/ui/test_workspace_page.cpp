@@ -130,6 +130,17 @@ private slots:
         page.selectDevice(second.address.toString());
         QCOMPARE(page.selectedDevice(), second.address.toString());
         QCOMPARE(table->currentIndex().data(Qt::UserRole).toString(), second.address.toString());
+
+        auto *showUnverified = page.findChild<QCheckBox *>(QStringLiteral("WorkspaceShowUnverified"));
+        QVERIFY(showUnverified);
+        showUnverified->setChecked(false);
+        QCOMPARE(table->model()->rowCount(), 1);
+        QVERIFY(page.selectedDevice().isEmpty());
+
+        page.setTopologySnapshot({first, second, outside}, QHostAddress(), -1, 0, {}, false);
+        QCOMPARE(table->model()->rowCount(), 0);
+        QVERIFY(page.findChild<QLabel *>(QStringLiteral("WorkspaceDeviceListEmptyState"))->text()
+                    .contains(QStringLiteral("scope"), Qt::CaseInsensitive));
     }
 
     void updatesSessionSummary()
