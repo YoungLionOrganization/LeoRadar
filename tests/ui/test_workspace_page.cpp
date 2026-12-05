@@ -218,6 +218,27 @@ private slots:
         QCOMPARE(resets.count(), 0);
     }
 
+    void exposesFullscreenToggleWithoutChangingSession()
+    {
+        WorkspacePage page;
+        QSignalSpy fullscreen(&page, &WorkspacePage::fullscreenToggled);
+        QVERIFY(fullscreen.isValid());
+
+        auto *button = page.findChild<QPushButton *>(QStringLiteral("WorkspaceFullscreen"));
+        QVERIFY(button);
+        button->click();
+        QCOMPARE(fullscreen.count(), 1);
+        QCOMPARE(fullscreen.takeFirst().at(0).toBool(), true);
+
+        page.setFullscreenMode(true);
+        QCOMPARE(button->text(), QStringLiteral("Pencere moduna dön"));
+        button->click();
+        QCOMPARE(fullscreen.count(), 1);
+        QCOMPARE(fullscreen.takeFirst().at(0).toBool(), false);
+        page.setFullscreenMode(false);
+        QCOMPARE(button->text(), QStringLiteral("Tam ekran"));
+    }
+
     void updatesSessionSummary()
     {
         WorkspacePage page;
@@ -230,7 +251,7 @@ private slots:
         QCOMPARE(page.findChild<QLabel *>(QStringLiteral("WorkspaceScope"))->text(),
                  QStringLiteral("192.168.1.0/24"));
         QCOMPARE(page.findChild<QLabel *>(QStringLiteral("WorkspaceCompletedCycles"))->text(),
-                 QStringLiteral("7"));
+                 QStringLiteral("7 tur"));
         QVERIFY(!page.findChild<QLabel *>(QStringLiteral("WorkspaceLastCompleted"))->text().isEmpty());
     }
 };
