@@ -468,6 +468,6 @@
   "Last seen": "Zuletzt gesehen",
   "Not recorded": "Nicht aufgezeichnet",
   "Live device list": "Live-Geräteliste",
-  "Select a row to inspect a device. The list uses the same live inventory as the topology view.: "Wählen Sie eine Zeile, um Gerätedetails anzuzeigen. Die Liste verwendet dasselbe Live-Inventar wie die Topologieansicht.",
-  "CANLI AĞ GÖRÜNÜMÜ": "LIVE-NETZWERKANSICHT",
+  "Select a row to inspect a device. The list uses the same live inventory as the topology view.": "Wählen Sie eine Zeile, um Gerätedetails anzuzeigen. Die Liste verwendet dasselbe Live-Inventar wie die Topologieansicht.",
+  "CANLI AĞ GÖRÜNÜMÜ": "LIVE-NETZWERKANSICHT"
 }
