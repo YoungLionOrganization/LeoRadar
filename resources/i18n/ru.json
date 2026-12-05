@@ -450,5 +450,9 @@
   "Logical monitoring association · not a physical connection": "Логическая связь мониторинга · не физическое соединение",
   "Reachable": "Доступно",
   "Not currently verified": "В данный момент не проверено",
-  "Not observed in the latest completed scan": "Не обнаружено при последнем завершённом сканировании"
+  "Not observed in the latest completed scan": "Не обнаружено при последнем завершённом сканировании",
+  "SEÇİLİ CİHAZ": "ВЫБРАННОЕ УСТРОЙСТВО",
+  "Ayrıntılarını görmek için topolojiden bir cihaz seçin.": "Выберите устройство на схеме, чтобы просмотреть его сведения.",
+  "Erişilebilir": "Доступно",
+  "Şu anda doğrulanmadı": "В данный момент не проверено"
 }
