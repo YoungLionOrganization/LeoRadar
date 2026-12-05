@@ -1,3 +1,14 @@
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <iphlpapi.h>
+#include <netioapi.h>
+#endif
+
 #include "network_topology.h"
 #include "network_map.h"
 #include <QJsonArray>
@@ -7,10 +18,6 @@
 #include <QNetworkInterface>
 #ifdef Q_OS_LINUX
 #include <QFile>
-#endif
-#ifdef Q_OS_WIN
-#include <iphlpapi.h>
-#include <netioapi.h>
 #endif
 #ifdef Q_OS_MACOS
 #include <sys/types.h>
