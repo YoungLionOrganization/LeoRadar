@@ -195,6 +195,11 @@ void WorkspacePage::setSessionActive(bool active)
     updateControls();
 }
 
+void WorkspacePage::retranslate()
+{
+    updateControls();
+}
+
 void WorkspacePage::setStartEnabled(bool enabled)
 {
     if (m_startEnabled == enabled)
