@@ -29,6 +29,7 @@ class DiscoveryService;
 class DeviceInventoryService;
 class QLineEdit;
 class QSpinBox;
+class QTimer;
 class QCheckBox;
 class LanguageManager;
 
@@ -71,7 +72,6 @@ private:
     QSpinBox *m_liveInterval{};
     QCheckBox *m_liveHistory{};
     QLabel *m_liveStatus{};
-    LiveMonitoringController *m_liveController{};
     std::optional<LiveScanCycle> m_liveCycle;
     QComboBox *m_interfaceCombo{};
     QLineEdit *m_searchEdit{};
@@ -96,6 +96,7 @@ private:
     ScanController *m_scanController{};
     DiscoveryService *m_discoveryService{};
     DeviceInventoryService *m_deviceInventory{};
+    LiveMonitoringController *m_liveController{};
     quint64 m_scanGeneration{0};
     std::function<QString()> m_statusFormatter;
 };
