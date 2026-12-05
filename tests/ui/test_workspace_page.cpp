@@ -245,6 +245,8 @@ private slots:
     void exposesFullscreenToggleWithoutChangingSession()
     {
         WorkspacePage page;
+        page.setSessionState(WorkspacePage::SessionDisplayState::Waiting, true, false,
+                             QStringLiteral("192.168.1.0/24"), 3, 4, {});
         QSignalSpy fullscreen(&page, &WorkspacePage::fullscreenToggled);
         QVERIFY(fullscreen.isValid());
 
@@ -256,6 +258,8 @@ private slots:
 
         page.setFullscreenMode(true);
         QCOMPARE(button->text(), QStringLiteral("Pencere moduna dön"));
+        QCOMPARE(page.findChild<QPushButton *>(QStringLiteral("Primary"))->text(),
+                 QStringLiteral("Canlı izlemeyi durdur"));
         button->click();
         QCOMPARE(fullscreen.count(), 1);
         QCOMPARE(fullscreen.takeFirst().at(0).toBool(), false);
