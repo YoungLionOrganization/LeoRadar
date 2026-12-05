@@ -11,6 +11,7 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 #include <QSettings>
+#include <QStringList>
 
 namespace {
 QString trWorkspace(const char *text)
@@ -276,12 +277,7 @@ void WorkspacePage::retranslate()
     if (auto *fit = findChild<QPushButton *>(QStringLiteral("WorkspaceFitTopology")))
         fit->setText(trWorkspace("Görünüme sığdır"));
     m_topology->retranslate();
-    if (m_selectedDeviceDetails->property("hasDevice").toBool()) {
-        const auto current = m_selectedDeviceDetails->text();
-        m_selectedDeviceDetails->setText(current);
-    } else {
-        m_selectedDeviceDetails->setText(trWorkspace("Ayrıntılarını görmek için topolojiden bir cihaz seçin."));
-    }
+    setSelectedDeviceDetails(m_selectedDevice ? &*m_selectedDevice : nullptr);
     m_topologySummary->setText(m_topology->summary());
     updateControls();
 }
@@ -307,14 +303,21 @@ void WorkspacePage::selectDevice(const QString &ip)
     m_topology->selectDevice(ip);
 }
 
+QString WorkspacePage::selectedDevice() const
+{
+    return m_topology->selectedDevice();
+}
+
 void WorkspacePage::setSelectedDeviceDetails(const Device *device)
 {
     if (!device) {
+        m_selectedDevice.reset();
         m_selectedDeviceDetails->setProperty("hasDevice", false);
         m_selectedDeviceDetails->setText(
             trWorkspace("Ayrıntılarını görmek için topolojiden bir cihaz seçin."));
         return;
     }
+    m_selectedDevice = *device;
     m_selectedDeviceDetails->setProperty("hasDevice", true);
     const auto status = device->reachability == DeviceReachability::Reachable
         ? trWorkspace("Erişilebilir") : trWorkspace("Şu anda doğrulanmadı");
