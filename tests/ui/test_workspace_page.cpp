@@ -95,7 +95,10 @@ private slots:
         Device second;
         second.address = QHostAddress(QStringLiteral("192.168.70.11"));
         second.reachability = DeviceReachability::Unknown;
-        page.setTopologySnapshot({first, second}, QHostAddress(QStringLiteral("192.168.70.0")),
+        Device outside;
+        outside.address = QHostAddress(QStringLiteral("192.168.71.99"));
+        outside.reachability = DeviceReachability::Reachable;
+        page.setTopologySnapshot({first, second, outside}, QHostAddress(QStringLiteral("192.168.70.0")),
                                  24, 0, {}, true);
 
         auto *switcher = page.findChild<QComboBox *>(QStringLiteral("WorkspaceViewSwitcher"));
