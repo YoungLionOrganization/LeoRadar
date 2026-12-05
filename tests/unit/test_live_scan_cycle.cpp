@@ -27,6 +27,48 @@ private slots:
         report.completedTargets=254;report.error="failure";
         QVERIFY(next.missed(first.observations(),report).isEmpty());
     }
+    void observedDevicesRetainIdentityButNotStaleLiveness()
+    {
+        const auto previousTime = QDateTime::currentDateTimeUtc().addSecs(-300);
+        Device previous;
+        previous.address = QHostAddress("192.168.1.22");
+        previous.hostname = "workstation.local";
+        previous.macAddress = "aa:bb:cc:11:22:22";
+        previous.vendor = "Example Vendor";
+        previous.latencyMs = 4.5;
+        previous.discoveryMethods = {DiscoveryMethod::Icmp, DiscoveryMethod::Arp};
+        previous.reachability = DeviceReachability::Reachable;
+        previous.lastObservedUtc = previousTime;
+        previous.notObservedInLatestScan = true;
+
+        LiveScanCycle cycle;
+        cycle.setPreviousInventory({previous});
+
+        DeviceObservation observation;
+        observation.address = previous.address;
+        observation.method = DiscoveryMethod::Arp;
+        const auto now = QDateTime::currentDateTimeUtc();
+        QString error;
+        QVERIFY(cycle.observe(observation, now, error));
+
+        const Device *current = cycle.find(previous.address);
+        QVERIFY(current);
+        QCOMPARE(current->hostname, previous.hostname);
+        QCOMPARE(current->macAddress, previous.macAddress);
+        QCOMPARE(current->vendor, previous.vendor);
+        QVERIFY(current->discoveryMethods.contains(DiscoveryMethod::Icmp));
+        QVERIFY(current->discoveryMethods.contains(DiscoveryMethod::Arp));
+        QCOMPARE(current->reachability, DeviceReachability::Unknown);
+        QVERIFY(!current->latencyMs);
+        QCOMPARE(current->lastObservedUtc, now);
+        QVERIFY(!current->notObservedInLatestScan);
+
+        ScanReport report;
+        report.totalTargets = 254;
+        report.completedTargets = 254;
+        QVERIFY(cycle.missed({previous}, report).isEmpty());
+    }
+
     void newCycleDoesNotInheritStaleReachability() {
         LiveScanCycle cycle;
         DeviceObservation obs;obs.address=QHostAddress("192.168.1.2");obs.method=DiscoveryMethod::ReverseDns;
