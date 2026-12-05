@@ -2,6 +2,8 @@
 #include "live_topology_view.h"
 
 #include <QCheckBox>
+#include <QComboBox>
+#include <QTableView>
 #include <QLabel>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -81,6 +83,46 @@ private slots:
         QVERIFY(topology);
         QVERIFY(page.findChild<QCheckBox *>(QStringLiteral("WorkspaceShowUnverified")));
         QVERIFY(page.findChild<QCheckBox *>(QStringLiteral("WorkspaceAnimateConnections")));
+    }
+
+    void switchesBetweenViewsAndKeepsSelection()
+    {
+        WorkspacePage page;
+        Device first;
+        first.address = QHostAddress(QStringLiteral("192.168.70.10"));
+        first.hostname = QStringLiteral("first-host");
+        first.reachability = DeviceReachability::Reachable;
+        Device second;
+        second.address = QHostAddress(QStringLiteral("192.168.70.11"));
+        second.reachability = DeviceReachability::Unknown;
+        page.setTopologySnapshot({first, second}, QHostAddress(QStringLiteral("192.168.70.0")),
+                                 24, 0, {}, true);
+
+        auto *switcher = page.findChild<QComboBox *>(QStringLiteral("WorkspaceViewSwitcher"));
+        auto *table = page.findChild<QTableView *>(QStringLiteral("WorkspaceDeviceTable"));
+        QVERIFY(switcher);
+        QVERIFY(table);
+        QCOMPARE(switcher->count(), 2);
+        QCOMPARE(page.activeViewIndex(), 0);
+        QCOMPARE(table->model()->rowCount(), 2);
+
+        QSignalSpy selected(&page, &WorkspacePage::deviceSelected);
+        QVERIFY(selected.isValid());
+        switcher->setCurrentIndex(1);
+        QCOMPARE(page.activeViewIndex(), 1);
+        table->selectRow(0);
+        const QString selectedIp = table->currentIndex().data(Qt::UserRole).toString();
+        QVERIFY(!selectedIp.isEmpty());
+        QCOMPARE(page.selectedDevice(), selectedIp);
+        QCOMPARE(selected.count(), 1);
+
+        switcher->setCurrentIndex(0);
+        QCOMPARE(page.activeViewIndex(), 0);
+        QCOMPARE(page.selectedDevice(), selectedIp);
+        QCOMPARE(selected.count(), 1);
+        page.selectDevice(second.address.toString());
+        QCOMPARE(page.selectedDevice(), second.address.toString());
+        QCOMPARE(table->currentIndex().data(Qt::UserRole).toString(), second.address.toString());
     }
 
     void updatesSessionSummary()
