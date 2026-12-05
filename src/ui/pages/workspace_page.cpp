@@ -474,7 +474,7 @@ void WorkspacePage::setNetworkInterfaces(const QStringList &labels, const QStrin
 {
     const QSignalBlocker blocker(m_interfaceSelector);
     m_interfaceSelector->clear();
-    const int count = qMin(labels.size(), cidrs.size());
+    const int count = static_cast<int>(qMin(labels.size(), cidrs.size()));
     for (int i = 0; i < count; ++i)
         m_interfaceSelector->addItem(labels.at(i), cidrs.at(i));
     if (count > 0)
