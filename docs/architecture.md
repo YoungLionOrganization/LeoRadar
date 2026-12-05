@@ -5,9 +5,9 @@
 The source tree is organized by responsibility:
 
 - `src/app/`: application entry point and process setup.
-- `src/ui/`: Qt Widgets presentation, centralized theme tokens and `ThemeManager` (application-wide QSS application, saved theme ID and fallback), the reusable `shell/NavigationRail`, `shell/NetworkToolbar` and `shell/StatusFooter` components, the data-driven `pages/OverviewPage`, `pages/ScannerPage`, `pages/DevicesPage` and `pages/NetworkMapPage`, reusable widgets, numeric device filtering/sorting, and the tabbed device details widget.
-- `src/application/`: `ScanController` owns scan execution lifecycle, cancellation, worker scheduling, progress/result delivery and post-scan neighbor-cache enrichment. `DiscoveryService` owns bounded asynchronous reverse-DNS scheduling, request deduplication and generation-scoped cancellation. `DeviceInventoryService` owns device-inventory use cases and the `DeviceRegistry`, validates/merges observations, and publishes inventory changes. These services keep application orchestration out of widgets.
-- `src/core/`: scan request/report types, bounded ICMP coordination, and the shared device model/registry.
+- `src/ui/`: Qt Widgets presentation, centralized theme tokens and `ThemeManager` (application-wide QSS application, saved theme ID and fallback), reusable shell components, the data-driven Overview/Scanner/Devices/Network Map/History/Workspace pages, live topology and device-list widgets, reusable widgets, numeric device filtering/sorting, and the tabbed device details widget.
+- `src/application/`: `ScanController` owns scan execution lifecycle, cancellation, worker scheduling, progress/result delivery and post-scan neighbor-cache enrichment. `DiscoveryService` owns bounded asynchronous reverse-DNS scheduling, request deduplication and generation-scoped cancellation. `DeviceInventoryService` owns device-inventory use cases and the `DeviceRegistry`, validates/merges observations, and publishes inventory changes. `LiveMonitoringController` owns the live-session state machine, frozen scan request, interval scheduling and session metrics. These services keep application orchestration out of widgets.
+- `src/core/`: scan request/report types, bounded ICMP coordination, the shared device model/registry, and evidence-typed network-topology rules.
 - `src/discovery/`: discovery-method adapters. The ICMP adapter validates its executable, IPv4 unicast target and bounded timeout before running the platform ping executable through QProcess. The active ARP adapter currently sends one interface-scoped Linux Ethernet/ARP request per target; other platforms return an explicit unsupported result.
 - `src/platform/`: operating-system-specific integrations. Interface discovery enumerates supported active IPv4 adapters; the neighbor-table reader obtains existing IPv4 link-layer mappings without sending raw ARP frames.
 - `tests/unit/`: deterministic scanner, process and device-model tests.
@@ -67,6 +67,19 @@ The source tree is organized by responsibility:
 - `NetworkMapPage` receives device upserts and resets from the same inventory service as DevicesPage. MainWindow freezes the successfully submitted CIDR and locally assigned addresses for that scan. Changing the target controls does not relabel previous results.
 - The Qt Graphics View canvas uses native lightweight graphics items, theme tokens, and a coalescing timer. Hidden pages defer rendering; updates preserve zoom and viewport center unless a new scope/filter or explicit selection requires repositioning. Address groups are visual partitions, not physical topology.
 - The map links to the actual device row by IP; explicit navigation reveals the row if a table filter would hide it. Table selection is forwarded to the map. PNG export captures the visible viewport only, bounding memory use by viewport dimensions.
+
+## Live monitoring Workspace
+
+`WorkspacePage` is the single live-monitoring destination. It owns the session controls and presentation selection, but it does not probe the network or own device inventory. `LiveMonitoringController` freezes the session's `ScanRequest`, schedules non-overlapping cycles, tracks waiting/countdown state and records only fully completed cycles. `MainWindow` connects it to the existing `ScanController`, `LiveScanCycle`, `DeviceInventoryService` and history writer.
+
+Both live views consume the same `DeviceInventoryService` snapshot:
+
+- `LiveTopologyView` renders a stable hub-and-spoke monitoring projection. A router/gateway is shown only when a usable default route matches the selected interface and scope; otherwise the center is explicitly a neutral scope anchor. Multiple routes are not collapsed into a fabricated single router. Spokes are logical monitoring associations, not physical-link evidence.
+- `LiveDeviceListView` is a presentation adapter over that same snapshot. Its table model applies incremental insert/remove/move/data updates and preserves the selected IP across ordinary refreshes.
+- Workspace synchronizes selection between the views and the Devices page. Switching views does not restart the session or reset the inventory, counters or viewport state.
+- Default IPv4 route discovery reads the local operating-system route table on Linux, Windows and macOS. This is read-only and does not send probes.
+
+A failed or incomplete cycle does not count as a successful completed cycle. A single missed response does not establish that a device is offline; unknown and last-observed states remain distinct. Animation is optional, bounded and decorative, and the topology's text/details explain the evidence semantics.
 
 ## Scan history
 
