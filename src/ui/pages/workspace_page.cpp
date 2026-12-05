@@ -9,6 +9,7 @@
 #include <QCoreApplication>
 #include <QFrame>
 #include <QFontMetrics>
+#include <QLocale>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -237,7 +238,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     });
     connect(fitButton, &QPushButton::clicked, m_topology, &LiveTopologyView::fitTopology);
     connect(m_viewSwitcher, qOverload<int>(&QComboBox::currentIndexChanged),
-            this, [this](int index) {
+            this, [this, fitButton](int index) {
         m_viewStack->setCurrentIndex(index);
         fitButton->setVisible(index == 0);
     });
@@ -316,7 +317,7 @@ void WorkspacePage::setSessionState(SessionDisplayState state, bool active, bool
         : QStringLiteral("—");
     m_lastCompleted->setText(lastText);
     m_lastCompleted->setToolTip(lastCompletedUtc.isValid()
-        ? lastCompletedUtc.toLocalTime().toString(Qt::DefaultLocaleLongDate) : QString());
+        ? QLocale().toString(lastCompletedUtc.toLocalTime(), QLocale::LongFormat) : QString());
     m_status->setToolTip(QStringLiteral("%1 · %2 · %3")
         .arg(scope.isEmpty() ? trWorkspace("Ağ kapsamı yok") : scope,
              m_completedCycles->text(), lastText));
