@@ -450,5 +450,9 @@
   "Logical monitoring association · not a physical connection": "Məntiqi monitorinq əlaqəsi · fiziki bağlantı deyil",
   "Reachable": "Əlçatandır",
   "Not currently verified": "Hazırda yoxlanılmayıb",
-  "Not observed in the latest completed scan": "Son tamamlanmış skanda müşahidə edilməyib"
+  "Not observed in the latest completed scan": "Son tamamlanmış skanda müşahidə edilməyib",
+  "SEÇİLİ CİHAZ": "SEÇİLMİŞ CİHAZ",
+  "Ayrıntılarını görmek için topolojiden bir cihaz seçin.": "Təfərrüatlarına baxmaq üçün topologiyadan cihaz seçin.",
+  "Erişilebilir": "Əlçatandır",
+  "Şu anda doğrulanmadı": "Hazırda yoxlanılmayıb"
 }
