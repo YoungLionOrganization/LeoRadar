@@ -51,16 +51,14 @@ QVector<TopologyRoute> NetworkTopology::defaultRoutes()
                 || row.NextHop.si_family != AF_INET
                 || row.NextHop.Ipv4.sin_addr.s_addr == INADDR_ANY)
                 continue;
-            const auto interface = QNetworkInterface::interfaceFromIndex(
+            const auto networkInterface = QNetworkInterface::interfaceFromIndex(
                 static_cast<int>(row.InterfaceIndex));
-            if (!interface.isValid() || interface.name().isEmpty())
+            if (!networkInterface.isValid() || networkInterface.name().isEmpty())
                 continue;
-            const quint64 combinedMetric = static_cast<quint64>(row.Metric)
-                + static_cast<quint64>(row.InterfaceMetric);
             result.append({
                 QHostAddress(ntohl(row.NextHop.Ipv4.sin_addr.s_addr)),
-                interface.name(),
-                static_cast<quint32>(qMin<quint64>(combinedMetric, 0xFFFFFFFFu))
+                networkInterface.name(),
+                row.Metric
             });
         }
         FreeMibTable(table);
