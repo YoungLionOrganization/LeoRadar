@@ -49,7 +49,8 @@ private slots:
         toggle->click();
         QCOMPARE(startRequested.count(), 1);
 
-        page.setSessionActive(true);
+        page.setSessionState(WorkspacePage::SessionDisplayState::Scanning, true, false,
+                             QStringLiteral("192.168.1.0/24"), 0, 0, {});
         toggle->click();
         QCOMPARE(stopRequested.count(), 1);
         QVERIFY(!page.findChild<QSpinBox *>(QStringLiteral("WorkspaceInterval"))->isEnabled());
