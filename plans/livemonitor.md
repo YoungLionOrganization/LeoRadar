@@ -1,0 +1,217 @@
+# LeoRadar — Canlı İzleme Tasarım Planı
+
+> **Belge durumu:** Tasarım çalışması — ilk kararlar kaydedildi, ayrıntılar birlikte netleştirilecek  
+> **İlgili yürütme belgesi:** [`roadmap.md`](roadmap.md)  
+> **Kapsam:** Çalışma Alanı içindeki canlı izleme deneyimi, görselleştirmeler ve bunları destekleyecek mimari
+
+Bu belge canlı izleme özelliğinin kullanıcı deneyimini, görsel davranışlarını, kullanıcı kontrollerini ve hedef yazılım mimarisini tanımlar. Buradaki fikirler tasarım kararı veya öneri olarak açıkça ayrıştırılır. Henüz uygulanmamış özellikler tamamlanmış kabul edilmez.
+
+---
+
+## 1. Ürün hedefi
+
+Canlı izleme, kullanıcıya ağındaki cihazların güncel durumunu sade, anlaşılır ve mümkün olduğunca görsel bir şekilde takip etme imkânı vermelidir.
+
+Hedef yalnızca cihazları tekrar tekrar taramak değildir. Kullanıcı:
+- Ağda hangi cihazların görüldüğünü,
+- Hangi cihazların erişilebilir olduğunu,
+- Cihazların durumunun zaman içinde nasıl değiştiğini,
+- Görselleştirmede cihazların ve bağlantıların neyi temsil ettiğini
+
+kolayca anlayabilmelidir.
+
+Canlı izleme arayüzü **Çalışma Alanı (Workspace)** bölümünde yer alacaktır. İzlemeyi başlatma, durdurma ve temel durum bilgileri bu deneyimin doğal bir parçası olmalıdır.
+
+## 2. Temel ürün kararları
+
+### 2.1 Birden fazla görselleştirme
+
+Canlı izleme tek bir harita tasarımına bağlı olmayacaktır. Kullanıcı, aynı canlı ağ verisini farklı sunum biçimleriyle görüntüleyebilmelidir.
+
+İlk geliştirilecek görünüm **router merkezli ağ topolojisi görünümüdür**. Bu, seçeneklerden yalnızca biridir; gelecekte başka görünümler eklenebilmelidir.
+
+İlk görünüm seçenekleri için yön:
+- **Ağ topolojisi:** Cihazların ağ ilişkilerini görsel bir haritada gösterir.
+- **Liste:** Cihazları sade, taranabilir bir listede gösterir.
+- **Gelecekteki görünümler:** Kullanıcı ihtiyaçları ve tasarım çalışması sonucunda belirlenecek diğer sunumlar.
+
+Bu liste nihai görünüm kataloğu değildir.
+
+### 2.2 Aynı veri, farklı sunum
+
+Görünüm değiştirildiğinde canlı izleme oturumu, tarama durumu ve cihaz verisi sıfırlanmamalıdır. Görünümler aynı güncel izleme verisini kullanmalıdır.
+
+Kullanıcının seçtiği görünüm tercihi uygun şekilde hatırlanabilir; kalıcılık davranışı daha sonra kesinleştirilecektir.
+
+## 3. İlk görünüm: Router merkezli ağ topolojisi
+
+### 3.1 Genel düzen
+
+- Router veya doğrulanmış varsayılan ağ geçidi haritanın merkezinde, görsel bir odak noktası olarak gösterilir.
+- Ağda gözlemlenen cihazlar bu merkez çevresinde dengeli ve otomatik biçimde yerleştirilir.
+- Cihazlar ile merkez arasındaki bağlantılar çizgilerle gösterilir.
+- Görünüm yeni cihazlar algılandığında canlı biçimde güncellenir.
+- Yerleşim, küçük güncellemelerde gereksiz yere baştan düzenlenmemeli; cihazların konumları mümkün olduğunca kararlı kalmalıdır.
+- Kullanıcı cihaz seçebilmeli ve cihaz ayrıntılarına ulaşabilmelidir.
+
+**Önemli doğruluk ilkesi:** Bir cihazın aynı yerel ağa ait olması, tek başına fiziksel olarak doğrudan router'a bağlı olduğunu kanıtlamaz. Görseldeki çizgiler gerçek bağlantı kanıtı değilse, bunlar fiziksel kablo bağlantısı gibi sunulmamalı; mantıksal ağ üyeliği veya gözlemlenen ilişki olarak açıklanmalıdır.
+
+### 3.2 Router'ın belirlenmesi
+
+Merkez düğüm mümkün olduğunda seçili ağ arayüzü ve ağ rotalarından doğrulanan varsayılan ağ geçidine dayanmalıdır.
+
+- Ağ geçidi kesin belirlenemiyorsa uygulama rastgele bir cihazı router olarak göstermemelidir.
+- Birden fazla varsayılan rota veya birden fazla ağ arayüzü varsa belirsizlik doğru şekilde ele alınmalıdır.
+- Kullanıcıya merkez düğümün hangi kanıta göre belirlendiği anlaşılır biçimde sunulmalıdır.
+
+### 3.3 Bağlantı çizgileri ve animasyon
+
+- Aktif olduğu doğrulanan ilişkiler görsel bağlantı çizgileriyle gösterilir.
+- Hareketli/animasyonlu çizgiler veri akışının kanıtıymış gibi yorumlanmamalıdır; bunlar canlılık ve yön hissi veren görsel bir anlatım olabilir.
+- Animasyonlar dikkat dağıtmayacak kadar ölçülü olmalı; performans ve erişilebilirlik gözetilmelidir.
+- Animasyonları kapatmak için kullanıcı kontrolü düşünülmelidir.
+- Kanıtı zayıf veya yalnızca mantıksal olan bağlantılar, doğrulanmış fiziksel bağlantılardan görsel olarak ayırt edilmelidir.
+
+### 3.4 Cihaz durumları ve bağlantı kaybı
+
+- Yeni algılanan cihazlar anlaşılır bir geçişle görünür hâle gelebilir.
+- Erişilebilirliği kaybolan cihazın aktif bağlantı çizgisi kopmuş veya pasif duruma geçmiş olarak gösterilebilir.
+- Çevrimdışı cihazlar kullanıcı tercihine göre haritada tutulabilir veya gizlenebilir.
+- Gizleme, cihazın envanterden veya geçmişten silinmesi anlamına gelmemelidir.
+- Cihaz yeniden erişilebilir olduğunda görünümü güncellenmeli ve bağlantı gösterimi yeniden kurulmalıdır.
+- Kısa süreli paket kaybı veya tek başarısız kontrol, cihazın kesin olarak çevrimdışı ilan edilmesine yol açmamalıdır.
+
+Çevrimdışı durumun hangi eşik, tekrar sayısı ve zaman penceresiyle belirleneceği teknik tasarım ve test aşamasında kararlaştırılacaktır.
+
+## 4. Kullanıcı kontrolleri
+
+İlk tasarımda değerlendirilmesi gereken kontroller:
+
+- Canlı izlemeyi başlatma ve durdurma.
+- Görselleştirme türünü değiştirme.
+- Çevrimdışı cihazları gösterme/gizleme.
+- Bağlantı animasyonlarını açma/kapatma.
+- Cihaz arama ve filtreleme.
+- Bir cihaz seçerek ayrıntılarını görüntüleme.
+- İzleme durumu, son güncelleme ve tarama/yenileme bilgisini görme.
+
+Kontroller mümkün olduğunca görünümün üst kısmında veya kolay erişilebilir bir araç çubuğunda bulunmalı; temel kullanım gereksiz menülere saklanmamalıdır. Nihai yerleşim ayrıca tasarlanacaktır.
+
+## 5. Kullanıcı deneyimi ilkeleri
+
+1. **Sadelik:** İlk bakışta ağın genel durumu anlaşılmalıdır.
+2. **Doğruluk:** Gözlem, tahmin ve doğrulanmış bağlantı birbirinden ayrılmalıdır.
+3. **Tutarlılık:** Görünüm değişse de cihaz durumları ve izleme oturumu aynı kalmalıdır.
+4. **Kararlılık:** Her tarama turunda harita gereksiz yere sıçramamalı veya tamamen yeniden düzenlenmemelidir.
+5. **Kontrol:** Kullanıcı çevrimdışı cihazlar ve animasyonlar gibi sunum tercihlerini yönetebilmelidir.
+6. **Erişilebilirlik:** Renk tek başına durum göstergesi olmamalı; metin/ikon ve uygun kontrast kullanılmalıdır.
+7. **Performans:** Çok sayıda cihazda animasyonlar ve görsel güncellemeler arayüzü kilitlememelidir.
+8. **Şeffaflık:** İzleme durduğunda, tarama başarısız olduğunda veya veri eski kaldığında kullanıcı bunu anlayabilmelidir.
+
+## 6. Hedef mimari ilkeleri
+
+Mevcut uygulamada canlı izleme zamanlayıcısı ve orkestrasyonunun bir bölümü `MainWindow` içinde; cihaz envanteri `DeviceInventoryService` içinde; ağ haritası ve topoloji sunumu ise `NetworkMapPage` içinde bulunmaktadır. `NetworkTopology` modeli de mevcuttur.
+
+Yeni deneyim için mimarinin sorumlulukları daha belirgin hâle getirilmelidir. Bu bölüm hedef yönü tarif eder; sınıf ve dosya adları kod incelemesi ve tasarım sırasında kesinleştirilecektir.
+
+### 6.1 Canlı izleme yönetimi
+
+Canlı izleme oturumunun başlatılması, durdurulması, zamanlanması, yenileme aralığı ve oturum durumu arayüz sayfasının çizim sorumluluğundan ayrılmalıdır.
+
+`MainWindow` mümkün olduğunca uygulama bileşenlerini bir araya getiren ve sayfalar arası gezinmeyi yöneten ince bir koordinatör olmalıdır; canlı izleme iş mantığının tamamını taşımamalıdır.
+
+### 6.2 Ortak canlı ağ verisi
+
+Görünümler, birbirinden bağımsız kopyalar veya ayrı tarama süreçleri yerine ortak ve tutarlı bir cihaz/izleme veri kaynağını kullanmalıdır.
+
+Veri modeli en azından şu kavramları birbirinden ayırabilmelidir:
+- Cihaz kimliği ve envanter bilgileri.
+- Güncel erişilebilirlik/liveness değerlendirmesi.
+- Gözlemlerin kaynağı ve zamanı.
+- Ağ geçidi ve topoloji ilişkileri.
+- Eski veya geçmiş gözlemler.
+
+DNS, üretici bilgisi veya eski komşu önbelleği gibi tek başına canlılık kanıtı olmayan veriler cihazın hâlen erişilebilir olduğunu göstermemelidir.
+
+### 6.3 Görselleştirme katmanı
+
+Görünümler ortak veri modelinin sunum katmanları olmalıdır. Ağ topolojisi, liste ve gelecekteki görünümler birbirinden ayrılmış bileşenler olarak tasarlanmalıdır.
+
+Yeni bir görünüm eklemek:
+- Tarama altyapısının yeniden yazılmasını,
+- Cihaz envanterinin çoğaltılmasını,
+- Canlı izleme oturumunun yeniden başlatılmasını
+
+gerektirmemelidir.
+
+Gereksiz karmaşıklık oluşturan bir eklenti sistemi kurmak yerine, ihtiyaçları karşılayan basit ve genişletilebilir bir görünüm arayüzü tercih edilmelidir.
+
+### 6.4 Mevcut ağ haritasıyla ilişki
+
+Mevcut `NetworkMapPage` ve `NetworkTopology` kodu yeniden kullanılma potansiyeline sahiptir. Ancak mevcut genel ağ haritası ile yeni canlı izleme deneyiminin sorumlulukları aynı değildir.
+
+Kod incelemesi sonucunda:
+- Hangi model ve çizim bileşenlerinin yeniden kullanılacağı,
+- Hangilerinin ayrıştırılacağı,
+- Mevcut ağ haritasının bağımsız işlevlerinin nasıl korunacağı
+
+belirlenmelidir. Sırf yeni tasarım için çalışan mevcut özellikler kaldırılmamalı veya gereksiz yere baştan yazılmamalıdır.
+
+## 7. Veri doğruluğu ve hata durumları
+
+Canlı topoloji, eksik veya eski veriyi kesin gerçek gibi göstermemelidir.
+
+Özellikle şu durumlar tasarım ve test kapsamına alınmalıdır:
+- Tarama tamamlanmadan iptal edilirse cihazlar yanlışlıkla çevrimdışı sayılmamalı.
+- Kısmi veya başarısız tarama, önceki geçerli gözlemleri topluca geçersiz kılmamalı.
+- IP adresi başka bir cihaza geçtiğinde eski cihaz kimliği yanlışlıkla yeni cihaza aktarılmamalı.
+- Gecikmeli DNS/ARP/komşu gözlemleri güncel erişilebilirlik kanıtı olarak değerlendirilmemeli.
+- Ağ arayüzü, rota veya ağ geçidi değiştiğinde önceki ağın bağlamı yeni izlemeye taşınmamalı.
+- Bir cihazın görünümden gizlenmesi envanter verisini silmemeli.
+
+## 8. Performans ve ölçeklenebilirlik
+
+- Görsel güncellemeler mümkün olduğunca değişen cihaz ve ilişkilerle sınırlı tutulmalıdır.
+- Her küçük veri güncellemesinde tüm grafik sahnesini silip yeniden oluşturmak varsayılan yaklaşım olmamalıdır.
+- Çok sayıda cihazda yerleşim, çizim ve animasyon maliyeti ölçülmelidir.
+- Animasyonlar kapatıldığında veya pencere görünür olmadığında gereksiz iş yapılmamalıdır.
+- Küçük, orta ve büyük ağ senaryoları için performans hedefleri ölçüm yapıldıktan sonra tanımlanmalıdır.
+
+## 9. Tasarım ve geliştirme aşamaları
+
+Bu aşamalar tasarımın önerilen çalışma sırasıdır; uygulama takvimi ve teknik görevler `roadmap.md` ile uyumlu tutulacaktır.
+
+1. **Deneyimi netleştirme:** Çalışma Alanı yerleşimi, izleme kontrolleri, görünüm seçici ve durum göstergeleri.
+2. **Görünüm kataloğu:** İlk sürümde sunulacak görünümleri ve sonraki adayları belirleme.
+3. **Topoloji görünümü ayrıntıları:** Router belirleme, cihaz yerleşimi, bağlantı çizgileri, animasyon ve çevrimdışı cihaz davranışı.
+4. **Mimari tasarım:** Canlı izleme yönetimi, ortak veri modeli ve bağımsız görselleştirme bileşenlerinin sorumluluklarını kesinleştirme.
+5. **Geçiş ve uyumluluk:** Mevcut harita, envanter, geçmiş ve tarama işlevlerini koruyarak aşamalı geçiş planı.
+6. **Kalite ölçütleri:** Durum doğruluğu, kesintili ağ, ağ değişimi, büyük envanter, erişilebilirlik ve performans testleri.
+7. **Uygulama:** Tasarım ve mimari onaylandıktan sonra roadmap önceliklerine uygun geliştirme.
+
+## 10. Henüz kararlaştırılmamış konular
+
+Aşağıdaki konular tasarım görüşmelerinde netleştirilecektir; bu belge şu aşamada bunlar için varsayılan karar dayatmaz:
+
+- İlk sürümde topoloji ve liste dışında hangi görünümlerin bulunacağı.
+- Görünüm seçicinin konumu ve biçimi.
+- Router merkezli haritanın kesin yerleşim algoritması.
+- Kullanıcının cihazları elle taşıyıp taşıyamayacağı ve konumların kaydedilip kaydedilmeyeceği.
+- Çevrimdışı cihazların haritada ne kadar süre tutulacağı.
+- Çevrimdışı kararının eşikleri ve güven seviyesi.
+- Animasyonun görsel dili, hızı ve varsayılan ayarı.
+- Cihaz düğümlerinde ilk bakışta gösterilecek bilgiler.
+- Mobil/çok küçük pencere boyutlarında davranış.
+- Görünüm tercihleri ve izleme ayarlarının kalıcılığı.
+
+---
+
+## 11. Kapsam dışı ve değişiklik disiplini
+
+- Bu belge tek başına kod değişikliği veya özellik tamamlanması anlamına gelmez.
+- Tasarım netleşmeden büyük mimari yeniden yazım yapılmamalıdır.
+- Mevcut işlevler, kullanıcı onayı ve teknik gerekçe olmadan kaldırılmamalıdır.
+- İlgisiz refactor veya yeni özellikler bu çalışmaya eklenmemelidir.
+- Her mimari değişiklik doğruluk, test edilebilirlik, performans ve bakım kolaylığı gerekçesiyle açıklanmalıdır.
+
+**Temel yön:** Önce kullanıcı deneyimini ve davranışları netleştir; ardından bunları destekleyen en sade, test edilebilir ve genişletilebilir mimariyi oluştur.
