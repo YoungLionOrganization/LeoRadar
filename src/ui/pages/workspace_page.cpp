@@ -155,8 +155,28 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     topologyHeader->addWidget(fitButton);
     layout->addLayout(topologyHeader);
 
+    auto *topologyBody = new QHBoxLayout;
     m_topology = new LiveTopologyView(this);
-    layout->addWidget(m_topology, 1);
+    topologyBody->addWidget(m_topology, 1);
+
+    auto *inspector = new QFrame(this);
+    inspector->setObjectName("Panel");
+    inspector->setMinimumWidth(190);
+    inspector->setMaximumWidth(250);
+    auto *inspectorLayout = new QVBoxLayout(inspector);
+    inspectorLayout->setContentsMargins(14, 12, 14, 12);
+    auto *inspectorTitle = new QLabel(trWorkspace("SEÇİLİ CİHAZ"), inspector);
+    inspectorTitle->setObjectName("WorkspaceInspectorTitle");
+    inspectorLayout->addWidget(inspectorTitle);
+    m_selectedDeviceDetails = new QLabel(
+        trWorkspace("Ayrıntılarını görmek için topolojiden bir cihaz seçin."), inspector);
+    m_selectedDeviceDetails->setObjectName("WorkspaceDeviceDetails");
+    m_selectedDeviceDetails->setTextFormat(Qt::PlainText);
+    m_selectedDeviceDetails->setWordWrap(true);
+    m_selectedDeviceDetails->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    inspectorLayout->addWidget(m_selectedDeviceDetails, 1);
+    topologyBody->addWidget(inspector);
+    layout->addLayout(topologyBody, 1);
 
     auto *topologyHint = new QLabel(
         trWorkspace("Çizgiler mantıksal izleme ilişkisini gösterir; fiziksel bağlantı kanıtı değildir. "
@@ -247,6 +267,7 @@ void WorkspacePage::retranslate()
     setLabel("WorkspaceCyclesCaption", "TAMAMLANAN TUR");
     setLabel("WorkspaceLastCaption", "SON TAMAMLANMA");
     setLabel("WorkspaceTopologyTitle", "CANLI AĞ TOPOLOJİSİ");
+    setLabel("WorkspaceInspectorTitle", "SEÇİLİ CİHAZ");
     setLabel("WorkspaceTopologyHint",
         "Çizgiler mantıksal izleme ilişkisini gösterir; fiziksel bağlantı kanıtı değildir. "
         "Tek bir başarısız tarama cihazın çevrimdışı olduğunu kanıtlamaz.");
@@ -255,6 +276,12 @@ void WorkspacePage::retranslate()
     if (auto *fit = findChild<QPushButton *>(QStringLiteral("WorkspaceFitTopology")))
         fit->setText(trWorkspace("Görünüme sığdır"));
     m_topology->retranslate();
+    if (m_selectedDeviceDetails->property("hasDevice").toBool()) {
+        const auto current = m_selectedDeviceDetails->text();
+        m_selectedDeviceDetails->setText(current);
+    } else {
+        m_selectedDeviceDetails->setText(trWorkspace("Ayrıntılarını görmek için topolojiden bir cihaz seçin."));
+    }
     m_topologySummary->setText(m_topology->summary());
     updateControls();
 }
@@ -278,6 +305,24 @@ void WorkspacePage::setTopologySnapshot(const QVector<Device> &devices, const QH
 void WorkspacePage::selectDevice(const QString &ip)
 {
     m_topology->selectDevice(ip);
+}
+
+void WorkspacePage::setSelectedDeviceDetails(const Device *device)
+{
+    if (!device) {
+        m_selectedDeviceDetails->setProperty("hasDevice", false);
+        m_selectedDeviceDetails->setText(
+            trWorkspace("Ayrıntılarını görmek için topolojiden bir cihaz seçin."));
+        return;
+    }
+    m_selectedDeviceDetails->setProperty("hasDevice", true);
+    const auto status = device->reachability == DeviceReachability::Reachable
+        ? trWorkspace("Erişilebilir") : trWorkspace("Şu anda doğrulanmadı");
+    QStringList lines{device->address.toString(), status};
+    if (!device->hostname.isEmpty()) lines.append(device->hostname);
+    if (!device->vendor.isEmpty()) lines.append(device->vendor);
+    if (!device->macAddress.isEmpty()) lines.append(QStringLiteral("MAC: %1").arg(device->macAddress));
+    m_selectedDeviceDetails->setText(lines.join(QLatin1Char('\n')));
 }
 
 void WorkspacePage::updateControls()
