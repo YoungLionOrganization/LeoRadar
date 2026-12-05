@@ -1,4 +1,5 @@
 #include "workspace_page.h"
+#include "../widgets/live_topology_view.h"
 
 #include <QCheckBox>
 #include <QCoreApplication>
@@ -9,6 +10,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QVBoxLayout>
+#include <QSettings>
 
 namespace {
 QString trWorkspace(const char *text)
@@ -119,28 +121,53 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     sessionLayout->addWidget(m_lastCompleted, 4, 1);
     layout->addWidget(session);
 
-    auto *visualization = new QFrame(this);
-    visualization->setObjectName("EmptyState");
-    auto *visualizationLayout = new QVBoxLayout(visualization);
-    visualizationLayout->setContentsMargins(22, 20, 22, 20);
-    visualizationLayout->setSpacing(8);
+    auto *topologyHeader = new QHBoxLayout;
+    auto *topologyTitle = new QLabel(trWorkspace("CANLI AĞ TOPOLOJİSİ"), this);
+    topologyTitle->setObjectName("Section");
+    topologyHeader->addWidget(topologyTitle);
+    topologyHeader->addStretch();
 
-    auto *eyebrow = new QLabel(trWorkspace("CANLI AĞ GÖRÜNÜMÜ"), visualization);
-    eyebrow->setObjectName("EmptyStateEyebrow");
-    auto *visualizationTitle = new QLabel(
-        trWorkspace("Ağ topolojisi bu alanda görüntülenecek"), visualization);
-    visualizationTitle->setObjectName("EmptyStateTitle");
-    visualizationTitle->setWordWrap(true);
-    auto *visualizationHint = new QLabel(
-        trWorkspace("İzleme oturumu ve cihaz envanteri bu sayfadan bağımsız kalır. "
-                    "Topoloji ve alternatif görünümler aynı canlı veriyi kullanacaktır."),
-        visualization);
-    visualizationHint->setObjectName("Subtitle");
-    visualizationHint->setWordWrap(true);
-    visualizationLayout->addWidget(eyebrow);
-    visualizationLayout->addWidget(visualizationTitle);
-    visualizationLayout->addWidget(visualizationHint);
-    layout->addWidget(visualization, 1);
+    m_topologySummary = new QLabel(trWorkspace("0 devices · 0 reachable · 0 unverified"), this);
+    m_topologySummary->setObjectName("MetricHint");
+    topologyHeader->addWidget(m_topologySummary);
+
+    m_showUnverified = new QCheckBox(trWorkspace("Doğrulanamayan cihazları göster"), this);
+    m_showUnverified->setObjectName("WorkspaceShowUnverified");
+    m_showUnverified->setChecked(true);
+    topologyHeader->addWidget(m_showUnverified);
+
+    m_animateConnections = new QCheckBox(trWorkspace("Bağlantıları canlandır"), this);
+    m_animateConnections->setObjectName("WorkspaceAnimateConnections");
+    m_animateConnections->setChecked(QSettings().value("monitor/animateConnections", true).toBool());
+    topologyHeader->addWidget(m_animateConnections);
+
+    auto *fitButton = new QPushButton(trWorkspace("Görünüme sığdır"), this);
+    fitButton->setObjectName("WorkspaceFitTopology");
+    topologyHeader->addWidget(fitButton);
+    layout->addLayout(topologyHeader);
+
+    m_topology = new LiveTopologyView(this);
+    layout->addWidget(m_topology, 1);
+
+    auto *topologyHint = new QLabel(
+        trWorkspace("Çizgiler mantıksal izleme ilişkisini gösterir; fiziksel bağlantı kanıtı değildir. "
+                    "Tek bir başarısız tarama cihazın çevrimdışı olduğunu kanıtlamaz."),
+        this);
+    topologyHint->setObjectName("MetricHint");
+    topologyHint->setWordWrap(true);
+    layout->addWidget(topologyHint);
+
+    connect(m_showUnverified, &QCheckBox::toggled,
+            m_topology, &LiveTopologyView::setShowUnverified);
+    connect(m_animateConnections, &QCheckBox::toggled, this, [this](bool enabled) {
+        QSettings().setValue("monitor/animateConnections", enabled);
+        m_topology->setAnimationEnabled(enabled);
+    });
+    connect(fitButton, &QPushButton::clicked, m_topology, &LiveTopologyView::fitTopology);
+    connect(m_topology, &LiveTopologyView::deviceSelected,
+            this, &WorkspacePage::deviceSelected);
+    m_topology->setAnimationEnabled(m_animateConnections->isChecked());
+    m_topology->setShowUnverified(m_showUnverified->isChecked());
 
     connect(m_toggleButton, &QPushButton::clicked, this, [this] {
         if (m_active)
@@ -206,6 +233,19 @@ void WorkspacePage::setStartEnabled(bool enabled)
         return;
     m_startEnabled = enabled;
     updateControls();
+}
+
+void WorkspacePage::setTopologySnapshot(const QVector<Device> &devices, const QHostAddress &scope,
+                                         int prefix, int interfaceIndex,
+                                         const QVector<TopologyRoute> &routes, bool monitoringActive)
+{
+    m_topology->setSnapshot(devices, scope, prefix, interfaceIndex, routes, monitoringActive);
+    m_topologySummary->setText(m_topology->summary());
+}
+
+void WorkspacePage::selectDevice(const QString &ip)
+{
+    m_topology->selectDevice(ip);
 }
 
 void WorkspacePage::updateControls()
