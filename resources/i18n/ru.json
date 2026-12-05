@@ -454,5 +454,7 @@
   "SEÇİLİ CİHAZ": "ВЫБРАННОЕ УСТРОЙСТВО",
   "Ayrıntılarını görmek için topolojiden bir cihaz seçin.": "Выберите устройство на схеме, чтобы просмотреть его сведения.",
   "Erişilebilir": "Доступно",
-  "Şu anda doğrulanmadı": "В данный момент не проверено"
+  "Şu anda doğrulanmadı": "В данный момент не проверено",
+  "Use the arrow keys to select devices. Solid circles are reachable; muted dashed circles are not currently verified.": "Используйте клавиши со стрелками для выбора устройств. Сплошные круги доступны; бледные пунктирные круги сейчас не проверены.",
+  "No devices detected in this scope": "В этой области устройства не обнаружены"
 }
