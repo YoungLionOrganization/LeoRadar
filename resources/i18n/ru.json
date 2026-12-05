@@ -470,4 +470,6 @@
   "Live device list": "Список устройств в реальном времени",
   "Select a row to inspect a device. The list uses the same live inventory as the topology view.": "Выберите строку, чтобы просмотреть сведения об устройстве. Список использует тот же текущий инвентарь, что и топология.",
   "CANLI AĞ GÖRÜNÜMÜ": "СЕТЬ В РЕАЛЬНОМ ВРЕМЕНИ"
+,
+  "Ayrıntılarını görmek için canlı görünümden bir cihaz seçin.": "Выберите устройство в режиме реального времени, чтобы просмотреть сведения."
 }
