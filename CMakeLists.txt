@@ -79,6 +79,8 @@ qt_add_executable(leoradar
     src/application/discovery_service.h
     src/application/device_inventory_service.cpp
     src/application/device_inventory_service.h
+    src/application/live_monitoring_controller.cpp
+    src/application/live_monitoring_controller.h
     src/ui/language_manager.cpp
     src/ui/language_manager.h
     src/ui/mainwindow.cpp
@@ -224,6 +226,19 @@ if(BUILD_TESTING)
     leoradar_enable_warnings(leoradar-scan-controller-tests)
     add_test(NAME scan-controller-unit-tests COMMAND leoradar-scan-controller-tests)
     set_tests_properties(scan-controller-unit-tests PROPERTIES TIMEOUT 20)
+
+    add_executable(leoradar-live-monitoring-controller-tests
+        tests/unit/test_live_monitoring_controller.cpp
+        src/application/live_monitoring_controller.cpp
+        src/application/live_monitoring_controller.h
+    )
+    target_include_directories(leoradar-live-monitoring-controller-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/application
+    )
+    target_link_libraries(leoradar-live-monitoring-controller-tests PRIVATE leoradar_core Qt6::Test)
+    leoradar_enable_warnings(leoradar-live-monitoring-controller-tests)
+    add_test(NAME live-monitoring-controller-tests COMMAND leoradar-live-monitoring-controller-tests)
+    set_tests_properties(live-monitoring-controller-tests PROPERTIES TIMEOUT 20)
 
     add_executable(leoradar-discovery-service-tests
         tests/unit/test_discovery_service.cpp
