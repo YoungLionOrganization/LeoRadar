@@ -18,6 +18,7 @@ class QKeyEvent;
 class QShowEvent;
 class QHideEvent;
 class QMouseEvent;
+class QResizeEvent;
 
 class LiveTopologyView final : public QGraphicsView
 {
@@ -47,6 +48,7 @@ protected:
     void keyPressEvent(QKeyEvent *event) override;
     void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
