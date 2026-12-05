@@ -293,7 +293,11 @@ void LiveTopologyView::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() == Qt::Key_Up || event->key() == Qt::Key_Left
         || event->key() == Qt::Key_Down || event->key() == Qt::Key_Right) {
-        const auto addresses = m_nodes.keys();
+        QStringList addresses;
+        for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it) {
+            if (it->reachable || m_showUnverified)
+                addresses.append(it.key());
+        }
         if (addresses.isEmpty()) return;
         const int current = addresses.indexOf(m_selected);
         const bool forward = event->key() == Qt::Key_Down || event->key() == Qt::Key_Right;
