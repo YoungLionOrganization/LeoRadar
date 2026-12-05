@@ -164,9 +164,10 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
 
     QMap<QString, Device> current;
     for (const auto &device : devices) {
-        if (device.address.protocol() != QAbstractSocket::IPv4Protocol) continue;
-        if (scope.protocol() == QAbstractSocket::IPv4Protocol
-            && !device.address.isInSubnet(scope, prefix)) continue;
+        if (scope.protocol() != QAbstractSocket::IPv4Protocol || prefix < 0 || prefix > 32)
+            continue;
+        if (device.address.protocol() != QAbstractSocket::IPv4Protocol
+            || !device.address.isInSubnet(scope, prefix)) continue;
         const auto ip = device.address.toString();
         if (gateways.size() == 1 && ip == gateways.first()) continue;
         current.insert(ip, device);
