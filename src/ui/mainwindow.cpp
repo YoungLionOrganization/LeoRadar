@@ -845,9 +845,36 @@ void MainWindow::updateLiveControls()
         break;
     }
 
+    QString scopeLabel;
+    if (hasTarget) {
+        ScanRequest scopeRequest;
+        bool parsed = false;
+        if (active) {
+            scopeRequest = m_liveController->request();
+            parsed = true;
+        } else {
+            QString error;
+            parsed = NetworkScanner::parseCidr(m_targetEdit->text().trimmed(),
+                                                scopeRequest, error);
+            if (parsed && !m_targetEdit->property("customTarget").toBool())
+                scopeRequest.interfaceIndex =
+                    m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
+        }
+        if (parsed) {
+            scopeLabel = QStringLiteral("%1/%2")
+                .arg(scopeRequest.network.toString())
+                .arg(scopeRequest.prefixLength);
+            if (scopeRequest.interfaceIndex > 0) {
+                const auto interface = QNetworkInterface::interfaceFromIndex(
+                    scopeRequest.interfaceIndex);
+                if (interface.isValid() && !interface.humanReadableName().isEmpty())
+                    scopeLabel += QStringLiteral(" · ") + interface.humanReadableName();
+            }
+        }
+    }
+
     m_workspacePage->setSessionState(
-        displayState, active, !busy && hasTarget,
-        hasTarget ? m_targetEdit->text().trimmed() : QString(),
+        displayState, active, !busy && hasTarget, scopeLabel,
         m_liveController->remainingSeconds(),
         m_liveController->completedCycles(),
         m_liveController->lastCompletedUtc());
