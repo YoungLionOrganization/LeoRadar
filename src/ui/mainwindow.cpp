@@ -303,6 +303,11 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             this, &MainWindow::stopLiveMonitoring);
     connect(m_workspacePage, &WorkspacePage::fullscreenToggled,
             this, &MainWindow::setLiveMonitoringFullscreen);
+    connect(m_workspacePage, &WorkspacePage::interfaceSelectionChanged, this, [this](int index) {
+        if (index >= 0 && index < m_interfaceCombo->count()
+            && m_interfaceCombo->currentIndex() != index)
+            m_interfaceCombo->setCurrentIndex(index);
+    });
     connect(m_workspacePage, &WorkspacePage::deviceSelected, this,
             [this](const QString &ip) {
                 if (!ip.isEmpty()) m_devicesPage->selectAddress(ip);
@@ -379,6 +384,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     connect(m_scanController, &ScanController::scanFinished,
             this, &MainWindow::handleScanFinished);
     connect(m_interfaceCombo, &QComboBox::currentIndexChanged, this, [this] {
+        m_workspacePage->setSelectedInterfaceIndex(m_interfaceCombo->currentIndex());
         if (m_interfaceCombo->currentIndex() >= 0) {
             if (m_targetEdit && !m_targetEdit->property("customTarget").toBool())
                 m_targetEdit->setText(m_interfaceCombo->currentData().toString());
@@ -486,6 +492,15 @@ void MainWindow::detectNetwork()
             break;
         }
     }
+
+    QStringList interfaceLabels;
+    QStringList interfaceCidrs;
+    for (int i = 0; i < m_interfaceCombo->count(); ++i) {
+        interfaceLabels.append(m_interfaceCombo->itemText(i));
+        interfaceCidrs.append(m_interfaceCombo->itemData(i).toString());
+    }
+    m_workspacePage->setNetworkInterfaces(
+        interfaceLabels, interfaceCidrs, m_interfaceCombo->currentIndex());
 
     const bool hasNetwork = m_interfaceCombo->count() > 0;
     if (m_targetEdit && !m_targetEdit->property("customTarget").toBool()) {
