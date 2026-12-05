@@ -86,7 +86,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     connect(m_liveController, &LiveMonitoringController::cancellationRequested,
             m_scanController, &ScanController::cancel);
     connect(m_liveController, &LiveMonitoringController::stateChanged,
-            this, [this] { updateLiveControls(); updateWorkspaceTopology(); publishDesktopStatus(); });
+            this, [this] { updateLiveControls(); scheduleWorkspaceTopologyUpdate(); publishDesktopStatus(); });
     connect(m_liveController, &LiveMonitoringController::countdownChanged,
             this, [this] { updateLiveControls(); publishDesktopStatus(); });
 
@@ -136,7 +136,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             ? QCoreApplication::translate("LeoRadar", "Hedef ağ belirtilmedi") : target.trimmed());
         setScanActionsEnabled(!m_stopButton->isEnabled() && !target.trimmed().isEmpty());
         updateLiveControls();
-        updateWorkspaceTopology();
+        scheduleWorkspaceTopologyUpdate();
     });
     m_pages->addWidget(m_scannerPage);
     m_historyPage = new HistoryPage;
@@ -280,6 +280,11 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     m_pages->addWidget(settings);
 
     m_workspacePage = new WorkspacePage;
+    m_workspaceTopologyTimer = new QTimer(this);
+    m_workspaceTopologyTimer->setSingleShot(true);
+    m_workspaceTopologyTimer->setInterval(80);
+    connect(m_workspaceTopologyTimer, &QTimer::timeout,
+            this, &MainWindow::updateWorkspaceTopology);
     m_workspacePage->setIntervalSeconds(QSettings().value("monitor/intervalSeconds", 5).toInt());
     m_workspacePage->setRecordHistory(QSettings().value("monitor/saveHistory", true).toBool());
     m_pages->addWidget(m_workspacePage);
@@ -340,7 +345,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     connect(m_deviceInventory, &DeviceInventoryService::inventoryCleared,
             m_mapPage, &NetworkMapPage::clearDevices);
     connect(m_deviceInventory, &DeviceInventoryService::inventoryChanged, this,
-            [this](qsizetype) { updateDeviceCount(); updateWorkspaceTopology(); });
+            [this](qsizetype) { updateDeviceCount(); scheduleWorkspaceTopologyUpdate(); });
     connect(m_scanController, &ScanController::progressChanged, this,
             [this](quint32 completed, quint32 total) {
         m_progress->setRange(0, static_cast<int>(total));
@@ -360,13 +365,13 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             setStatusMessage([interfaceName] { return QCoreApplication::translate("LeoRadar", "Seçili ağ arayüzü: ") + interfaceName; });
             m_overviewPage->setTargetSummary(m_targetEdit
                 ? m_targetEdit->text().trimmed() : m_interfaceCombo->currentText());
-            updateWorkspaceTopology();
+            scheduleWorkspaceTopologyUpdate();
         }
     });
 
     detectNetwork();
     updateLiveControls();
-    updateWorkspaceTopology();
+    scheduleWorkspaceTopologyUpdate();
     publishDesktopStatus();
     if (m_desktopSharing && m_desktopSharing->isChecked()) m_desktopTimer->start();
 }
@@ -374,6 +379,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
 MainWindow::~MainWindow()
 {
     if (m_desktopTimer) m_desktopTimer->stop();
+    if (m_workspaceTopologyTimer) m_workspaceTopologyTimer->stop();
     if (m_desktopStatus) m_desktopStatus->clear();
     m_liveController->stop();
     // Stop asynchronous callbacks before derived members are destroyed.
@@ -745,6 +751,7 @@ void MainWindow::refreshLanguage()
     m_mapPage->retranslate();
     m_historyPage->retranslate();
     m_workspacePage->retranslate();
+    scheduleWorkspaceTopologyUpdate();
     QHostAddress address;
     const auto device = address.setAddress(m_devicesPage->detailsWidget()->ipAddress())
         ? m_deviceInventory->find(address) : std::optional<Device>{};
@@ -835,6 +842,12 @@ void MainWindow::updateLiveControls()
         ? QLocale().toString(last.toLocalTime(), QLocale::ShortFormat)
         : QString();
     m_workspacePage->setSessionMetrics(m_liveController->completedCycles(), lastText);
+}
+
+void MainWindow::scheduleWorkspaceTopologyUpdate()
+{
+    if (m_workspaceTopologyTimer)
+        m_workspaceTopologyTimer->start();
 }
 
 void MainWindow::updateWorkspaceTopology()
