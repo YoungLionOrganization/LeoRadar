@@ -101,6 +101,8 @@ qt_add_executable(leoradar
     src/ui/pages/network_map_page.h
     src/ui/pages/history_page.cpp
     src/ui/pages/history_page.h
+    src/ui/pages/workspace_page.cpp
+    src/ui/pages/workspace_page.h
     src/ui/widgets/metric_card.cpp
     src/ui/widgets/metric_card.h
     src/ui/widgets/placeholder_page.cpp
@@ -353,6 +355,22 @@ if(BUILD_TESTING)
 
     add_test(NAME ui-overview-page-tests COMMAND leoradar-overview-page-tests)
     set_tests_properties(ui-overview-page-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+    )
+
+    add_executable(leoradar-workspace-page-tests
+        tests/ui/test_workspace_page.cpp
+        src/ui/pages/workspace_page.cpp
+        src/ui/pages/workspace_page.h
+    )
+    target_include_directories(leoradar-workspace-page-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/pages
+    )
+    target_link_libraries(leoradar-workspace-page-tests PRIVATE Qt6::Widgets Qt6::Test)
+    leoradar_enable_warnings(leoradar-workspace-page-tests)
+    add_test(NAME ui-workspace-page-tests COMMAND leoradar-workspace-page-tests)
+    set_tests_properties(ui-workspace-page-tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 20
     )
