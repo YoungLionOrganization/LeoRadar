@@ -818,40 +818,38 @@ void MainWindow::stopLiveMonitoring()
 
 void MainWindow::updateLiveControls()
 {
-    if (!m_workspacePage) return;
-    const auto tr = [](const char *s) { return QCoreApplication::translate("LeoRadar", s); };
-    const bool busy = m_pendingHistory.has_value() || (m_scanController && m_scanController->isRunning());
+    if (!m_workspacePage || !m_liveController) return;
+
+    const bool busy = m_pendingHistory.has_value()
+        || (m_scanController && m_scanController->isRunning());
     const bool active = m_liveController->isActive();
     const bool hasTarget = m_targetEdit && !m_targetEdit->text().trimmed().isEmpty();
-    m_workspacePage->setSessionActive(active);
-    m_workspacePage->setStartEnabled(!busy && hasTarget);
-    m_workspacePage->setScopeSummary(hasTarget
-        ? m_targetEdit->text().trimmed()
-        : tr("Etkin IPv4 adaptörü bekleniyor"));
 
-    QString status;
+    WorkspacePage::SessionDisplayState displayState = WorkspacePage::SessionDisplayState::Stopped;
     switch (m_liveController->state()) {
     case LiveMonitoringController::State::Stopped:
-        status = busy && m_liveCycle ? tr("Canlı izleme durduruluyor…") : tr("Canlı izleme kapalı");
+        displayState = WorkspacePage::SessionDisplayState::Stopped;
         break;
     case LiveMonitoringController::State::Starting:
-        status = tr("Canlı izleme · Başlatılıyor");
+        displayState = WorkspacePage::SessionDisplayState::Starting;
         break;
     case LiveMonitoringController::State::Scanning:
-    case LiveMonitoringController::State::Stopping:
-        status = tr("Canlı izleme · Tarama sürüyor");
+        displayState = WorkspacePage::SessionDisplayState::Scanning;
         break;
     case LiveMonitoringController::State::Waiting:
-        status = tr("Canlı izleme · Sonraki tarama %1 s").arg(m_liveController->remainingSeconds());
+        displayState = WorkspacePage::SessionDisplayState::Waiting;
+        break;
+    case LiveMonitoringController::State::Stopping:
+        displayState = WorkspacePage::SessionDisplayState::Stopping;
         break;
     }
-    m_workspacePage->setSessionStatus(status);
 
-    const auto last = m_liveController->lastCompletedUtc();
-    const QString lastText = last.isValid()
-        ? QLocale().toString(last.toLocalTime(), QLocale::ShortFormat)
-        : QString();
-    m_workspacePage->setSessionMetrics(m_liveController->completedCycles(), lastText);
+    m_workspacePage->setSessionState(
+        displayState, active, !busy && hasTarget,
+        hasTarget ? m_targetEdit->text().trimmed() : QString(),
+        m_liveController->remainingSeconds(),
+        m_liveController->completedCycles(),
+        m_liveController->lastCompletedUtc());
 }
 
 void MainWindow::scheduleWorkspaceTopologyUpdate()
