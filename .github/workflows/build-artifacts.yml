@@ -32,6 +32,15 @@ jobs:
         run: |
           mkdir -p dist
           git archive --format=zip --prefix="$PREFIX/" --output="dist/$PREFIX-source.zip" HEAD
+      - name: Collect verified Qt corresponding source and license texts
+        env:
+          PREFIX: ${{ steps.release.outputs.prefix }}
+        run: bash tools/qt-source-package.sh "$PREFIX"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qt-license-bundle
+          path: qt-licenses/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: package-source

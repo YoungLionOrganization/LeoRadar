@@ -9,5 +9,6 @@
   "{name}-{tag}-linux-x64.deb",
   "{name}-{tag}-linux-x64.rpm",
   "{name}-{tag}-linux-arm64.deb",
-  "{name}-{tag}-linux-arm64.rpm"
+  "{name}-{tag}-linux-arm64.rpm",
+  "{name}-{tag}-qt-runtime-source.tar"
 ]

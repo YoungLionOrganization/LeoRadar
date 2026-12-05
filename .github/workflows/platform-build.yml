@@ -88,10 +88,16 @@ jobs:
         with:
           version: '6.8.3'
           cache: true
+      - name: Download verified Qt license texts
+        if: inputs.package && runner.os != 'Linux'
+        uses: actions/download-artifact@v4
+        with:
+          name: qt-license-bundle
+          path: qt-licenses
       - if: runner.os == 'Windows'
-        run: cmake -S . -B build -G "${{ matrix.generator }}" -A ${{ matrix.cmake_arch }} -DBUILD_TESTING=ON -DLEORADAR_DEPLOY_QT=${{ inputs.package }}
+        run: cmake -S . -B build -G "${{ matrix.generator }}" -A ${{ matrix.cmake_arch }} -DBUILD_TESTING=ON -DLEORADAR_DEPLOY_QT=${{ inputs.package }} -DLEORADAR_QT_NOTICE_DIR=${{ github.workspace }}/qt-licenses
       - if: runner.os != 'Windows'
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DLEORADAR_DEPLOY_QT=${{ inputs.package }}
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DLEORADAR_DEPLOY_QT=${{ inputs.package }} -DLEORADAR_QT_NOTICE_DIR=${{ github.workspace }}/qt-licenses
       - run: cmake --build build --config Release --parallel 2
       - run: ctest --test-dir build -C Release --output-on-failure
       - name: Package executable
