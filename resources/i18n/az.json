@@ -482,5 +482,6 @@
   "Mevcut görünürlük filtresine uyan cihaz yok": "Cari görünürlük filtrinə uyğun cihaz yoxdur",
   "Topoloji": "Topologiya",
   "Cihaz listesi": "Cihaz siyahısı",
-  "Canlı ağ görünümü": "Canlı şəbəkə görünüşü"
+  "Canlı ağ görünümü": "Canlı şəbəkə görünüşü",
+  "No devices match the current visibility filter": "Cari görünürlük filtrinə uyğun cihaz yoxdur"
 }
