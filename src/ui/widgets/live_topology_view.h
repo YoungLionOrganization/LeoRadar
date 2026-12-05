@@ -72,6 +72,7 @@ private:
     bool m_animationEnabled{true};
     bool m_showUnverified{true};
     bool m_userZoomed{false};
+    bool m_hasSnapshot{false};
     QString m_selected;
     QString m_summary;
 };
