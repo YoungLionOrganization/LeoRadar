@@ -57,8 +57,13 @@ NavigationRail::NavigationRail(QWidget *parent)
         QStyle::SP_ComputerIcon
     };
     const QStringList sections = {
-        QCoreApplication::translate("LeoRadar", "Genel Bakış"), QCoreApplication::translate("LeoRadar", "Cihazlar"), QCoreApplication::translate("LeoRadar", "Ağ Haritası"),
-        QCoreApplication::translate("LeoRadar", "Tarayıcı"), QCoreApplication::translate("LeoRadar", "Geçmiş"), QCoreApplication::translate("LeoRadar", "Ayarlar")
+        QCoreApplication::translate("LeoRadar", "Genel Bakış"),
+        QCoreApplication::translate("LeoRadar", "Cihazlar"),
+        QCoreApplication::translate("LeoRadar", "Ağ Haritası"),
+        QCoreApplication::translate("LeoRadar", "Tarayıcı"),
+        QCoreApplication::translate("LeoRadar", "Geçmiş"),
+        QCoreApplication::translate("LeoRadar", "Ayarlar"),
+        QCoreApplication::translate("LeoRadar", "Çalışma Alanı")
     };
 
     for (qsizetype i = 0; i < sections.size(); ++i) {
