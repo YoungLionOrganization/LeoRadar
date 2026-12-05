@@ -25,6 +25,7 @@ class LiveTopologyView final : public QGraphicsView
 
 public:
     explicit LiveTopologyView(QWidget *parent = nullptr);
+    ~LiveTopologyView() override;
 
     void setSnapshot(const QVector<Device> &devices, const QHostAddress &scope, int prefix,
                      int interfaceIndex, const QVector<TopologyRoute> &routes,
