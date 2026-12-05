@@ -64,7 +64,7 @@ bool LanguageManager::loadLanguage(const QString &language)
     if (!supported(language) || language == QStringLiteral("system"))
         return false;
 
-    QFile file(QStringLiteral(":/i18n/%1.json").arg(language));
+    QFile file(QStringLiteral(":/leoradar/i18n/%1.json").arg(language));
     if (!file.open(QIODevice::ReadOnly))
         return false;
     QJsonParseError error;
@@ -97,7 +97,7 @@ void LanguageManager::captureUi(QWidget *root)
 {
     m_bindings.clear();
     // Only known source strings are captured, never user-entered data.
-    QFile catalog(QStringLiteral(":/i18n/en.json"));
+    QFile catalog(QStringLiteral(":/leoradar/i18n/en.json"));
     if (!catalog.open(QIODevice::ReadOnly))
         return;
     const auto keys = QJsonDocument::fromJson(catalog.readAll()).object();
