@@ -40,6 +40,8 @@ private slots:
 
         auto *toggle = page.findChild<QPushButton *>(QStringLiteral("Primary"));
         QVERIFY(toggle);
+        QVERIFY(!toggle->isEnabled());
+        page.setStartEnabled(true);
         QVERIFY(toggle->isEnabled());
         toggle->click();
         QCOMPARE(startRequested.count(), 1);
