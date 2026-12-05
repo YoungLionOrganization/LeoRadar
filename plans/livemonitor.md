@@ -207,7 +207,7 @@ Aşağıdaki konular tasarım görüşmelerinde netleştirilecektir; bu belge ş
 - Görünüm tercihleri ve izleme ayarlarının kalıcılığı.
 
 
-## 12. Tasarım kararlarını kaydetme ve çalışma yöntemi
+## 11. Tasarım kararlarını kaydetme ve çalışma yöntemi
 
 Bu belge, canlı izleme tasarımının ortak ve kalıcı referansıdır. Tasarım görüşmelerinde alınan kararlar yalnızca sohbet içinde bırakılmamalı; bu dosyaya işlenmelidir. Bunun amacı hem ürün kararlarının hem de çalışmanın hangi aşamada olduğunun zaman içinde kaybolmasını önlemektir.
 
@@ -234,7 +234,7 @@ Her tasarım adımında gerektiğinde şu bilgiler kaydedilmelidir:
 
 ---
 
-## 11. Kapsam dışı ve değişiklik disiplini
+## 12. Kapsam dışı ve değişiklik disiplini
 
 - Bu belge tek başına kod değişikliği veya özellik tamamlanması anlamına gelmez.
 - Tasarım netleşmeden büyük mimari yeniden yazım yapılmamalıdır.
