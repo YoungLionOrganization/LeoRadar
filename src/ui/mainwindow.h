@@ -32,6 +32,7 @@ class QLineEdit;
 class QSpinBox;
 class QTimer;
 class QCheckBox;
+class QVBoxLayout;
 class LanguageManager;
 
 class MainWindow final : public QMainWindow
@@ -62,6 +63,7 @@ private:
                    DiscoveryMethod method = DiscoveryMethod::Icmp);
     void addObservation(const DeviceObservation &observation);
     void navigateTo(int page);
+    void setLiveMonitoringFullscreen(bool enabled);
     void updateDeviceCount();
     void updateDeviceMetrics();
     QString selectedInterfaceCidr() const;
@@ -94,6 +96,11 @@ private:
     std::optional<HistoryEntry> m_pendingHistory;
     QElapsedTimer m_scanTimer;
     NavigationRail *m_navigation{};
+    QWidget *m_networkToolbar{};
+    QWidget *m_statusFooter{};
+    QVBoxLayout *m_workspaceLayout{};
+    bool m_liveMonitoringFullscreen{false};
+    bool m_wasMaximizedBeforeFullscreen{false};
     ScanController *m_scanController{};
     DiscoveryService *m_discoveryService{};
     DeviceInventoryService *m_deviceInventory{};
