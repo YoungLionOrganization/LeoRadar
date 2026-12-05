@@ -7,6 +7,7 @@ LiveMonitoringController::LiveMonitoringController(QObject *parent)
     m_countdownTimer.setInterval(1000);
     connect(&m_intervalTimer, &QTimer::timeout, this, [this] {
         if (m_state != State::Waiting) return;
+        m_countdownTimer.stop();
         setState(State::Starting);
         emit scanRequested(m_request);
     });
@@ -56,7 +57,9 @@ void LiveMonitoringController::stop()
 
 void LiveMonitoringController::scanStarted()
 {
-    if (m_state == State::Starting) setState(State::Scanning);
+    if (m_state != State::Starting) return;
+    m_countdownTimer.stop();
+    setState(State::Scanning);
 }
 
 void LiveMonitoringController::scanFinished(const ScanReport &report)
