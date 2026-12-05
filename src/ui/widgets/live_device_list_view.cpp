@@ -209,7 +209,8 @@ void LiveDeviceListView::setShowUnverified(bool enabled)
     if (m_showUnverified == enabled)
         return;
     m_showUnverified = enabled;
-    setSnapshot(m_devices, m_scope, m_prefix);
+    const auto snapshot = m_devices;
+    setSnapshot(snapshot, m_scope, m_prefix);
 }
 
 void LiveDeviceListView::selectDevice(const QString &ip)
