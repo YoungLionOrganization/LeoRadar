@@ -2,6 +2,7 @@
 #include "application/scan_controller.h"
 #include "application/discovery_service.h"
 #include "application/device_inventory_service.h"
+#include "application/live_monitoring_controller.h"
 #include "shell/navigation_rail.h"
 #include "widgets/placeholder_page.h"
 #include "shell/status_footer.h"
@@ -48,7 +49,8 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     : QMainWindow(parent),
       m_scanController(new ScanController(this)),
       m_discoveryService(new DiscoveryService(this)),
-      m_deviceInventory(new DeviceInventoryService(this))
+      m_deviceInventory(new DeviceInventoryService(this)),
+      m_liveController(new LiveMonitoringController(this))
 {
     m_oui.loadLocal();
     setWindowTitle("LeoRadar");
@@ -100,12 +102,14 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     liveLayout->addWidget(m_liveHistory);
     liveLayout->addWidget(m_liveStatus,1);
     workspaceLayout->addWidget(livePanel);
-    m_liveTimer=new QTimer(this);
-    m_liveTimer->setSingleShot(true);
-    m_liveClock=new QTimer(this);
-    m_liveClock->setInterval(1000);
-    connect(m_liveTimer,&QTimer::timeout,this,[this] { if (m_liveMonitoring) startScan(); });
-    connect(m_liveClock,&QTimer::timeout,this,&MainWindow::updateLiveControls);
+    connect(m_liveController, &LiveMonitoringController::scanRequested,
+            this, &MainWindow::startScan);
+    connect(m_liveController, &LiveMonitoringController::cancellationRequested,
+            m_scanController, &ScanController::cancel);
+    connect(m_liveController, &LiveMonitoringController::stateChanged,
+            this, [this] { updateLiveControls(); publishDesktopStatus(); });
+    connect(m_liveController, &LiveMonitoringController::countdownChanged,
+            this, [this] { updateLiveControls(); publishDesktopStatus(); });
     connect(m_liveButton,&QPushButton::clicked,this,&MainWindow::toggleLiveMonitoring);
 
     m_pages = new QStackedWidget;
@@ -378,9 +382,7 @@ MainWindow::~MainWindow()
 {
     if (m_desktopTimer) m_desktopTimer->stop();
     if (m_desktopStatus) m_desktopStatus->clear();
-    m_liveMonitoring=false;
-    m_liveTimer->stop();
-    m_liveClock->stop();
+    m_liveController->stop();
     // Stop asynchronous callbacks before derived members are destroyed.
     disconnect(m_scanController,nullptr,this,nullptr);
     disconnect(m_discoveryService,nullptr,this,nullptr);
@@ -401,7 +403,7 @@ void MainWindow::navigateTo(int page)
 
 void MainWindow::detectNetwork()
 {
-    if (m_liveMonitoring || m_pendingHistory || m_scanController->isRunning()) return;
+    if (m_liveController->isActive() || m_pendingHistory || m_scanController->isRunning()) return;
     const QString previousInterface = m_interfaceCombo->currentData(Qt::UserRole + 1).toString();
     m_interfaceCombo->clear();
 
@@ -470,9 +472,8 @@ void MainWindow::startScan()
     // egress interface per cached target instead of trusting the selected UI adapter.
     request.interfaceIndex = customTarget
         ? 0 : m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
-    if (m_liveMonitoring) {
-        if (!m_liveRequest) m_liveRequest=request;
-        else request=*m_liveRequest;
+    if (m_liveController->isActive()) {
+        request = m_liveController->request();
         // Never silently follow a different subnet after the adapter changes.
         if (request.interfaceIndex>0) {
             const auto iface=QNetworkInterface::interfaceFromIndex(request.interfaceIndex);
@@ -489,11 +490,14 @@ void MainWindow::startScan()
         }
     }
     if (!m_scanController->start(request, error)) {
-        if (m_liveMonitoring) stopLiveMonitoring();
+        if (m_liveController->isActive()) m_liveController->scanStartFailed();
         QMessageBox::critical(this, QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı"), error);
         setStatusMessage([error] { return QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı: ") + error; });
         return;
     }
+
+    if (m_liveController->state() == LiveMonitoringController::State::Starting)
+        m_liveController->scanStarted();
 
     m_pendingHistory.emplace();
     m_pendingHistory->id = QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -504,30 +508,30 @@ void MainWindow::startScan()
     m_scanTimer.start();
     ++m_scanGeneration;
     m_discoveryService->beginGeneration(m_scanGeneration);
-    if (!m_liveMonitoring || m_liveFirstCycle) m_deviceInventory->clear();
-    if (m_liveMonitoring) m_liveCycle.emplace();
+    if (!m_liveController->isActive() || m_liveController->isFirstCycle()) m_deviceInventory->clear();
+    if (m_liveController->isActive()) m_liveCycle.emplace();
     QSet<QString> localAddresses;
     for (const auto &address : QNetworkInterface::allAddresses())
         if (address.protocol() == QAbstractSocket::IPv4Protocol
             && address.isInSubnet(request.network, request.prefixLength))
             localAddresses.insert(address.toString());
-    if (!m_liveMonitoring || m_liveFirstCycle)
+    if (!m_liveController->isActive() || m_liveController->isFirstCycle())
         m_mapPage->setScope(request.network, request.prefixLength, localAddresses, request.interfaceIndex);
-    m_liveFirstCycle=false;
+    m_liveController->markFirstCycleStarted();
     m_overviewPage->resetOpenPorts();
     setStatusMessage([targetCidr] { return QCoreApplication::translate("LeoRadar", "Ağ taranıyor: ") + targetCidr; });
     m_progress->setRange(0, 0);
     m_progress->show();
     setScanning(true);
 
-    if (!m_liveMonitoring && m_navigation->currentPage() != 2)
+    if (!m_liveController->isActive() && m_navigation->currentPage() != 2)
         m_navigation->setCurrentPage(1);
     updateLiveControls();
 }
 
 void MainWindow::stopScan()
 {
-    if (m_liveMonitoring) { stopLiveMonitoring(); return; }
+    if (m_liveController->isActive()) { stopLiveMonitoring(); return; }
     m_scanController->cancel();
     m_stopButton->setEnabled(false);
     setStatusMessage([] { return QCoreApplication::translate("LeoRadar", "Tarama durduruluyor…"); });
@@ -575,29 +579,18 @@ void MainWindow::handleScanFinished(const ScanReport &report)
         m_pendingHistory->report = report;
         m_pendingHistory->devices = liveCycle?m_liveCycle->observations():m_deviceInventory->snapshot();
         QString error;
-        if ((!liveCycle || m_liveRecordHistory) && m_history->append(*m_pendingHistory,error)) {
+        if ((!liveCycle || m_liveController->recordHistory()) && m_history->append(*m_pendingHistory,error)) {
             m_historyPage->setEntries(m_history->entries());
             m_mapPage->setHistory(m_history->entries());
             m_devicesPage->detailsWidget()->setHistory(m_history->entries());
         }
-        if (!liveCycle || m_liveRecordHistory) m_historyPage->setStorageError(error);
+        if (!liveCycle || m_liveController->recordHistory()) m_historyPage->setStorageError(error);
         m_pendingHistory.reset();
     }
     m_liveCycle.reset();
     m_progress->hide();
-    if (liveCycle && !report.cancelled && report.error.isEmpty()
-        && report.totalTargets>0 && report.completedTargets==report.totalTargets) {
-        ++m_liveCompleted;
-        m_liveLastComplete=QDateTime::currentDateTimeUtc();
-    }
-    if (m_liveMonitoring && (report.cancelled || !report.error.isEmpty()
-        || report.totalTargets==0 || report.completedTargets!=report.totalTargets)) {
-        m_liveMonitoring=false;
-        m_liveTimer->stop();
-        m_liveClock->stop();
-        m_liveRequest.reset();
-    }
-    if (m_liveMonitoring) m_liveTimer->start(m_liveInterval->value()*1000);
+    if (liveCycle)
+        m_liveController->scanFinished(report);
     setScanning(false);
     updateLiveControls();
 }
@@ -670,10 +663,10 @@ void MainWindow::setScanning(bool scanning)
     const bool canScan = m_targetEdit
         ? !m_targetEdit->text().trimmed().isEmpty()
         : (m_interfaceCombo && m_interfaceCombo->count() > 0);
-    const bool locked=scanning || m_liveMonitoring || m_pendingHistory.has_value();
+    const bool locked=scanning || m_liveController->isActive() || m_pendingHistory.has_value();
     setScanActionsEnabled(!locked && canScan);
     m_scanButton->setText(scanning ? QCoreApplication::translate("LeoRadar", "Tarama sürüyor…") : QCoreApplication::translate("LeoRadar", "Taramayı başlat"));
-    m_stopButton->setEnabled(scanning || m_liveMonitoring);
+    m_stopButton->setEnabled(scanning || m_liveController->isActive());
     m_interfaceCombo->setEnabled(!locked);
     m_refreshButton->setEnabled(!locked);
     if (m_targetEdit)
@@ -687,7 +680,7 @@ void MainWindow::setScanning(bool scanning)
 
 void MainWindow::setScanActionsEnabled(bool enabled)
 {
-    enabled=enabled && !m_liveMonitoring && !m_pendingHistory;
+    enabled=enabled && !m_liveController->isActive() && !m_pendingHistory;
     m_scanButton->setEnabled(enabled);
     m_overviewPage->setScanEnabled(enabled);
     m_scannerPage->setScanEnabled(enabled);
@@ -721,52 +714,76 @@ void MainWindow::refreshLanguage()
 
 void MainWindow::toggleLiveMonitoring()
 {
-    if (m_liveMonitoring) {stopLiveMonitoring();return;}
-    if (m_pendingHistory || m_scanController->isRunning() || m_targetEdit->text().trimmed().isEmpty()) return;
+    if (m_liveController->isActive()) { stopLiveMonitoring(); return; }
+    if (m_pendingHistory || m_scanController->isRunning()
+        || !m_targetEdit || m_targetEdit->text().trimmed().isEmpty()) return;
+
     QString error;
-    ScanRequest check;
-    if (!NetworkScanner::parseCidr(m_targetEdit->text().trimmed(),check,error)) {
-        QMessageBox::warning(this,QCoreApplication::translate("LeoRadar","Geçersiz tarama hedefi"),error);
+    ScanRequest request;
+    const QString target = m_targetEdit->text().trimmed();
+    if (!NetworkScanner::parseCidr(target, request, error)) {
+        QMessageBox::warning(this, QCoreApplication::translate("LeoRadar", "Geçersiz tarama hedefi"), error);
         return;
     }
-    m_liveMonitoring=true;
-    m_liveFirstCycle=true;
-    m_liveCompleted=0;
-    m_liveLastComplete=QDateTime();
-    m_liveRequest.reset();
-    m_liveRecordHistory=m_liveHistory->isChecked();
-    QSettings().setValue("monitor/intervalSeconds",m_liveInterval->value());
-    QSettings().setValue("monitor/saveHistory",m_liveRecordHistory);
-    m_liveClock->start();
-    startScan();
+    if (m_timeoutSpinBox) request.timeoutMs = m_timeoutSpinBox->value();
+    request.concurrency = m_scannerPage->concurrency();
+    request.readNeighborTable = m_scannerPage->readNeighborTable();
+    request.resolveHostnames = m_scannerPage->resolveHostnames();
+    request.activeArp = m_scannerPage->activeArp();
+    request.localServices = m_scannerPage->localServices();
+    const bool customTarget = m_targetEdit->property("customTarget").toBool();
+    request.interfaceIndex = customTarget ? 0 : m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
+
+    if (!m_liveController->start(request, m_liveInterval->value(),
+                                 m_liveHistory->isChecked(), error)) {
+        QMessageBox::warning(this, QCoreApplication::translate("LeoRadar", "Canlı izleme başlatılamadı"), error);
+        return;
+    }
+    QSettings().setValue("monitor/intervalSeconds", m_liveInterval->value());
+    QSettings().setValue("monitor/saveHistory", m_liveController->recordHistory());
 }
 
 void MainWindow::stopLiveMonitoring()
 {
-    m_liveMonitoring=false;
-    m_liveTimer->stop();
-    m_liveClock->stop();
-    m_liveRequest.reset();
-    if (m_pendingHistory) m_scanController->cancel();
-    else setStatusMessage([] {return QCoreApplication::translate("LeoRadar","Canlı izleme durduruldu.");});
+    m_liveController->stop();
+    if (!m_pendingHistory)
+        setStatusMessage([] { return QCoreApplication::translate("LeoRadar", "Canlı izleme durduruldu."); });
     setScanning(m_pendingHistory.has_value());
     updateLiveControls();
 }
 
 void MainWindow::updateLiveControls()
 {
-    const auto tr=[](const char *s){return QCoreApplication::translate("LeoRadar",s);};
-    const bool busy=m_pendingHistory.has_value() || (m_scanController && m_scanController->isRunning());
-    m_liveButton->setText(m_liveMonitoring?tr("Canlı izlemeyi durdur"):tr("Canlı izlemeyi başlat"));
-    m_liveButton->setEnabled(m_liveMonitoring || (!busy && m_targetEdit && !m_targetEdit->text().trimmed().isEmpty()));
-    m_liveInterval->setEnabled(!m_liveMonitoring&&!busy);
-    m_liveHistory->setEnabled(!m_liveMonitoring&&!busy);
+    const auto tr = [](const char *s) { return QCoreApplication::translate("LeoRadar", s); };
+    const bool busy = m_pendingHistory.has_value() || (m_scanController && m_scanController->isRunning());
+    const bool active = m_liveController->isActive();
+    m_liveButton->setText(active ? tr("Canlı izlemeyi durdur") : tr("Canlı izlemeyi başlat"));
+    m_liveButton->setEnabled(active || (!busy && m_targetEdit && !m_targetEdit->text().trimmed().isEmpty()));
+    m_liveInterval->setEnabled(!active && !busy);
+    m_liveHistory->setEnabled(!active && !busy);
+
     QString status;
-    if (!m_liveMonitoring) status=busy && m_liveCycle?tr("Canlı izleme durduruluyor…"):tr("Canlı izleme kapalı");
-    else if (busy) status=tr("Canlı izleme · Tarama sürüyor");
-    else status=tr("Canlı izleme · Sonraki tarama %1 s").arg(qMax(0,(m_liveTimer->remainingTime()+999)/1000));
-    if (m_liveCompleted>0) status+=QStringLiteral(" · ")+tr("%1 tamamlanan tur").arg(m_liveCompleted);
-    if (m_liveLastComplete.isValid()) status+=QStringLiteral(" · ")+tr("Son: %1").arg(QLocale().toString(m_liveLastComplete.toLocalTime().time(),QLocale::ShortFormat));
+    switch (m_liveController->state()) {
+    case LiveMonitoringController::State::Stopped:
+        status = busy && m_liveCycle ? tr("Canlı izleme durduruluyor…") : tr("Canlı izleme kapalı");
+        break;
+    case LiveMonitoringController::State::Starting:
+        status = tr("Canlı izleme · Başlatılıyor");
+        break;
+    case LiveMonitoringController::State::Scanning:
+    case LiveMonitoringController::State::Stopping:
+        status = tr("Canlı izleme · Tarama sürüyor");
+        break;
+    case LiveMonitoringController::State::Waiting:
+        status = tr("Canlı izleme · Sonraki tarama %1 s").arg(m_liveController->remainingSeconds());
+        break;
+    }
+    if (m_liveController->completedCycles() > 0)
+        status += QStringLiteral(" · ") + tr("%1 tamamlanan tur").arg(m_liveController->completedCycles());
+    const auto last = m_liveController->lastCompletedUtc();
+    if (last.isValid())
+        status += QStringLiteral(" · ") + tr("Son: %1").arg(
+            QLocale().toString(last.toLocalTime().time(), QLocale::ShortFormat));
     m_liveStatus->setText(status);
 }
 
@@ -776,9 +793,9 @@ void MainWindow::publishDesktopStatus()
     const auto tr=[](const char *text){return QCoreApplication::translate("LeoRadar",text);};
     if (!m_desktopSharing->isChecked()) {m_desktopShareState->setText(tr("Widget paylaşımı kapalı"));return;}
     const bool scanning=m_pendingHistory.has_value();
-    const int next=m_liveMonitoring && !scanning && m_liveTimer->isActive()
-        ? qMax(0,(m_liveTimer->remainingTime()+999)/1000) : -1;
-    const bool published=m_desktopStatus->publish(m_deviceInventory->snapshot(),m_liveMonitoring,scanning,
-        m_liveCompleted,m_liveLastComplete,next);
+    const int next=m_liveController->isActive() && !scanning && (m_liveController->state() == LiveMonitoringController::State::Waiting)
+        ? qMax(0,((m_liveController->remainingSeconds() * 1000)+999)/1000) : -1;
+    const bool published=m_desktopStatus->publish(m_deviceInventory->snapshot(),m_liveController->isActive(),scanning,
+        m_liveController->completedCycles(),m_liveController->lastCompletedUtc(),next);
     m_desktopShareState->setText(published?tr("Widget özeti güncel"):tr("Widget özeti yazılamadı · Oturum dizinini veya diğer LeoRadar örneğini kontrol edin."));
 }
