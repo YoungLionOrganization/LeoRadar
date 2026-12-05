@@ -14,6 +14,9 @@ class QGraphicsLineItem;
 class QGraphicsScene;
 class QGraphicsSimpleTextItem;
 class QWheelEvent;
+class QKeyEvent;
+class QShowEvent;
+class QHideEvent;
 
 class LiveTopologyView final : public QGraphicsView
 {
@@ -39,6 +42,9 @@ signals:
 protected:
     void wheelEvent(QWheelEvent *event) override;
     void changeEvent(QEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+    void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
 
 private:
     struct NodeItems {
