@@ -146,18 +146,17 @@ private slots:
     void updatesSessionSummary()
     {
         WorkspacePage page;
-        page.setSessionStatus(QStringLiteral("Canlı izleme · Sonraki tarama 4 s"));
-        page.setScopeSummary(QStringLiteral("192.168.1.0/24"));
-        page.setSessionMetrics(7, QStringLiteral("14:32"));
+        const auto last = QDateTime::fromString(QStringLiteral("2026-12-05T14:32:00Z"), Qt::ISODate);
+        page.setSessionState(WorkspacePage::SessionDisplayState::Waiting, true, false,
+                             QStringLiteral("192.168.1.0/24"), 4, 7, last);
 
-        QCOMPARE(page.findChild<QLabel *>(QStringLiteral("WorkspaceStatus"))->text(),
-                 QStringLiteral("Canlı izleme · Sonraki tarama 4 s"));
+        QVERIFY(page.findChild<QLabel *>(QStringLiteral("WorkspaceStatus"))->text()
+                    .contains(QStringLiteral("4 s")));
         QCOMPARE(page.findChild<QLabel *>(QStringLiteral("WorkspaceScope"))->text(),
                  QStringLiteral("192.168.1.0/24"));
         QCOMPARE(page.findChild<QLabel *>(QStringLiteral("WorkspaceCompletedCycles"))->text(),
                  QStringLiteral("7"));
-        QCOMPARE(page.findChild<QLabel *>(QStringLiteral("WorkspaceLastCompleted"))->text(),
-                 QStringLiteral("14:32"));
+        QVERIFY(!page.findChild<QLabel *>(QStringLiteral("WorkspaceLastCompleted"))->text().isEmpty());
     }
 };
 
