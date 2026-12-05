@@ -56,6 +56,17 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     sessionLayout->setContentsMargins(10, 7, 10, 7);
     sessionLayout->setSpacing(10);
 
+    auto *adapterLabel = makeCaption(trWorkspace("AĞ"), sessionBar);
+    adapterLabel->setObjectName("WorkspaceAdapterLabel");
+    m_interfaceSelector = new QComboBox(sessionBar);
+    m_interfaceSelector->setObjectName("WorkspaceInterfaceSelector");
+    m_interfaceSelector->setMinimumWidth(170);
+    m_interfaceSelector->setMaximumWidth(230);
+    m_interfaceSelector->setToolTip(trWorkspace("Canlı izleme için kullanılacak ağ arayüzü"));
+    adapterLabel->setBuddy(m_interfaceSelector);
+    sessionLayout->addWidget(adapterLabel);
+    sessionLayout->addWidget(m_interfaceSelector);
+
     m_toggleButton = new QPushButton(trWorkspace("Canlı izlemeyi başlat"), sessionBar);
     m_toggleButton->setObjectName("Primary");
     m_toggleButton->setMinimumWidth(160);
@@ -228,6 +239,8 @@ WorkspacePage::WorkspacePage(QWidget *parent)
             this, &WorkspacePage::handleTopologySelection);
     connect(m_deviceList, &LiveDeviceListView::deviceSelected,
             this, &WorkspacePage::handleListSelection);
+    connect(m_interfaceSelector, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, &WorkspacePage::interfaceSelectionChanged);
     connect(m_fullscreenButton, &QPushButton::clicked, this, [this] {
         emit fullscreenToggled(!m_fullscreen);
     });
@@ -308,6 +321,7 @@ void WorkspacePage::retranslate()
             label->setText(trWorkspace(source));
     };
     setLabel("WorkspaceIntervalLabel", "ARALIK");
+    setLabel("WorkspaceAdapterLabel", "AĞ");
     setLabel("WorkspaceTopologyTitle", "CANLI AĞ");
     setLabel("WorkspaceInspectorTitle", "SEÇİLİ CİHAZ");
     m_toggleButton->setText(m_active
@@ -436,6 +450,32 @@ void WorkspacePage::setFullscreenMode(bool enabled)
         ? trWorkspace("Pencere moduna dön") : trWorkspace("Tam ekran"));
     m_fullscreenButton->setToolTip(enabled
         ? trWorkspace("Tam ekrandan çık") : trWorkspace("Canlı izlemeyi tam ekranda görüntüle"));
+}
+
+void WorkspacePage::setNetworkInterfaces(const QStringList &labels, const QStringList &cidrs,
+                                         int currentIndex)
+{
+    const QSignalBlocker blocker(m_interfaceSelector);
+    m_interfaceSelector->clear();
+    const int count = qMin(labels.size(), cidrs.size());
+    for (int i = 0; i < count; ++i)
+        m_interfaceSelector->addItem(labels.at(i), cidrs.at(i));
+    if (count > 0)
+        m_interfaceSelector->setCurrentIndex(qBound(0, currentIndex, count - 1));
+    m_interfaceSelector->setEnabled(count > 1);
+    m_interfaceSelector->setToolTip(count > 0
+        ? m_interfaceSelector->currentData().toString()
+        : trWorkspace("Etkin IPv4 ağ arayüzü bulunamadı"));
+}
+
+void WorkspacePage::setSelectedInterfaceIndex(int index)
+{
+    if (index < 0 || index >= m_interfaceSelector->count()
+        || m_interfaceSelector->currentIndex() == index)
+        return;
+    const QSignalBlocker blocker(m_interfaceSelector);
+    m_interfaceSelector->setCurrentIndex(index);
+    m_interfaceSelector->setToolTip(m_interfaceSelector->currentData().toString());
 }
 
 void WorkspacePage::updateControls()
