@@ -144,9 +144,9 @@ WorkspacePage::WorkspacePage(QWidget *parent)
 
     m_viewSwitcher = new QComboBox(this);
     m_viewSwitcher->setObjectName("WorkspaceViewSwitcher");
-    m_viewSwitcher->addItem(trWorkspace("Topology"), 0);
-    m_viewSwitcher->addItem(trWorkspace("Device list"), 1);
-    m_viewSwitcher->setAccessibleName(trWorkspace("Live network view"));
+    m_viewSwitcher->addItem(trWorkspace("Topoloji"), 0);
+    m_viewSwitcher->addItem(trWorkspace("Cihaz listesi"), 1);
+    m_viewSwitcher->setAccessibleName(trWorkspace("Canlı ağ görünümü"));
     topologyHeader->addWidget(m_viewSwitcher);
 
     m_topologySummary = new QLabel(trWorkspace("0 devices · 0 reachable · 0 unverified"), this);
@@ -329,9 +329,9 @@ void WorkspacePage::retranslate()
     m_topology->retranslate();
     m_deviceList->retranslate();
     const QSignalBlocker switcherBlocker(m_viewSwitcher);
-    m_viewSwitcher->setItemText(0, trWorkspace("Topology"));
-    m_viewSwitcher->setItemText(1, trWorkspace("Device list"));
-    m_viewSwitcher->setAccessibleName(trWorkspace("Live network view"));
+    m_viewSwitcher->setItemText(0, trWorkspace("Topoloji"));
+    m_viewSwitcher->setItemText(1, trWorkspace("Cihaz listesi"));
+    m_viewSwitcher->setAccessibleName(trWorkspace("Canlı ağ görünümü"));
     setSelectedDeviceDetails(m_selectedDevice ? &*m_selectedDevice : nullptr);
     m_topologySummary->setText(m_topology->summary());
     updateControls();
