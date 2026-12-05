@@ -21,6 +21,7 @@ private:
         return report;
     }
 private slots:
+    void initTestCase() { qRegisterMetaType<ScanRequest>(); }
     void startsWithFrozenConfiguration()
     {
         LiveMonitoringController controller;
@@ -125,5 +126,6 @@ private slots:
         QCOMPARE(controller.state(), LiveMonitoringController::State::Starting);
     }
 };
+Q_DECLARE_METATYPE(ScanRequest)
 QTEST_GUILESS_MAIN(LiveMonitoringControllerTests)
 #include "test_live_monitoring_controller.moc"
