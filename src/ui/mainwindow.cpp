@@ -887,8 +887,7 @@ void MainWindow::updateWorkspaceTopology()
         validScope ? request.interfaceIndex : 0,
         routes,
         m_liveController->isActive());
-    const auto selected = m_workspacePage->findChild<LiveTopologyView *>(
-        QStringLiteral("LiveTopologyView"))->selectedDevice();
+    const auto selected = m_workspacePage->selectedDevice();
     QHostAddress selectedAddress;
     const auto device = selectedAddress.setAddress(selected)
         ? m_deviceInventory->find(selectedAddress) : std::optional<Device>{};
