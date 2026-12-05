@@ -84,16 +84,22 @@ private slots:
 
             const auto translated = translatedDocument.object();
             QCOMPARE(translated.keys(), reference.keys());
-            for (const auto &key : reference.keys()) {
-                const auto value = translated.value(key);
+            for (auto it = translated.constBegin(); it != translated.constEnd(); ++it) {
+                const auto value = it.value();
                 QVERIFY2(value.isString(),
-                         qPrintable(QString("%1 translation is not a string: %2")
-                                        .arg(localeName, key)));
+                         qPrintable(QString("%1 translation is not a string: %2 (type %3)")
+                                        .arg(localeName, it.key())
+                                        .arg(static_cast<int>(value.type()))));
                 QVERIFY2(!value.toString().trimmed().isEmpty(),
                          qPrintable(QString("%1 translation is empty: %2")
-                                        .arg(localeName, key)));
+                                        .arg(localeName, it.key())));
             }
         }
+        LanguageManager manager;
+        QVERIFY(manager.loadLanguage("az"));
+        QCOMPARE(manager.translate("LeoRadar",
+                                   "%1 kayıt · Geçmişi görmek için zaman çizelgesini kullanın."),
+                 QStringLiteral("%1 qeyd · Tarixçəni görmək üçün zaman xəttindən istifadə edin."));
         QCOMPARE(LanguageManager::resolveLanguage("system", "de_DE"), QStringLiteral("de"));
         QCOMPARE(LanguageManager::resolveLanguage("system", "ru_RU"), QStringLiteral("ru"));
         QCOMPARE(LanguageManager::resolveLanguage("system", "ja_JP"), QStringLiteral("en"));
