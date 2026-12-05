@@ -6,6 +6,7 @@
 #include "oui_database.h"
 #include "live_scan_cycle.h"
 #include "desktop_status.h"
+#include "application/live_monitoring_controller.h"
 #include <QElapsedTimer>
 #include <memory>
 
@@ -28,7 +29,6 @@ class DiscoveryService;
 class DeviceInventoryService;
 class QLineEdit;
 class QSpinBox;
-class QTimer;
 class QCheckBox;
 class LanguageManager;
 
@@ -67,18 +67,11 @@ private:
     QTimer *m_desktopTimer{};
     QCheckBox *m_desktopSharing{};
     QLabel *m_desktopShareState{};
-    QTimer *m_liveTimer{};
-    QTimer *m_liveClock{};
     QPushButton *m_liveButton{};
     QSpinBox *m_liveInterval{};
     QCheckBox *m_liveHistory{};
     QLabel *m_liveStatus{};
-    bool m_liveMonitoring{false};
-    bool m_liveFirstCycle{false};
-    bool m_liveRecordHistory{true};
-    quint64 m_liveCompleted{0};
-    QDateTime m_liveLastComplete;
-    std::optional<ScanRequest> m_liveRequest;
+    LiveMonitoringController *m_liveController{};
     std::optional<LiveScanCycle> m_liveCycle;
     QComboBox *m_interfaceCombo{};
     QLineEdit *m_searchEdit{};
