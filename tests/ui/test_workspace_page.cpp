@@ -159,6 +159,9 @@ private slots:
         page.selectDevice(first.address.toString());
         QCOMPARE(page.selectedDevice(), first.address.toString());
         QCOMPARE(table->currentIndex().data(Qt::UserRole).toString(), first.address.toString());
+        page.selectDevice(second.address.toString());
+        QCOMPARE(page.selectedDevice(), second.address.toString());
+        QCOMPARE(table->currentIndex().data(Qt::UserRole).toString(), second.address.toString());
 
         auto *showUnverified = page.findChild<QCheckBox *>(QStringLiteral("WorkspaceShowUnverified"));
         QVERIFY(showUnverified);
