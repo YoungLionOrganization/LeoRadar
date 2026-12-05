@@ -52,6 +52,7 @@ private slots:
 private:
     void toggleLiveMonitoring();
     void updateLiveControls();
+    void updateWorkspaceTopology();
     void stopLiveMonitoring();
     void setStatusMessage(std::function<QString()> formatter);
     void setScanning(bool scanning);
