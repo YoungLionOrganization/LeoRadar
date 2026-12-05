@@ -333,7 +333,7 @@ void WorkspacePage::setTopologySnapshot(const QVector<Device> &devices, const QH
                                          const QVector<TopologyRoute> &routes, bool monitoringActive)
 {
     m_topology->setSnapshot(devices, scope, prefix, interfaceIndex, routes, monitoringActive);
-    m_deviceList->setSnapshot(devices);
+    m_deviceList->setSnapshot(devices, scope, prefix);
     if (!m_selectedDeviceIp.isEmpty()) {
         const QSignalBlocker topologyBlocker(m_topology);
         const QSignalBlocker listBlocker(m_deviceList);
