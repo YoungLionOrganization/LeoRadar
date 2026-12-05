@@ -454,5 +454,7 @@
   "SEÇİLİ CİHAZ": "SELECTED DEVICE",
   "Ayrıntılarını görmek için topolojiden bir cihaz seçin.": "Select a device in the topology to view its details.",
   "Erişilebilir": "Reachable",
-  "Şu anda doğrulanmadı": "Not currently verified"
+  "Şu anda doğrulanmadı": "Not currently verified",
+  "Use the arrow keys to select devices. Solid circles are reachable; muted dashed circles are not currently verified.": "Use the arrow keys to select devices. Solid circles are reachable; muted dashed circles are not currently verified.",
+  "No devices detected in this scope": "No devices detected in this scope"
 }
