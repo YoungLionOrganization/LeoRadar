@@ -105,6 +105,8 @@ qt_add_executable(leoradar
     src/ui/pages/workspace_page.h
     src/ui/widgets/live_topology_view.cpp
     src/ui/widgets/live_topology_view.h
+    src/ui/widgets/live_device_list_view.cpp
+    src/ui/widgets/live_device_list_view.h
     src/ui/widgets/metric_card.cpp
     src/ui/widgets/metric_card.h
     src/ui/widgets/placeholder_page.cpp
@@ -367,6 +369,8 @@ if(BUILD_TESTING)
         src/ui/pages/workspace_page.h
         src/ui/widgets/live_topology_view.cpp
         src/ui/widgets/live_topology_view.h
+        src/ui/widgets/live_device_list_view.cpp
+        src/ui/widgets/live_device_list_view.h
     )
     target_include_directories(leoradar-workspace-page-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/pages
