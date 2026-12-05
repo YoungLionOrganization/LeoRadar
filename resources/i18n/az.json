@@ -468,7 +468,6 @@
   "Live device list": "Canlı cihaz siyahısı",
   "Select a row to inspect a device. The list uses the same live inventory as the topology view.": "Cihaz məlumatlarına baxmaq üçün sətir seçin. Siyahı topologiya ilə eyni canlı inventardan istifadə edir.",
   "Ayrıntılarını görmek için canlı görünümden bir cihaz seçin.": "Cihaz məlumatlarına baxmaq üçün canlı görünüşdən cihaz seçin.",
-  "Cari görünürlük filtrinə uyğun cihaz yoxdur": "Cari görünürlük filtrinə uyğun cihaz yoxdur",
   "IP adresi": "IP ünvanı",
   "Ana makine adı": "Host adı",
   "Üretici": "İstehsalçı",
@@ -482,6 +481,5 @@
   "Mevcut görünürlük filtresine uyan cihaz yok": "Cari görünürlük filtrinə uyğun cihaz yoxdur",
   "Topoloji": "Topologiya",
   "Cihaz listesi": "Cihaz siyahısı",
-  "Canlı ağ görünümü": "Canlı şəbəkə görünüşü",
-  "No devices match the current visibility filter": "Cari görünürlük filtrinə uyğun cihaz yoxdur"
+  "Canlı ağ görünümü": "Canlı şəbəkə görünüşü"
 }
