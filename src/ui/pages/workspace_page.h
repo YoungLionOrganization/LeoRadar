@@ -1,5 +1,8 @@
 #pragma once
 
+#include "device.h"
+#include "network_topology.h"
+
 #include <QString>
 #include <QWidget>
 
@@ -7,6 +10,7 @@ class QCheckBox;
 class QLabel;
 class QPushButton;
 class QSpinBox;
+class LiveTopologyView;
 
 class WorkspacePage final : public QWidget
 {
@@ -26,10 +30,15 @@ public:
     void setSessionActive(bool active);
     void retranslate();
     void setStartEnabled(bool enabled);
+    void setTopologySnapshot(const QVector<Device> &devices, const QHostAddress &scope,
+                             int prefix, int interfaceIndex,
+                             const QVector<TopologyRoute> &routes, bool monitoringActive);
+    void selectDevice(const QString &ip);
 
 signals:
     void startRequested();
     void stopRequested();
+    void deviceSelected(const QString &ip);
 
 private:
     void updateControls();
@@ -43,4 +52,8 @@ private:
     QLabel *m_lastCompleted{};
     bool m_active{false};
     bool m_startEnabled{false};
+    LiveTopologyView *m_topology{};
+    QLabel *m_topologySummary{};
+    QCheckBox *m_showUnverified{};
+    QCheckBox *m_animateConnections{};
 };
