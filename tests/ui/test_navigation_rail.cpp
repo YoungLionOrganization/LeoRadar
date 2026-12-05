@@ -14,10 +14,11 @@ private slots:
         NavigationRail rail;
         const auto *navigation = rail.findChild<QListWidget *>("Navigation");
         QVERIFY(navigation);
-        QCOMPARE(navigation->count(), 6);
+        QCOMPARE(navigation->count(), 7);
         QCOMPARE(rail.currentPage(), 0);
         QCOMPARE(navigation->item(0)->text(), QStringLiteral("Genel Bakış"));
         QCOMPARE(navigation->item(3)->text(), QStringLiteral("Tarayıcı"));
+        QCOMPARE(navigation->item(6)->text(), QStringLiteral("Çalışma Alanı"));
     }
 
     void emitsPageSelectionAndIgnoresInvalidIndexes()
