@@ -161,6 +161,16 @@ bool WorkspacePage::recordHistory() const
     return m_recordHistory->isChecked();
 }
 
+void WorkspacePage::setIntervalSeconds(int seconds)
+{
+    m_interval->setValue(qBound(m_interval->minimum(), seconds, m_interval->maximum()));
+}
+
+void WorkspacePage::setRecordHistory(bool enabled)
+{
+    m_recordHistory->setChecked(enabled);
+}
+
 void WorkspacePage::setSessionStatus(const QString &status)
 {
     m_status->setText(status);
