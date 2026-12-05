@@ -6,6 +6,8 @@
 #include <QVector>
 
 class QTableView;
+class QLabel;
+class QStackedWidget;
 class QAbstractTableModel;
 
 class LiveDeviceListView final : public QWidget
@@ -20,12 +22,15 @@ public:
     void selectDevice(const QString &ip);
     QString selectedDevice() const;
     void retranslate();
+    void updateEmptyState();
 
 signals:
     void deviceSelected(const QString &ip);
 
 private:
     QTableView *m_table{};
+    QLabel *m_emptyLabel{};
+    QStackedWidget *m_stack{};
     QAbstractTableModel *m_model{};
     QVector<Device> m_devices;
     QString m_selected;
