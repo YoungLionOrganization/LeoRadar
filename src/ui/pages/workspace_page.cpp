@@ -36,7 +36,7 @@ QLabel *makeValue(const QString &text, QWidget *parent)
     auto *label = new QLabel(text, parent);
     label->setObjectName("ContextValue");
     label->setTextFormat(Qt::PlainText);
-    label->setWordWrap(true);
+    label->setWordWrap(false);
     return label;
 }
 }
@@ -44,165 +44,164 @@ QLabel *makeValue(const QString &text, QWidget *parent)
 WorkspacePage::WorkspacePage(QWidget *parent)
     : QWidget(parent)
 {
+    setObjectName("LiveMonitoringPage");
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(4, 8, 4, 8);
-    layout->setSpacing(14);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(8);
 
-    auto *title = new QLabel(trWorkspace("Canlı İzleme"), this);
-    title->setObjectName("WorkspaceTitle");
-    auto *subtitle = new QLabel(
-        trWorkspace("Yerel ağınızdaki cihazları tek bir oturum boyunca izleyin."),
-        this);
-    subtitle->setObjectName("WorkspaceSubtitle");
-    subtitle->setWordWrap(true);
-    layout->addWidget(title);
-    layout->addWidget(subtitle);
+    // One compact session bar replaces the old title, description and two large cards.
+    auto *sessionBar = new QFrame(this);
+    sessionBar->setObjectName("LiveMonitoringToolbar");
+    auto *sessionLayout = new QHBoxLayout(sessionBar);
+    sessionLayout->setContentsMargins(10, 7, 10, 7);
+    sessionLayout->setSpacing(10);
 
-    auto *controls = new QFrame(this);
-    controls->setObjectName("Panel");
-    auto *controlsLayout = new QGridLayout(controls);
-    controlsLayout->setContentsMargins(16, 14, 16, 14);
-    controlsLayout->setHorizontalSpacing(18);
-    controlsLayout->setVerticalSpacing(8);
-
-    auto *controlsTitle = new QLabel(trWorkspace("OTURUM KONTROLLERİ"), controls);
-    controlsTitle->setObjectName("WorkspaceControlsTitle");
-    controlsLayout->addWidget(controlsTitle, 0, 0, 1, 3);
-
-    m_toggleButton = new QPushButton(trWorkspace("Canlı izlemeyi başlat"), controls);
+    m_toggleButton = new QPushButton(trWorkspace("Canlı izlemeyi başlat"), sessionBar);
     m_toggleButton->setObjectName("Primary");
-    m_toggleButton->setMinimumWidth(190);
-    m_toggleButton->setMinimumHeight(38);
-    controlsLayout->addWidget(m_toggleButton, 1, 0, 2, 1);
+    m_toggleButton->setMinimumWidth(160);
+    m_toggleButton->setMinimumHeight(34);
+    sessionLayout->addWidget(m_toggleButton);
 
-    auto *intervalLabel = makeCaption(trWorkspace("TARAMA ARALIĞI"), controls);
+    auto *intervalLabel = makeCaption(trWorkspace("ARALIK"), sessionBar);
     intervalLabel->setObjectName("WorkspaceIntervalLabel");
-    m_interval = new QSpinBox(controls);
+    m_interval = new QSpinBox(sessionBar);
     m_interval->setObjectName("WorkspaceInterval");
     m_interval->setRange(1, 300);
     m_interval->setValue(5);
     m_interval->setSuffix(QStringLiteral(" s"));
+    m_interval->setFixedWidth(82);
     m_interval->setToolTip(trWorkspace("Tarama bittikten sonra beklenecek süre"));
     intervalLabel->setBuddy(m_interval);
-    controlsLayout->addWidget(intervalLabel, 1, 1);
-    controlsLayout->addWidget(m_interval, 2, 1);
+    sessionLayout->addWidget(intervalLabel);
+    sessionLayout->addWidget(m_interval);
 
-    m_recordHistory = new QCheckBox(trWorkspace("Her turu geçmişe kaydet"), controls);
+    m_recordHistory = new QCheckBox(trWorkspace("Geçmişe kaydet"), sessionBar);
     m_recordHistory->setObjectName("WorkspaceRecordHistory");
     m_recordHistory->setChecked(true);
     m_recordHistory->setToolTip(
         trWorkspace("Etkin olduğunda tamamlanan her tur tarama geçmişine eklenir."));
-    controlsLayout->addWidget(m_recordHistory, 1, 2, 2, 1);
-    controlsLayout->setColumnStretch(2, 1);
-    layout->addWidget(controls);
+    sessionLayout->addWidget(m_recordHistory);
+    sessionLayout->addSpacing(6);
 
-    auto *session = new QFrame(this);
-    session->setObjectName("Panel");
-    auto *sessionLayout = new QGridLayout(session);
-    sessionLayout->setContentsMargins(16, 12, 16, 12);
-    sessionLayout->setHorizontalSpacing(20);
-    sessionLayout->setVerticalSpacing(6);
-
-    auto *sessionTitle = new QLabel(trWorkspace("OTURUM DURUMU"), session);
-    sessionTitle->setObjectName("WorkspaceSessionTitle");
-    sessionLayout->addWidget(sessionTitle, 0, 0, 1, 2);
-
-    auto *statusCaption = makeCaption(trWorkspace("DURUM"), session);
-    statusCaption->setObjectName("WorkspaceStatusCaption");
-    sessionLayout->addWidget(statusCaption, 1, 0);
-    m_status = makeValue(trWorkspace("Canlı izleme kapalı"), session);
+    m_status = makeValue(trWorkspace("İzleme kapalı"), sessionBar);
     m_status->setObjectName("WorkspaceStatus");
-    sessionLayout->addWidget(m_status, 2, 0);
+    sessionLayout->addWidget(m_status);
 
-    auto *scopeCaption = makeCaption(trWorkspace("TARAMA KAPSAMI"), session);
-    scopeCaption->setObjectName("WorkspaceScopeCaption");
-    sessionLayout->addWidget(scopeCaption, 1, 1);
-    m_scope = makeValue(trWorkspace("Etkin IPv4 adaptörü bekleniyor"), session);
+    m_scope = makeCaption(QString(), sessionBar);
     m_scope->setObjectName("WorkspaceScope");
-    sessionLayout->addWidget(m_scope, 2, 1);
+    sessionLayout->addWidget(m_scope);
 
-    auto *cyclesCaption = makeCaption(trWorkspace("TAMAMLANAN TUR"), session);
-    cyclesCaption->setObjectName("WorkspaceCyclesCaption");
-    sessionLayout->addWidget(cyclesCaption, 3, 0);
-    m_completedCycles = makeValue(QStringLiteral("0"), session);
+    m_completedCycles = makeCaption(QStringLiteral("0 tur"), sessionBar);
     m_completedCycles->setObjectName("WorkspaceCompletedCycles");
-    sessionLayout->addWidget(m_completedCycles, 4, 0);
+    sessionLayout->addWidget(m_completedCycles);
 
-    auto *lastCaption = makeCaption(trWorkspace("SON TAMAMLANMA"), session);
-    lastCaption->setObjectName("WorkspaceLastCaption");
-    sessionLayout->addWidget(lastCaption, 3, 1);
-    m_lastCompleted = makeValue(QStringLiteral("—"), session);
+    m_lastCompleted = makeCaption(QStringLiteral("—"), sessionBar);
     m_lastCompleted->setObjectName("WorkspaceLastCompleted");
-    sessionLayout->addWidget(m_lastCompleted, 4, 1);
-    layout->addWidget(session);
+    sessionLayout->addWidget(m_lastCompleted);
+    sessionLayout->addStretch(1);
+    layout->addWidget(sessionBar);
 
-    auto *topologyHeader = new QHBoxLayout;
-    auto *topologyTitle = new QLabel(trWorkspace("CANLI AĞ TOPOLOJİSİ"), this);
+    // The graph controls stay on a slim second line so the topology keeps the available height.
+    auto *viewBar = new QWidget(this);
+    viewBar->setObjectName("LiveMonitoringViewBar");
+    auto *viewLayout = new QHBoxLayout(viewBar);
+    viewLayout->setContentsMargins(2, 0, 2, 0);
+    viewLayout->setSpacing(9);
+
+    auto *topologyTitle = new QLabel(trWorkspace("CANLI AĞ"), viewBar);
     topologyTitle->setObjectName("WorkspaceTopologyTitle");
-    topologyHeader->addWidget(topologyTitle);
-    topologyHeader->addStretch();
+    viewLayout->addWidget(topologyTitle);
 
-    m_viewSwitcher = new QComboBox(this);
+    m_viewSwitcher = new QComboBox(viewBar);
     m_viewSwitcher->setObjectName("WorkspaceViewSwitcher");
     m_viewSwitcher->addItem(trWorkspace("Topoloji"), 0);
     m_viewSwitcher->addItem(trWorkspace("Cihaz listesi"), 1);
     m_viewSwitcher->setAccessibleName(trWorkspace("Canlı ağ görünümü"));
-    topologyHeader->addWidget(m_viewSwitcher);
+    m_viewSwitcher->setMaximumWidth(135);
+    viewLayout->addWidget(m_viewSwitcher);
 
-    m_topologySummary = new QLabel(trWorkspace("0 devices · 0 reachable · 0 unverified"), this);
-    m_topologySummary->setObjectName("MetricHint");
-    topologyHeader->addWidget(m_topologySummary);
+    m_topologySummary = makeCaption(trWorkspace("0 devices · 0 reachable · 0 unverified"), viewBar);
+    m_topologySummary->setObjectName("WorkspaceTopologySummary");
+    viewLayout->addWidget(m_topologySummary);
+    viewLayout->addStretch(1);
 
-    m_showUnverified = new QCheckBox(trWorkspace("Doğrulanamayan cihazları göster"), this);
+    m_showUnverified = new QCheckBox(trWorkspace("Doğrulanamayanları göster"), viewBar);
     m_showUnverified->setObjectName("WorkspaceShowUnverified");
     m_showUnverified->setChecked(true);
-    topologyHeader->addWidget(m_showUnverified);
+    viewLayout->addWidget(m_showUnverified);
 
-    m_animateConnections = new QCheckBox(trWorkspace("Bağlantıları canlandır"), this);
+    m_animateConnections = new QCheckBox(trWorkspace("Bağlantı animasyonu"), viewBar);
     m_animateConnections->setObjectName("WorkspaceAnimateConnections");
     m_animateConnections->setChecked(QSettings().value("monitor/animateConnections", true).toBool());
-    topologyHeader->addWidget(m_animateConnections);
+    viewLayout->addWidget(m_animateConnections);
 
-    auto *fitButton = new QPushButton(trWorkspace("Görünüme sığdır"), this);
+    auto *fitButton = new QPushButton(trWorkspace("Sığdır"), viewBar);
     fitButton->setObjectName("WorkspaceFitTopology");
-    topologyHeader->addWidget(fitButton);
-    layout->addLayout(topologyHeader);
+    fitButton->setToolTip(trWorkspace("Bütün topolojiyi görünüme sığdır"));
+    viewLayout->addWidget(fitButton);
 
-    auto *topologyBody = new QHBoxLayout;
-    m_viewStack = new QStackedWidget(this);
+    m_fullscreenButton = new QPushButton(trWorkspace("Tam ekran"), viewBar);
+    m_fullscreenButton->setObjectName("WorkspaceFullscreen");
+    m_fullscreenButton->setToolTip(trWorkspace("Canlı izlemeyi tam ekranda görüntüle"));
+    viewLayout->addWidget(m_fullscreenButton);
+    layout->addWidget(viewBar);
+
+    // The inspector is an overlay: selecting a device never permanently steals graph width.
+    auto *topologySurface = new QWidget(this);
+    topologySurface->setObjectName("WorkspaceTopologySurface");
+    auto *surfaceLayout = new QGridLayout(topologySurface);
+    surfaceLayout->setContentsMargins(0, 0, 0, 0);
+    surfaceLayout->setSpacing(0);
+
+    m_viewStack = new QStackedWidget(topologySurface);
     m_viewStack->setObjectName("WorkspaceLiveViewStack");
     m_topology = new LiveTopologyView(m_viewStack);
     m_deviceList = new LiveDeviceListView(m_viewStack);
     m_viewStack->addWidget(m_topology);
     m_viewStack->addWidget(m_deviceList);
-    topologyBody->addWidget(m_viewStack, 1);
+    surfaceLayout->addWidget(m_viewStack, 0, 0);
 
-    auto *inspector = new QFrame(this);
-    inspector->setObjectName("Panel");
-    inspector->setMinimumWidth(190);
-    inspector->setMaximumWidth(250);
-    auto *inspectorLayout = new QVBoxLayout(inspector);
-    inspectorLayout->setContentsMargins(14, 12, 14, 12);
-    auto *inspectorTitle = new QLabel(trWorkspace("SEÇİLİ CİHAZ"), inspector);
+    m_inspector = new QFrame(topologySurface);
+    m_inspector->setObjectName("WorkspaceInspector");
+    m_inspector->setMinimumWidth(210);
+    m_inspector->setMaximumWidth(270);
+    auto *inspectorLayout = new QVBoxLayout(m_inspector);
+    inspectorLayout->setContentsMargins(12, 10, 12, 12);
+    inspectorLayout->setSpacing(8);
+    auto *inspectorHeader = new QHBoxLayout;
+    auto *inspectorTitle = new QLabel(trWorkspace("SEÇİLİ CİHAZ"), m_inspector);
     inspectorTitle->setObjectName("WorkspaceInspectorTitle");
-    inspectorLayout->addWidget(inspectorTitle);
+    inspectorHeader->addWidget(inspectorTitle);
+    inspectorHeader->addStretch(1);
+    auto *closeInspector = new QPushButton(QStringLiteral("×"), m_inspector);
+    closeInspector->setObjectName("WorkspaceInspectorClose");
+    closeInspector->setFixedSize(26, 26);
+    closeInspector->setToolTip(trWorkspace("Cihaz ayrıntılarını kapat"));
+    closeInspector->setAccessibleName(trWorkspace("Cihaz ayrıntılarını kapat"));
+    inspectorHeader->addWidget(closeInspector);
+    inspectorLayout->addLayout(inspectorHeader);
     m_selectedDeviceDetails = new QLabel(
-        trWorkspace("Ayrıntılarını görmek için canlı görünümden bir cihaz seçin."), inspector);
+        trWorkspace("Ayrıntıları görmek için topolojiden bir cihaz seçin."), m_inspector);
     m_selectedDeviceDetails->setObjectName("WorkspaceDeviceDetails");
     m_selectedDeviceDetails->setTextFormat(Qt::PlainText);
     m_selectedDeviceDetails->setWordWrap(true);
     m_selectedDeviceDetails->setTextInteractionFlags(Qt::TextSelectableByMouse);
     inspectorLayout->addWidget(m_selectedDeviceDetails, 1);
-    topologyBody->addWidget(inspector);
-    layout->addLayout(topologyBody, 1);
+    m_inspector->hide();
+    surfaceLayout->addWidget(m_inspector, 0, 0, Qt::AlignRight | Qt::AlignTop);
+    layout->addWidget(topologySurface, 1);
 
-    auto *topologyHint = new QLabel(
-        trWorkspace("Çizgiler mantıksal izleme ilişkisini gösterir; fiziksel bağlantı kanıtı değildir. "
-                    "Tek bir başarısız tarama cihazın çevrimdışı olduğunu kanıtlamaz."),
-        this);
-    topologyHint->setObjectName("WorkspaceTopologyHint");
-    topologyHint->setWordWrap(true);
-    layout->addWidget(topologyHint);
+    connect(closeInspector, &QPushButton::clicked, this, [this] {
+        m_selectedDeviceIp.clear();
+        {
+            const QSignalBlocker topologyBlocker(m_topology);
+            const QSignalBlocker listBlocker(m_deviceList);
+            m_topology->selectDevice({});
+            m_deviceList->selectDevice({});
+        }
+        setSelectedDeviceDetails(nullptr);
+        emit deviceSelected({});
+    });
 
     connect(m_showUnverified, &QCheckBox::toggled, this, [this](bool enabled) {
         m_topology->setShowUnverified(enabled);
@@ -220,9 +219,8 @@ WorkspacePage::WorkspacePage(QWidget *parent)
         m_topology->setAnimationEnabled(enabled);
     });
     connect(fitButton, &QPushButton::clicked, m_topology, &LiveTopologyView::fitTopology);
-    fitButton->setVisible(true);
     connect(m_viewSwitcher, qOverload<int>(&QComboBox::currentIndexChanged),
-            this, [this, fitButton](int index) {
+            this, [this](int index) {
         m_viewStack->setCurrentIndex(index);
         fitButton->setVisible(index == 0);
     });
@@ -230,6 +228,10 @@ WorkspacePage::WorkspacePage(QWidget *parent)
             this, &WorkspacePage::handleTopologySelection);
     connect(m_deviceList, &LiveDeviceListView::deviceSelected,
             this, &WorkspacePage::handleListSelection);
+    connect(m_fullscreenButton, &QPushButton::clicked, this, [this] {
+        emit fullscreenToggled(!m_fullscreen);
+    });
+
     m_topology->setAnimationEnabled(m_animateConnections->isChecked());
     m_topology->setShowUnverified(m_showUnverified->isChecked());
 
@@ -268,38 +270,35 @@ void WorkspacePage::setSessionState(SessionDisplayState state, bool active, bool
 {
     m_active = active;
     m_startEnabled = startEnabled;
-    m_scope->setText(scope.isEmpty()
-        ? trWorkspace("Etkin IPv4 adaptörü bekleniyor") : scope);
+    m_scope->setText(scope.isEmpty() ? QString() : scope);
+    m_scope->setToolTip(scope);
+    m_completedCycles->setText(QStringLiteral("%1 tur").arg(completedCycles));
 
     switch (state) {
     case SessionDisplayState::Stopped:
-        m_status->setText(trWorkspace("Canlı izleme kapalı"));
+        m_status->setText(trWorkspace("İzleme kapalı"));
         break;
     case SessionDisplayState::Starting:
-        m_status->setText(trWorkspace("Canlı izleme · Başlatılıyor"));
+        m_status->setText(trWorkspace("Başlatılıyor…"));
         break;
     case SessionDisplayState::Scanning:
-        m_status->setText(trWorkspace("Canlı izleme · Tarama sürüyor"));
+        m_status->setText(trWorkspace("Tarama sürüyor"));
         break;
     case SessionDisplayState::Waiting:
-        m_status->setText(trWorkspace("Canlı izleme · Sonraki tarama %1 s").arg(remainingSeconds));
+        m_status->setText(trWorkspace("Sonraki tarama %1 s").arg(remainingSeconds));
         break;
     case SessionDisplayState::Stopping:
-        m_status->setText(trWorkspace("Canlı izleme durduruluyor…"));
+        m_status->setText(trWorkspace("Durduruluyor…"));
         break;
     }
 
     const QString lastText = lastCompletedUtc.isValid()
         ? QLocale().toString(lastCompletedUtc.toLocalTime(), QLocale::ShortFormat)
-        : QString();
-    setSessionMetrics(completedCycles, lastText);
+        : QStringLiteral("—");
+    m_lastCompleted->setText(lastText);
+    m_lastCompleted->setToolTip(lastCompletedUtc.isValid()
+        ? lastCompletedUtc.toLocalTime().toString(Qt::DefaultLocaleLongDate) : QString());
     updateControls();
-}
-
-void WorkspacePage::setSessionMetrics(quint64 completedCycles, const QString &lastCompleted)
-{
-    m_completedCycles->setText(QString::number(completedCycles));
-    m_lastCompleted->setText(lastCompleted.isEmpty() ? QStringLiteral("—") : lastCompleted);
 }
 
 void WorkspacePage::retranslate()
@@ -308,24 +307,21 @@ void WorkspacePage::retranslate()
         if (auto *label = findChild<QLabel *>(QString::fromLatin1(name)))
             label->setText(trWorkspace(source));
     };
-    setLabel("WorkspaceTitle", "Canlı İzleme");
-    setLabel("WorkspaceSubtitle", "Yerel ağınızdaki cihazları tek bir oturum boyunca izleyin.");
-    setLabel("WorkspaceControlsTitle", "OTURUM KONTROLLERİ");
-    setLabel("WorkspaceIntervalLabel", "TARAMA ARALIĞI");
-    setLabel("WorkspaceSessionTitle", "OTURUM DURUMU");
-    setLabel("WorkspaceStatusCaption", "DURUM");
-    setLabel("WorkspaceScopeCaption", "TARAMA KAPSAMI");
-    setLabel("WorkspaceCyclesCaption", "TAMAMLANAN TUR");
-    setLabel("WorkspaceLastCaption", "SON TAMAMLANMA");
-    setLabel("WorkspaceTopologyTitle", "CANLI AĞ GÖRÜNÜMÜ");
+    setLabel("WorkspaceIntervalLabel", "ARALIK");
+    setLabel("WorkspaceTopologyTitle", "CANLI AĞ");
     setLabel("WorkspaceInspectorTitle", "SEÇİLİ CİHAZ");
-    setLabel("WorkspaceTopologyHint",
-        "Çizgiler mantıksal izleme ilişkisini gösterir; fiziksel bağlantı kanıtı değildir. "
-        "Tek bir başarısız tarama cihazın çevrimdışı olduğunu kanıtlamaz.");
-    m_showUnverified->setText(trWorkspace("Doğrulanamayan cihazları göster"));
-    m_animateConnections->setText(trWorkspace("Bağlantıları canlandır"));
-    if (auto *fit = findChild<QPushButton *>(QStringLiteral("WorkspaceFitTopology")))
-        fit->setText(trWorkspace("Görünüme sığdır"));
+    m_toggleButton->setText(m_active
+        ? trWorkspace("Canlı izlemeyi durdur") : trWorkspace("Canlı izlemeyi başlat"));
+    m_recordHistory->setText(trWorkspace("Geçmişe kaydet"));
+    m_showUnverified->setText(trWorkspace("Doğrulanamayanları göster"));
+    m_animateConnections->setText(trWorkspace("Bağlantı animasyonu"));
+    m_fullscreenButton->setText(m_fullscreen
+        ? trWorkspace("Pencere moduna dön") : trWorkspace("Tam ekran"));
+    m_fullscreenButton->setToolTip(trWorkspace("Canlı izlemeyi tam ekranda görüntüle"));
+    if (auto *close = findChild<QPushButton *>(QStringLiteral("WorkspaceInspectorClose"))) {
+        close->setToolTip(trWorkspace("Cihaz ayrıntılarını kapat"));
+        close->setAccessibleName(trWorkspace("Cihaz ayrıntılarını kapat"));
+    }
     m_topology->retranslate();
     m_deviceList->retranslate();
     const QSignalBlocker switcherBlocker(m_viewSwitcher);
@@ -372,8 +368,10 @@ void WorkspacePage::selectDevice(const QString &ip)
     const QSignalBlocker listBlocker(m_deviceList);
     m_topology->selectDevice(ip);
     m_deviceList->selectDevice(ip);
-    if (m_deviceList->selectedDevice().isEmpty())
+    if (m_deviceList->selectedDevice().isEmpty()) {
         m_selectedDeviceIp.clear();
+        setSelectedDeviceDetails(nullptr);
+    }
 }
 
 QString WorkspacePage::selectedDevice() const
@@ -412,7 +410,8 @@ void WorkspacePage::setSelectedDeviceDetails(const Device *device)
         m_selectedDevice.reset();
         m_selectedDeviceDetails->setProperty("hasDevice", false);
         m_selectedDeviceDetails->setText(
-            trWorkspace("Ayrıntılarını görmek için topolojiden bir cihaz seçin."));
+            trWorkspace("Ayrıntıları görmek için topolojiden bir cihaz seçin."));
+        m_inspector->hide();
         return;
     }
     m_selectedDevice = *device;
@@ -424,6 +423,19 @@ void WorkspacePage::setSelectedDeviceDetails(const Device *device)
     if (!device->vendor.isEmpty()) lines.append(device->vendor);
     if (!device->macAddress.isEmpty()) lines.append(QStringLiteral("MAC: %1").arg(device->macAddress));
     m_selectedDeviceDetails->setText(lines.join(QLatin1Char('\n')));
+    m_inspector->show();
+    m_inspector->raise();
+}
+
+void WorkspacePage::setFullscreenMode(bool enabled)
+{
+    if (m_fullscreen == enabled)
+        return;
+    m_fullscreen = enabled;
+    m_fullscreenButton->setText(enabled
+        ? trWorkspace("Pencere moduna dön") : trWorkspace("Tam ekran"));
+    m_fullscreenButton->setToolTip(enabled
+        ? trWorkspace("Tam ekrandan çık") : trWorkspace("Canlı izlemeyi tam ekranda görüntüle"));
 }
 
 void WorkspacePage::updateControls()
