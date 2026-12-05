@@ -259,7 +259,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     aboutVersion->setTextInteractionFlags(Qt::TextSelectableByMouse);
     aboutLayout->addWidget(aboutVersion);
     auto *notice = new QLabel(QCoreApplication::translate("LeoRadar",
-        "Alpha sürümü · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir."),about);
+        "İlk sürüm · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir."),about);
     notice->setWordWrap(true);
     notice->setObjectName("MetricHint");
     aboutLayout->addWidget(notice);

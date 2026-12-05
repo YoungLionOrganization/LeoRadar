@@ -1,6 +1,6 @@
-# Alpha release checklist
+# Release checklist
 
-Target: `v0.1.0-alpha.1`. This document distinguishes implementation from completed validation.
+Target: `v0.1.0`. This document distinguishes implementation from completed validation.
 
 ## Before public publication
 
@@ -14,9 +14,9 @@ Target: `v0.1.0-alpha.1`. This document distinguishes implementation from comple
 - [ ] Successful CI push run on the final candidate SHA (six platforms, minimum Qt, sanitizers, Debian).
 - [ ] Successful Build Release Artifacts workflow (automatic after successful push CI or manually dispatched) on the identical SHA, including native packages and archive smoke checks.
 - [ ] Real-device acceptance: Linux/Windows/macOS start, authorized local scan, cancellation, language/theme switching, history, map filtering, close/reopen and export. Record failures and supported environments.
-- [ ] Verify Qt and other redistributed runtime licenses and corresponding source arrangements; check installer/ZIP contents and notices. Do not publish bundled binaries before satisfying applicable licenses.
+- [x] Configure verified Qt runtime corresponding-source archive and bundled license texts; inspect actual release output. No legal compliance certification is implied.
 - [ ] Verify release environment approval settings and authorized publisher access.
-- [ ] Run Publish Release in validate mode with the successful artifact run ID; inspect results before explicit publish.
+- [ ] Successful Publish Release preflight and publication with exact commit, actor allowlist, assets and manifest verification.
 
 ## Later milestones (not advertised as complete)
 
@@ -26,4 +26,4 @@ Target: `v0.1.0-alpha.1`. This document distinguishes implementation from comple
 - Performance profiles with /20 networks, accessibility and high-DPI manual checks, leak testing, SBOM, signed artifacts, macOS notarization.
 - Stable release after acceptance criteria are satisfied.
 
-The candidate artifact workflow runs automatically after a successful push CI on the current main SHA, or manually. Stale or pull-request results do not trigger a candidate. No workflow publishes automatically from a push; explicit authorized publish mode remains required.
+The candidate artifact workflow runs automatically after a successful push CI on the current main SHA, or manually. Stale or pull-request results do not trigger a candidate. Manual publication remains available. A version-specific release-request.json introduced or changed in the exact candidate commit explicitly authorizes publication after successful CI and artifact build. The publisher allowlist, SHA, branch, duplicate, digest and release-environment gates remain enforced. Later unrelated commits are not authorized by that request.

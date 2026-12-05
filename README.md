@@ -2,7 +2,7 @@
 
 **LeoRadar** is a cross-platform desktop application for discovering devices on your local IPv4 network. It is developed by YoungLionOrganization with C++20 and Qt 6.
 
-> Current status: **v0.1.0-alpha.1 candidate**. This is an early public preview, not a stable security-monitoring product. See [installation instructions](docs/installation.md), [release notes](releases/notes/v0.1.0-alpha.1.md) and [release checklist](docs/release-checklist.md).
+> Current status: **v0.1.0**. This is an early public preview, not a production-grade security-monitoring product. See [installation instructions](docs/installation.md), [release notes](releases/notes/v0.1.0.md) and [release checklist](docs/release-checklist.md).
 
 ## Features
 
@@ -354,7 +354,7 @@ The approved visual direction, page specifications, interaction rules and implem
 
 ## Roadmap
 
-Implemented in the alpha candidate: local IPv4 discovery, bounded scan profiles, native Windows ICMP, neighbor caches, opt-in Linux ARP and local service probes, local OUI lookup, live inventory, CSV/JSON/PNG exports, scan history, device history and six map modes. Source/build and runtime archive workflows exist; publication remains gated on artifact validation.
+Implemented in v0.1.0: local IPv4 discovery, bounded scan profiles, native Windows ICMP, neighbor caches, opt-in Linux ARP and local service probes, local OUI lookup, live inventory, CSV/JSON/PNG exports, scan history, device history and six map modes. Source/build and runtime archive workflows exist; publication remains gated on artifact validation.
 
 Next: real-hardware acceptance tests, full port/service inventory, IPv6, management APIs, native installers, signed package repositories, and stable release quality. See [roadmap.md](roadmap.md) for the original product specification and [release checklist](docs/release-checklist.md) for the actual verification gates.
 

@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "tag": "v0.1.0",
+  "approved_by": "Cavanshirpro",
+  "action": "publish-after-validated-build"
+}

@@ -392,7 +392,6 @@
   "MAC eşleşmeleri · Önceki taramalardaki gözlemler.": "Совпадения MAC · Наблюдения предыдущих сканирований.",
   "Eşleşen geçmiş gözlemi yok.": "Нет совпадающих наблюдений.",
   "LeoRadar hakkında": "О LeoRadar",
-  "Alpha sürümü · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir.": "Альфа-версия · Сканируйте только разрешённые сети. Расположение и топология экспериментальны.",
   "Harita modu": "Режим карты",
   "Aktif ARP (Linux, ek yetki gerekebilir)": "Активный ARP (Linux, могут требоваться права)",
   "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Активный ARP требует выбранной локальной подсети.",
@@ -418,5 +417,6 @@
   "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Передаются только количество устройств и статус мониторинга. IP, MAC и имена устройств не передаются.",
   "Widget paylaşımı kapalı": "Обмен с виджетами отключён",
   "Widget özeti güncel": "Сводка виджета актуальна",
-  "Widget özeti yazılamadı · Oturum dizinini veya diğer LeoRadar örneğini kontrol edin.": "Не удалось записать сводку · Проверьте каталог сеанса или другой экземпляр LeoRadar."
+  "Widget özeti yazılamadı · Oturum dizinini veya diğer LeoRadar örneğini kontrol edin.": "Не удалось записать сводку · Проверьте каталог сеанса или другой экземпляр LeoRadar.",
+  "İlk sürüm · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir.": "Первый выпуск · Сканируйте только разрешённые сети. Расположение и топология экспериментальны."
 }

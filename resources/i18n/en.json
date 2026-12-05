@@ -392,7 +392,6 @@
   "MAC eşleşmeleri · Önceki taramalardaki gözlemler.": "MAC matches · Observations from previous scans.",
   "Eşleşen geçmiş gözlemi yok.": "No matching historical observation.",
   "LeoRadar hakkında": "About LeoRadar",
-  "Alpha sürümü · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir.": "Alpha release · Scan only authorized networks. Physical location and topology are experimental.",
   "Harita modu": "Map mode",
   "Aktif ARP (Linux, ek yetki gerekebilir)": "Active ARP (Linux, may require privileges)",
   "Aktif ARP yalnızca seçili yerel ağda kullanılabilir.": "Active ARP requires the selected local subnet.",
@@ -418,5 +417,6 @@
   "Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz.": "Only local device counts and monitoring status are shared. IPs, MACs and device names are not shared.",
   "Widget paylaşımı kapalı": "Widget sharing disabled",
   "Widget özeti güncel": "Widget summary up to date",
-  "Widget özeti yazılamadı · Oturum dizinini veya diğer LeoRadar örneğini kontrol edin.": "Cannot write widget summary · Check session directory or another LeoRadar instance."
+  "Widget özeti yazılamadı · Oturum dizinini veya diğer LeoRadar örneğini kontrol edin.": "Cannot write widget summary · Check session directory or another LeoRadar instance.",
+  "İlk sürüm · Yalnızca izinli ağları tarayın. Fiziksel konum ve topoloji deneysel özelliklerdir.": "First release · Scan only authorized networks. Physical location and topology are experimental."
 }

@@ -11,6 +11,10 @@ on:
         type: choice
         default: validate
         options: [validate, publish]
+  workflow_run:
+    workflows: [Build Release Artifacts]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
   actions: read
@@ -19,19 +23,33 @@ concurrency:
   cancel-in-progress: false
 jobs:
   preflight:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_sha == github.sha)
+    outputs:
+      approved: ${{ steps.request.outputs.approved }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Check explicit one-time release authorization
+        id: request
+        if: github.event_name == 'workflow_run'
+        run: python3 releases/release.py automatic-request >> "$GITHUB_OUTPUT"
       - name: Verify candidate and release gates
+        if: github.event_name == 'workflow_dispatch' || steps.request.outputs.approved == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          BUILD_RUN_ID: ${{ inputs.build_run_id }}
-          RELEASE_MODE: ${{ inputs.mode }}
+          BUILD_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.build_run_id }}
+          RELEASE_MODE: ${{ github.event_name == 'workflow_run' && 'publish' || inputs.mode }}
         run: python3 releases/release.py preflight candidate
   publish:
-    if: inputs.mode == 'publish'
+    if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') || needs.preflight.outputs.approved == 'true'
     needs: preflight
     runs-on: ubuntu-24.04
     environment: release
@@ -45,6 +63,6 @@ jobs:
       - name: Revalidate, upload and publish
         env:
           GH_TOKEN: ${{ github.token }}
-          BUILD_RUN_ID: ${{ inputs.build_run_id }}
-          RELEASE_MODE: ${{ inputs.mode }}
+          BUILD_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.build_run_id }}
+          RELEASE_MODE: ${{ github.event_name == 'workflow_run' && 'publish' || inputs.mode }}
         run: python3 releases/release.py publish candidate

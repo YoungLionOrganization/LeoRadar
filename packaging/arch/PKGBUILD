@@ -1,6 +1,6 @@
 # Local source build recipe. Run makepkg from a checkout of the intended tag.
 pkgname=leoradar
-pkgver=0.1.0_alpha.1
+pkgver=0.1.0
 pkgrel=1
 pkgdesc='Local IPv4 network discovery and analysis'
 arch=('x86_64' 'aarch64')

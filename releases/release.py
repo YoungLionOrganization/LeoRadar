@@ -155,6 +155,25 @@ def verify_actor(meta):
         require(actor.casefold() in allowed, f"Publisher is not authorized: {actor}")
 
 
+def automatic_request(meta):
+    # The authorization is a version-specific file introduced/changed by
+    # this exact candidate commit. Never auto-publish later unrelated commits.
+    path = RELEASES / "release-request.json"
+    changed = command("git", "diff", "--name-only", "HEAD^", "HEAD", "--", "releases/release-request.json").strip()
+    if not changed or not path.is_file():
+        print("approved=false")
+        return
+    request = json.loads(path.read_text(encoding="utf-8"))
+    if request != {"schema": 1, "tag": meta["tag"], "approved_by": os.environ.get("GITHUB_ACTOR"),
+                   "action": "publish-after-validated-build"}:
+        print("approved=false")
+        return
+    verify_actor(meta)
+    check_branch(meta)
+    candidate_sha()
+    print("approved=true")
+
+
 def preflight(meta, assets, directory):
     check_branch(meta)
     sha = candidate_sha()
@@ -185,9 +204,9 @@ def publish(meta, notes, assets, directory):
     )
     release_path = f"{repo_api}/releases/{draft['id']}"
     print(f"Created reviewable draft: {draft['html_url']}", flush=True)
-    command("gh", "release", "upload", tag, "--repo", repository, *(str(directory / name) for name in sorted(assets)))
+    command("gh", "release", "upload", tag, "--repo", repository, *(str(directory / name) for name in sorted(assets | {MANIFEST})))
     pages = api(f"{release_path}/assets?per_page=100", "--paginate", "--slurp")
-    expected = [(item["name"], item["size"], "sha256:" + item["sha256"], "uploaded") for item in manifest]
+    expected = sorted([(item["name"], item["size"], "sha256:" + item["sha256"], "uploaded") for item in manifest + [inspect_asset(directory / MANIFEST)]], key=lambda item: item[0])
     actual = [(item["name"], item["size"], item.get("digest"), item["state"]) for page in pages for item in page]
     require(sorted(actual, key=lambda item: item[0]) == expected, "Draft asset details differ from the validated candidate")
     branch_ref = api(f"{repo_api}/git/ref/heads/{meta['branch']}")
@@ -203,6 +222,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="operation", required=True)
     sub.add_parser("metadata").add_argument("--check-branch", action="store_true")
+    sub.add_parser("automatic-request")
     collect_parser = sub.add_parser("collect")
     collect_parser.add_argument("incoming", type=Path)
     collect_parser.add_argument("directory", type=Path)
@@ -216,6 +236,8 @@ def main():
                 check_branch(meta)
                 candidate_sha()
             print(f"prefix={meta['name']}-{meta['tag']}")
+        case "automatic-request":
+            automatic_request(meta)
         case "collect":
             collect(args.incoming, args.directory, assets)
         case "preflight":
