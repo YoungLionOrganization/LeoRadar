@@ -430,7 +430,7 @@
   "TARAMA KAPSAMI": "ОБЛАСТЬ СКАНИРОВАНИЯ",
   "TAMAMLANAN TUR": "ЗАВЕРШЁННЫЕ ЦИКЛЫ",
   "SON TAMAMLANMA": "ПОСЛЕДНЕЕ ЗАВЕРШЕНИЕ",
-  "CANLI AĞ GÖRÜNÜMÜ": "ПРЕДСТАВЛЕНИЕ СЕТИ В РЕАЛЬНОМ ВРЕМЕНИ",
+  "CANLI AĞ GÖRÜNÜMÜ": "СЕТЬ В РЕАЛЬНОМ ВРЕМЕНИ",
   "Ağ topolojisi bu alanda görüntülenecek": "Здесь будет отображаться топология сети",
   "İzleme oturumu ve cihaz envanteri bu sayfadan bağımsız kalır. Topoloji ve alternatif görünümler aynı canlı veriyi kullanacaktır.": "Сеанс мониторинга и инвентарь устройств не зависят от этой страницы. Топология и альтернативные представления будут использовать одни и те же данные в реальном времени.",
   "CANLI AĞ TOPOLOJİSİ": "ТОПОЛОГИЯ СЕТИ В РЕАЛЬНОМ ВРЕМЕНИ",
@@ -456,8 +456,7 @@
   "Erişilebilir": "Доступно",
   "Şu anda doğrulanmadı": "В данный момент не проверено",
   "Use the arrow keys to select devices. Solid circles are reachable; muted dashed circles are not currently verified.": "Используйте клавиши со стрелками для выбора устройств. Сплошные круги доступны; бледные пунктирные круги сейчас не проверены.",
-  "No devices detected in this scope": "В этой области устройства не обнаружены"
-,
+  "No devices detected in this scope": "В этой области устройства не обнаружены",
   "Topology": "Топология",
   "Device list": "Список устройств",
   "Live network view": "Представление сети в реальном времени",
@@ -469,9 +468,20 @@
   "Not recorded": "Не записано",
   "Live device list": "Список устройств в реальном времени",
   "Select a row to inspect a device. The list uses the same live inventory as the topology view.": "Выберите строку, чтобы просмотреть сведения об устройстве. Список использует тот же текущий инвентарь, что и топология.",
-  "CANLI AĞ GÖRÜNÜMÜ": "СЕТЬ В РЕАЛЬНОМ ВРЕМЕНИ"
-,
-  "Ayrıntılarını görmek için canlı görünümden bir cihaz seçin.": "Выберите устройство в режиме реального времени, чтобы просмотреть сведения."
-,
-  "Нет устройств, соответствующих текущему фильтру отображения": "Нет устройств, соответствующих текущему фильтру отображения"
+  "Ayrıntılarını görmek için canlı görünümden bir cihaz seçin.": "Выберите устройство в режиме реального времени, чтобы просмотреть сведения.",
+  "Нет устройств, соответствующих текущему фильтру отображения": "Нет устройств, соответствующих текущему фильтру отображения",
+  "IP adresi": "IP-адрес",
+  "Ana makine adı": "Имя узла",
+  "Üretici": "Производитель",
+  "Durum": "Статус",
+  "Son görülme": "Последнее обнаружение",
+  "Kaydedilmedi": "Не записано",
+  "Son tamamlanan taramada gözlemlenmedi": "Не обнаружено в последнем завершённом сканировании",
+  "Canlı cihaz listesi": "Список устройств в реальном времени",
+  "Cihaz ayrıntılarını görmek için bir satır seçin. Liste, topoloji görünümüyle aynı canlı envanteri kullanır.": "Выберите строку, чтобы просмотреть сведения об устройстве. Список использует тот же текущий инвентарь, что и топология.",
+  "Bu kapsamda cihaz bulunamadı": "В этой области устройства не обнаружены",
+  "Mevcut görünürlük filtresine uyan cihaz yok": "Нет устройств, соответствующих текущему фильтру отображения",
+  "Topoloji": "Топология",
+  "Cihaz listesi": "Список устройств",
+  "Canlı ağ görünümü": "Сеть в реальном времени"
 }
