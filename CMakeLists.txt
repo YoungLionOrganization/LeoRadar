@@ -370,6 +370,7 @@ if(BUILD_TESTING)
     )
     target_include_directories(leoradar-workspace-page-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/pages
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/widgets
     )
     target_link_libraries(leoradar-workspace-page-tests PRIVATE leoradar_core Qt6::Widgets Qt6::Test)
     leoradar_enable_warnings(leoradar-workspace-page-tests)
