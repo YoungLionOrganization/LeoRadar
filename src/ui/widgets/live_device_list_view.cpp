@@ -174,10 +174,19 @@ LiveDeviceListView::LiveDeviceListView(QWidget *parent)
     });
 }
 
-void LiveDeviceListView::setSnapshot(const QVector<Device> &devices)
+void LiveDeviceListView::setSnapshot(const QVector<Device> &devices, const QHostAddress &scope, int prefix)
 {
     const QString previousSelection = m_selected;
-    m_devices = devices;
+    m_scope = scope;
+    m_prefix = prefix;
+    m_devices.clear();
+    if (scope.protocol() == QAbstractSocket::IPv4Protocol && prefix >= 0 && prefix <= 32) {
+        for (const auto &device : devices) {
+            if (device.address.protocol() == QAbstractSocket::IPv4Protocol
+                && device.address.isInSubnet(scope, prefix))
+                m_devices.append(device);
+        }
+    }
     m_syncing = true;
     static_cast<LiveDeviceListModel *>(m_model)->setDevices(m_devices, m_showUnverified);
     selectDevice(previousSelection);
@@ -189,7 +198,7 @@ void LiveDeviceListView::setShowUnverified(bool enabled)
     if (m_showUnverified == enabled)
         return;
     m_showUnverified = enabled;
-    setSnapshot(m_devices);
+    setSnapshot(m_devices, m_scope, m_prefix);
 }
 
 void LiveDeviceListView::selectDevice(const QString &ip)
