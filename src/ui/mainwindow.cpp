@@ -13,7 +13,9 @@
 #include "pages/network_map_page.h"
 #include "pages/history_page.h"
 #include "pages/workspace_page.h"
+#include "network_topology.h"
 #include <QStandardPaths>
+#include <QFile>
 #include <QDir>
 #include <QUuid>
 #include <QNetworkInterface>
@@ -84,7 +86,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     connect(m_liveController, &LiveMonitoringController::cancellationRequested,
             m_scanController, &ScanController::cancel);
     connect(m_liveController, &LiveMonitoringController::stateChanged,
-            this, [this] { updateLiveControls(); publishDesktopStatus(); });
+            this, [this] { updateLiveControls(); updateWorkspaceTopology(); publishDesktopStatus(); });
     connect(m_liveController, &LiveMonitoringController::countdownChanged,
             this, [this] { updateLiveControls(); publishDesktopStatus(); });
 
@@ -107,6 +109,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
                                                     : std::optional<Device>{};
         m_devicesPage->setSelectedDevice(device ? &*device : nullptr);
         if (m_mapPage && !ip.isEmpty()) m_mapPage->selectLiveAddress(ip);
+        if (m_workspacePage && !ip.isEmpty()) m_workspacePage->selectDevice(ip);
     });
 
     m_mapPage = new NetworkMapPage;
@@ -133,6 +136,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             ? QCoreApplication::translate("LeoRadar", "Hedef ağ belirtilmedi") : target.trimmed());
         setScanActionsEnabled(!m_stopButton->isEnabled() && !target.trimmed().isEmpty());
         updateLiveControls();
+        updateWorkspaceTopology();
     });
     m_pages->addWidget(m_scannerPage);
     m_historyPage = new HistoryPage;
@@ -283,6 +287,8 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             this, &MainWindow::toggleLiveMonitoring);
     connect(m_workspacePage, &WorkspacePage::stopRequested,
             this, &MainWindow::stopLiveMonitoring);
+    connect(m_workspacePage, &WorkspacePage::deviceSelected, this,
+            [this](const QString &ip) { if (!ip.isEmpty()) m_devicesPage->selectAddress(ip); });
 
     auto *footer = new StatusFooter;
     m_progress = footer->progressBar();
@@ -334,7 +340,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     connect(m_deviceInventory, &DeviceInventoryService::inventoryCleared,
             m_mapPage, &NetworkMapPage::clearDevices);
     connect(m_deviceInventory, &DeviceInventoryService::inventoryChanged, this,
-            [this](qsizetype) { updateDeviceCount(); });
+            [this](qsizetype) { updateDeviceCount(); updateWorkspaceTopology(); });
     connect(m_scanController, &ScanController::progressChanged, this,
             [this](quint32 completed, quint32 total) {
         m_progress->setRange(0, static_cast<int>(total));
@@ -354,11 +360,13 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             setStatusMessage([interfaceName] { return QCoreApplication::translate("LeoRadar", "Seçili ağ arayüzü: ") + interfaceName; });
             m_overviewPage->setTargetSummary(m_targetEdit
                 ? m_targetEdit->text().trimmed() : m_interfaceCombo->currentText());
+            updateWorkspaceTopology();
         }
     });
 
     detectNetwork();
     updateLiveControls();
+    updateWorkspaceTopology();
     publishDesktopStatus();
     if (m_desktopSharing && m_desktopSharing->isChecked()) m_desktopTimer->start();
 }
@@ -827,6 +835,39 @@ void MainWindow::updateLiveControls()
         ? QLocale().toString(last.toLocalTime(), QLocale::ShortFormat)
         : QString();
     m_workspacePage->setSessionMetrics(m_liveController->completedCycles(), lastText);
+}
+
+void MainWindow::updateWorkspaceTopology()
+{
+    if (!m_workspacePage || !m_deviceInventory || !m_liveController) return;
+
+    ScanRequest request;
+    bool validScope = false;
+    if (m_liveController->isActive()) {
+        request = m_liveController->request();
+        validScope = true;
+    } else if (m_targetEdit && !m_targetEdit->text().trimmed().isEmpty()) {
+        QString error;
+        validScope = NetworkScanner::parseCidr(m_targetEdit->text().trimmed(), request, error);
+        if (validScope && !m_targetEdit->property("customTarget").toBool())
+            request.interfaceIndex = m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
+        else if (validScope)
+            request.interfaceIndex = 0;
+    }
+
+    QVector<TopologyRoute> routes;
+#ifdef Q_OS_LINUX
+    QFile routeTable(QStringLiteral("/proc/net/route"));
+    if (routeTable.open(QIODevice::ReadOnly))
+        routes = NetworkTopology::linuxDefaultRoutes(routeTable.read(1024 * 1024));
+#endif
+    m_workspacePage->setTopologySnapshot(
+        m_deviceInventory->snapshot(),
+        validScope ? request.network : QHostAddress(),
+        validScope ? request.prefixLength : -1,
+        validScope ? request.interfaceIndex : 0,
+        routes,
+        m_liveController->isActive());
 }
 
 void MainWindow::publishDesktopStatus()
