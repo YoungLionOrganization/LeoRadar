@@ -19,6 +19,7 @@
 #include <QKeyEvent>
 #include <QShowEvent>
 #include <QHideEvent>
+#include <QMouseEvent>
 #include <QtMath>
 #include <algorithm>
 
@@ -54,7 +55,7 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
     setScene(m_scene);
     setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
     setViewportUpdateMode(QGraphicsView::BoundingRectViewportUpdate);
-    setDragMode(QGraphicsView::ScrollHandDrag);
+    setDragMode(QGraphicsView::NoDrag);
     setFocusPolicy(Qt::StrongFocus);
     setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
@@ -300,6 +301,43 @@ void LiveTopologyView::hideEvent(QHideEvent *event)
 {
     m_animationTimer.stop();
     QGraphicsView::hideEvent(event);
+}
+
+void LiveTopologyView::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::MiddleButton) {
+        m_panning = true;
+        m_lastPanPosition = event->position().toPoint();
+        setCursor(Qt::ClosedHandCursor);
+        event->accept();
+        return;
+    }
+    QGraphicsView::mousePressEvent(event);
+}
+
+void LiveTopologyView::mouseMoveEvent(QMouseEvent *event)
+{
+    if (m_panning) {
+        const QPoint current = event->position().toPoint();
+        const QPoint delta = current - m_lastPanPosition;
+        horizontalScrollBar()->setValue(horizontalScrollBar()->value() - delta.x());
+        verticalScrollBar()->setValue(verticalScrollBar()->value() - delta.y());
+        m_lastPanPosition = current;
+        event->accept();
+        return;
+    }
+    QGraphicsView::mouseMoveEvent(event);
+}
+
+void LiveTopologyView::mouseReleaseEvent(QMouseEvent *event)
+{
+    if (m_panning && event->button() == Qt::MiddleButton) {
+        m_panning = false;
+        unsetCursor();
+        event->accept();
+        return;
+    }
+    QGraphicsView::mouseReleaseEvent(event);
 }
 
 void LiveTopologyView::changeEvent(QEvent *event)
