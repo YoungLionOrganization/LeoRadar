@@ -16,6 +16,9 @@
 #include <cmath>
 #include <QPalette>
 #include <QWheelEvent>
+#include <QKeyEvent>
+#include <QShowEvent>
+#include <QHideEvent>
 #include <QtMath>
 #include <algorithm>
 
@@ -52,6 +55,7 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
     setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
     setViewportUpdateMode(QGraphicsView::BoundingRectViewportUpdate);
     setDragMode(QGraphicsView::ScrollHandDrag);
+    setFocusPolicy(Qt::StrongFocus);
     setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setFrameShape(QFrame::NoFrame);
@@ -196,7 +200,8 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
     m_summary = trTopology("%1 devices · %2 reachable · %3 unverified")
         .arg(current.size()).arg(reachable).arg(unverified);
     m_monitoringActive = monitoringActive;
-    if (m_monitoringActive && m_animationEnabled) {
+    m_scene->setSceneRect(m_scene->itemsBoundingRect().adjusted(-120, -120, 120, 120));
+    if (m_monitoringActive && m_animationEnabled && isVisible()) {
         if (!m_animationTimer.isActive()) m_animationTimer.start();
     } else {
         m_animationTimer.stop();
@@ -212,7 +217,7 @@ void LiveTopologyView::setAnimationEnabled(bool enabled)
 {
     if (m_animationEnabled == enabled) return;
     m_animationEnabled = enabled;
-    if (enabled && m_monitoringActive) m_animationTimer.start();
+    if (enabled && m_monitoringActive && isVisible()) m_animationTimer.start();
     else {
         m_animationTimer.stop();
         m_dashOffset = 0.0;
@@ -258,6 +263,39 @@ void LiveTopologyView::wheelEvent(QWheelEvent *event)
     scale(factor, factor);
     m_userZoomed = true;
     event->accept();
+}
+
+void LiveTopologyView::keyPressEvent(QKeyEvent *event)
+{
+    if (event->key() == Qt::Key_Up || event->key() == Qt::Key_Left
+        || event->key() == Qt::Key_Down || event->key() == Qt::Key_Right) {
+        const auto addresses = m_nodes.keys();
+        if (addresses.isEmpty()) return;
+        const int current = addresses.indexOf(m_selected);
+        const bool forward = event->key() == Qt::Key_Down || event->key() == Qt::Key_Right;
+        const int next = current < 0 ? 0
+            : (current + (forward ? 1 : addresses.size() - 1)) % addresses.size();
+        selectDevice(addresses.at(next));
+        if (m_nodes.contains(m_selected)) {
+            m_nodes.value(m_selected).group->setFocus();
+            ensureVisible(m_nodes.value(m_selected).group, 40, 40);
+        }
+        event->accept();
+        return;
+    }
+    QGraphicsView::keyPressEvent(event);
+}
+
+void LiveTopologyView::showEvent(QShowEvent *event)
+{
+    QGraphicsView::showEvent(event);
+    if (m_monitoringActive && m_animationEnabled) m_animationTimer.start();
+}
+
+void LiveTopologyView::hideEvent(QHideEvent *event)
+{
+    m_animationTimer.stop();
+    QGraphicsView::hideEvent(event);
 }
 
 void LiveTopologyView::changeEvent(QEvent *event)
@@ -376,5 +414,5 @@ void LiveTopologyView::advanceAnimation()
 {
     m_dashOffset = std::fmod(m_dashOffset + 0.8, 9.0);
     for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it)
-        updateEdge(it.key(), it->group->pos(), it->reachable);
+        if (it->reachable) updateEdge(it.key(), it->group->pos(), true);
 }
