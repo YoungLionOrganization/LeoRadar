@@ -64,13 +64,13 @@ private slots:
 
     void catalogsCoverEveryEnglishKey()
     {
-        QFile english(":/i18n/en.json");
+        QFile english(":/leoradar/i18n/en.json");
         QVERIFY(english.open(QIODevice::ReadOnly));
         const auto reference = QJsonDocument::fromJson(english.readAll()).object();
         QVERIFY(!reference.isEmpty());
         for (const auto &locale : {"az", "de", "ru"}) {
             const QString localeName = QString::fromLatin1(locale);
-            QFile file(QString(":/i18n/%1.json").arg(localeName));
+            QFile file(QString(":/leoradar/i18n/%1.json").arg(localeName));
             QVERIFY2(file.open(QIODevice::ReadOnly),
                      qPrintable(QString("Cannot open embedded %1 catalog").arg(localeName)));
 
