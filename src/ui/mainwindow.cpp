@@ -429,83 +429,135 @@ void MainWindow::detectNetwork()
 
 void MainWindow::startScan()
 {
-    if (m_pendingHistory || m_scanController->isRunning()) return;
-    const QString targetCidr = m_targetEdit
-        ? m_targetEdit->text().trimmed() : selectedInterfaceCidr();
-    if (targetCidr.isEmpty()) {
-        QMessageBox::warning(this, QCoreApplication::translate("LeoRadar", "Tarama hedefi eksik"),
-                             QCoreApplication::translate("LeoRadar", "Bir ağ adaptörü seçin veya Tarayıcı bölümüne IPv4 CIDR hedefi girin."));
+    const bool liveStart =
+        m_liveController->state() == LiveMonitoringController::State::Starting;
+    if (m_pendingHistory || m_scanController->isRunning()) {
+        if (liveStart)
+            m_liveController->scanStartFailed();
+        updateLiveControls();
         return;
+    }
+    // A live session may only launch scans requested by its own scheduler.
+    // Manual scans must not overlap a waiting or stopping session.
+    if (m_liveController->isActive() && !liveStart)
+        return;
+
+    QString targetCidr;
+    QString adapterName;
+    ScanRequest request;
+    bool customTarget = false;
+
+    if (liveStart) {
+        // The session owns an immutable request. Do not re-parse editable UI
+        // fields here: the user may have changed the scanner page meanwhile.
+        request = m_liveController->request();
+        targetCidr = QStringLiteral("%1/%2")
+            .arg(request.network.toString()).arg(request.prefixLength);
+        customTarget = request.interfaceIndex == 0;
+
+        if (request.interfaceIndex > 0) {
+            const auto iface = QNetworkInterface::interfaceFromIndex(request.interfaceIndex);
+            bool same = false;
+            for (const auto &entry : iface.addressEntries()) {
+                if (entry.ip().protocol() == QAbstractSocket::IPv4Protocol
+                    && entry.prefixLength() == request.prefixLength
+                    && entry.ip().isInSubnet(request.network, request.prefixLength)) {
+                    same = true;
+                    break;
+                }
+            }
+            if (!same || !iface.flags().testFlag(QNetworkInterface::IsUp)) {
+                m_liveController->scanStartFailed();
+                setStatusMessage([] {
+                    return QCoreApplication::translate(
+                        "LeoRadar", "Canlı izleme durdu · Ağ arayüzü değişti.");
+                });
+                updateLiveControls();
+                return;
+            }
+            adapterName = iface.humanReadableName();
+        }
+    } else {
+        targetCidr = m_targetEdit
+            ? m_targetEdit->text().trimmed() : selectedInterfaceCidr();
+        if (targetCidr.isEmpty()) {
+            QMessageBox::warning(this,
+                QCoreApplication::translate("LeoRadar", "Tarama hedefi eksik"),
+                QCoreApplication::translate("LeoRadar",
+                    "Bir ağ adaptörü seçin veya Tarayıcı bölümüne IPv4 CIDR hedefi girin."));
+            return;
+        }
+
+        QString error;
+        if (!NetworkScanner::parseCidr(targetCidr, request, error)) {
+            QMessageBox::warning(this,
+                QCoreApplication::translate("LeoRadar", "Geçersiz tarama hedefi"), error);
+            return;
+        }
+        if (m_timeoutSpinBox)
+            request.timeoutMs = m_timeoutSpinBox->value();
+        request.concurrency = m_scannerPage->concurrency();
+        request.readNeighborTable = m_scannerPage->readNeighborTable();
+        request.resolveHostnames = m_scannerPage->resolveHostnames();
+        request.activeArp = m_scannerPage->activeArp();
+        request.localServices = m_scannerPage->localServices();
+        customTarget = m_targetEdit
+            && m_targetEdit->property("customTarget").toBool();
+        // For manual CIDRs, let the neighbor-table reader resolve the actual
+        // egress interface per cached target instead of trusting the selected UI adapter.
+        request.interfaceIndex = customTarget
+            ? 0 : m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
+        if (!customTarget)
+            adapterName = m_interfaceCombo->currentText();
     }
 
     QString error;
-    ScanRequest request;
-    if (!NetworkScanner::parseCidr(targetCidr, request, error)) {
-        QMessageBox::warning(this, QCoreApplication::translate("LeoRadar", "Geçersiz tarama hedefi"), error);
-        return;
-    }
-    if (m_timeoutSpinBox)
-        request.timeoutMs = m_timeoutSpinBox->value();
-    request.concurrency = m_scannerPage->concurrency();
-    request.readNeighborTable = m_scannerPage->readNeighborTable();
-    request.resolveHostnames = m_scannerPage->resolveHostnames();
-    request.activeArp=m_scannerPage->activeArp();
-    request.localServices=m_scannerPage->localServices();
-    const bool customTarget = m_targetEdit
-        && m_targetEdit->property("customTarget").toBool();
-    // For manual CIDRs, let the neighbor-table reader resolve the actual
-    // egress interface per cached target instead of trusting the selected UI adapter.
-    request.interfaceIndex = customTarget
-        ? 0 : m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
-    if (m_liveController->isActive()) {
-        request = m_liveController->request();
-        // Never silently follow a different subnet after the adapter changes.
-        if (request.interfaceIndex>0) {
-            const auto iface=QNetworkInterface::interfaceFromIndex(request.interfaceIndex);
-            bool same=false;
-            for (const auto &entry:iface.addressEntries())
-                if (entry.ip().protocol()==QAbstractSocket::IPv4Protocol
-                    && entry.prefixLength()==request.prefixLength
-                    && entry.ip().isInSubnet(request.network,request.prefixLength)) same=true;
-            if (!same || !iface.flags().testFlag(QNetworkInterface::IsUp)) {
-                stopLiveMonitoring();
-                setStatusMessage([] {return QCoreApplication::translate("LeoRadar","Canlı izleme durdu · Ağ arayüzü değişti.");});
-                return;
-            }
-        }
-    }
     if (!m_scanController->start(request, error)) {
-        if (m_liveController->isActive()) m_liveController->scanStartFailed();
-        QMessageBox::critical(this, QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı"), error);
-        setStatusMessage([error] { return QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı: ") + error; });
+        if (liveStart)
+            m_liveController->scanStartFailed();
+        QMessageBox::critical(this,
+            QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı"), error);
+        setStatusMessage([error] {
+            return QCoreApplication::translate("LeoRadar", "Tarama başlatılamadı: ") + error;
+        });
+        updateLiveControls();
         return;
     }
 
-    if (m_liveController->state() == LiveMonitoringController::State::Starting)
+    if (liveStart)
         m_liveController->scanStarted();
 
     m_pendingHistory.emplace();
     m_pendingHistory->id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     m_pendingHistory->startedUtc = QDateTime::currentDateTimeUtc();
     m_pendingHistory->request = request;
-    m_pendingHistory->target = QStringLiteral("%1/%2").arg(request.network.toString()).arg(request.prefixLength);
-    m_pendingHistory->adapter = customTarget ? QString() : m_interfaceCombo->currentText();
+    m_pendingHistory->target = QStringLiteral("%1/%2")
+        .arg(request.network.toString()).arg(request.prefixLength);
+    m_pendingHistory->adapter = adapterName;
     m_scanTimer.start();
     ++m_scanGeneration;
     m_discoveryService->beginGeneration(m_scanGeneration);
-    if (!m_liveController->isActive() || m_liveController->isFirstCycle()) m_deviceInventory->clear();
-    if (m_liveController->isActive()) m_liveCycle.emplace();
-    QSet<QString> localAddresses;
-    for (const auto &address : QNetworkInterface::allAddresses())
-        if (address.protocol() == QAbstractSocket::IPv4Protocol
-            && address.isInSubnet(request.network, request.prefixLength))
-            localAddresses.insert(address.toString());
     if (!m_liveController->isActive() || m_liveController->isFirstCycle())
-        m_mapPage->setScope(request.network, request.prefixLength, localAddresses, request.interfaceIndex);
+        m_deviceInventory->clear();
+    if (m_liveController->isActive())
+        m_liveCycle.emplace();
+    QSet<QString> localAddresses;
+    for (const auto &address : QNetworkInterface::allAddresses()) {
+        if (address.protocol() == QAbstractSocket::IPv4Protocol
+            && address.isInSubnet(request.network, request.prefixLength)) {
+            localAddresses.insert(address.toString());
+        }
+    }
+    if (!m_liveController->isActive() || m_liveController->isFirstCycle()) {
+        m_mapPage->setScope(request.network, request.prefixLength,
+                            localAddresses, request.interfaceIndex);
+    }
     if (m_liveController->isActive())
         m_liveController->markFirstCycleStarted();
     m_overviewPage->resetOpenPorts();
-    setStatusMessage([targetCidr] { return QCoreApplication::translate("LeoRadar", "Ağ taranıyor: ") + targetCidr; });
+    setStatusMessage([targetCidr] {
+        return QCoreApplication::translate("LeoRadar", "Ağ taranıyor: ") + targetCidr;
+    });
     m_progress->setRange(0, 0);
     m_progress->show();
     setScanning(true);
