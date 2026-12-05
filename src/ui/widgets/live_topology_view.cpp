@@ -96,6 +96,8 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
                                    const QVector<TopologyRoute> &routes,
                                    bool monitoringActive)
 {
+    m_lastDevices = devices;
+    m_lastRoutes = routes;
     const bool scopeChanged = m_scope != scope || m_prefix != prefix
         || m_interfaceIndex != interfaceIndex;
     bool addedNode = false;
@@ -233,6 +235,11 @@ void LiveTopologyView::selectDevice(const QString &ip)
 }
 
 QString LiveTopologyView::selectedDevice() const { return m_selected; }
+
+void LiveTopologyView::retranslate()
+{
+    setSnapshot(m_lastDevices, m_scope, m_prefix, m_interfaceIndex, m_lastRoutes, m_monitoringActive);
+}
 QString LiveTopologyView::summary() const { return m_summary; }
 
 void LiveTopologyView::fitTopology()
