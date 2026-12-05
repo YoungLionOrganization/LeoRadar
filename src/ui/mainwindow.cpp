@@ -517,7 +517,8 @@ void MainWindow::startScan()
             localAddresses.insert(address.toString());
     if (!m_liveController->isActive() || m_liveController->isFirstCycle())
         m_mapPage->setScope(request.network, request.prefixLength, localAddresses, request.interfaceIndex);
-    m_liveController->markFirstCycleStarted();
+    if (m_liveController->isActive())
+        m_liveController->markFirstCycleStarted();
     m_overviewPage->resetOpenPorts();
     setStatusMessage([targetCidr] { return QCoreApplication::translate("LeoRadar", "Ağ taranıyor: ") + targetCidr; });
     m_progress->setRange(0, 0);
@@ -793,8 +794,9 @@ void MainWindow::publishDesktopStatus()
     const auto tr=[](const char *text){return QCoreApplication::translate("LeoRadar",text);};
     if (!m_desktopSharing->isChecked()) {m_desktopShareState->setText(tr("Widget paylaşımı kapalı"));return;}
     const bool scanning=m_pendingHistory.has_value();
-    const int next=m_liveController->isActive() && !scanning && (m_liveController->state() == LiveMonitoringController::State::Waiting)
-        ? qMax(0,((m_liveController->remainingSeconds() * 1000)+999)/1000) : -1;
+    const int next = m_liveController->isActive() && !scanning
+        && m_liveController->state() == LiveMonitoringController::State::Waiting
+        ? m_liveController->remainingSeconds() : -1;
     const bool published=m_desktopStatus->publish(m_deviceInventory->snapshot(),m_liveController->isActive(),scanning,
         m_liveController->completedCycles(),m_liveController->lastCompletedUtc(),next);
     m_desktopShareState->setText(published?tr("Widget özeti güncel"):tr("Widget özeti yazılamadı · Oturum dizinini veya diğer LeoRadar örneğini kontrol edin."));
