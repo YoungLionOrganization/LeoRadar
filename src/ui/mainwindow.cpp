@@ -12,6 +12,7 @@
 #include "pages/devices_page.h"
 #include "pages/network_map_page.h"
 #include "pages/history_page.h"
+#include "pages/workspace_page.h"
 #include <QStandardPaths>
 #include <QDir>
 #include <QUuid>
@@ -78,30 +79,6 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     m_scanButton = topbar->scanButton();
     m_stopButton = topbar->stopButton();
     workspaceLayout->addWidget(topbar);
-    auto *livePanel=new QFrame(workspace);
-    livePanel->setObjectName("Panel");
-    auto *liveLayout=new QHBoxLayout(livePanel);
-    liveLayout->setContentsMargins(12,6,12,6);
-    m_liveButton=new QPushButton(QCoreApplication::translate("LeoRadar","Canlı izlemeyi başlat"),livePanel);
-    m_liveButton->setObjectName("LiveMonitorToggle");
-    m_liveInterval=new QSpinBox(livePanel);
-    m_liveInterval->setObjectName("LiveMonitorInterval");
-    m_liveInterval->setRange(1,300);
-    m_liveInterval->setValue(qBound(1,QSettings().value("monitor/intervalSeconds",5).toInt(),300));
-    m_liveInterval->setSuffix(QStringLiteral(" s"));
-    m_liveInterval->setToolTip(QCoreApplication::translate("LeoRadar","Tarama bittikten sonra beklenecek süre"));
-    m_liveHistory=new QCheckBox(QCoreApplication::translate("LeoRadar","Geçmişe kaydet"),livePanel);
-    m_liveHistory->setChecked(QSettings().value("monitor/saveHistory",true).toBool());
-    m_liveHistory->setToolTip(QCoreApplication::translate("LeoRadar","Her tur kaydedilir; geçmiş son 50 taramayı tutar."));
-    m_liveStatus=new QLabel(livePanel);
-    m_liveStatus->setObjectName("LiveMonitorStatus");
-    m_liveStatus->setTextFormat(Qt::PlainText);
-    m_liveStatus->setWordWrap(true);
-    liveLayout->addWidget(m_liveButton);
-    liveLayout->addWidget(m_liveInterval);
-    liveLayout->addWidget(m_liveHistory);
-    liveLayout->addWidget(m_liveStatus,1);
-    workspaceLayout->addWidget(livePanel);
     connect(m_liveController, &LiveMonitoringController::scanRequested,
             this, &MainWindow::startScan);
     connect(m_liveController, &LiveMonitoringController::cancellationRequested,
@@ -110,7 +87,6 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             this, [this] { updateLiveControls(); publishDesktopStatus(); });
     connect(m_liveController, &LiveMonitoringController::countdownChanged,
             this, [this] { updateLiveControls(); publishDesktopStatus(); });
-    connect(m_liveButton,&QPushButton::clicked,this,&MainWindow::toggleLiveMonitoring);
 
     m_pages = new QStackedWidget;
     workspaceLayout->addWidget(m_pages, 1);
@@ -298,6 +274,15 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
 #endif
     settingsLayout->addStretch();
     m_pages->addWidget(settings);
+
+    m_workspacePage = new WorkspacePage;
+    m_workspacePage->setIntervalSeconds(QSettings().value("monitor/intervalSeconds", 5).toInt());
+    m_workspacePage->setRecordHistory(QSettings().value("monitor/saveHistory", true).toBool());
+    m_pages->addWidget(m_workspacePage);
+    connect(m_workspacePage, &WorkspacePage::startRequested,
+            this, &MainWindow::toggleLiveMonitoring);
+    connect(m_workspacePage, &WorkspacePage::stopRequested,
+            this, &MainWindow::stopLiveMonitoring);
 
     auto *footer = new StatusFooter;
     m_progress = footer->progressBar();
@@ -735,12 +720,12 @@ void MainWindow::toggleLiveMonitoring()
     const bool customTarget = m_targetEdit->property("customTarget").toBool();
     request.interfaceIndex = customTarget ? 0 : m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
 
-    if (!m_liveController->start(request, m_liveInterval->value(),
-                                 m_liveHistory->isChecked(), error)) {
+    if (!m_liveController->start(request, m_workspacePage->intervalSeconds(),
+                                 m_workspacePage->recordHistory(), error)) {
         QMessageBox::warning(this, QCoreApplication::translate("LeoRadar", "Canlı izleme başlatılamadı"), error);
         return;
     }
-    QSettings().setValue("monitor/intervalSeconds", m_liveInterval->value());
+    QSettings().setValue("monitor/intervalSeconds", m_workspacePage->intervalSeconds());
     QSettings().setValue("monitor/saveHistory", m_liveController->recordHistory());
 }
 
@@ -755,13 +740,16 @@ void MainWindow::stopLiveMonitoring()
 
 void MainWindow::updateLiveControls()
 {
+    if (!m_workspacePage) return;
     const auto tr = [](const char *s) { return QCoreApplication::translate("LeoRadar", s); };
     const bool busy = m_pendingHistory.has_value() || (m_scanController && m_scanController->isRunning());
     const bool active = m_liveController->isActive();
-    m_liveButton->setText(active ? tr("Canlı izlemeyi durdur") : tr("Canlı izlemeyi başlat"));
-    m_liveButton->setEnabled(active || (!busy && m_targetEdit && !m_targetEdit->text().trimmed().isEmpty()));
-    m_liveInterval->setEnabled(!active && !busy);
-    m_liveHistory->setEnabled(!active && !busy);
+    const bool hasTarget = m_targetEdit && !m_targetEdit->text().trimmed().isEmpty();
+    m_workspacePage->setSessionActive(active);
+    m_workspacePage->setStartEnabled(!busy && hasTarget);
+    m_workspacePage->setScopeSummary(hasTarget
+        ? m_targetEdit->text().trimmed()
+        : tr("Etkin IPv4 adaptörü bekleniyor"));
 
     QString status;
     switch (m_liveController->state()) {
@@ -779,13 +767,13 @@ void MainWindow::updateLiveControls()
         status = tr("Canlı izleme · Sonraki tarama %1 s").arg(m_liveController->remainingSeconds());
         break;
     }
-    if (m_liveController->completedCycles() > 0)
-        status += QStringLiteral(" · ") + tr("%1 tamamlanan tur").arg(m_liveController->completedCycles());
+    m_workspacePage->setSessionStatus(status);
+
     const auto last = m_liveController->lastCompletedUtc();
-    if (last.isValid())
-        status += QStringLiteral(" · ") + tr("Son: %1").arg(
-            QLocale().toString(last.toLocalTime().time(), QLocale::ShortFormat));
-    m_liveStatus->setText(status);
+    const QString lastText = last.isValid()
+        ? QLocale().toString(last.toLocalTime(), QLocale::ShortFormat)
+        : QString();
+    m_workspacePage->setSessionMetrics(m_liveController->completedCycles(), lastText);
 }
 
 void MainWindow::publishDesktopStatus()
