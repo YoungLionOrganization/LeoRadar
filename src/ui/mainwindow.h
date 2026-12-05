@@ -53,6 +53,7 @@ private:
     void toggleLiveMonitoring();
     void updateLiveControls();
     void updateWorkspaceTopology();
+    void scheduleWorkspaceTopologyUpdate();
     void stopLiveMonitoring();
     void setStatusMessage(std::function<QString()> formatter);
     void setScanning(bool scanning);
@@ -68,6 +69,7 @@ private:
     void publishDesktopStatus();
     std::unique_ptr<DesktopStatus> m_desktopStatus;
     QTimer *m_desktopTimer{};
+    QTimer *m_workspaceTopologyTimer{};
     QCheckBox *m_desktopSharing{};
     QLabel *m_desktopShareState{};
     WorkspacePage *m_workspacePage{};
