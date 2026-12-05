@@ -1,6 +1,7 @@
 #include "workspace_page.h"
 #include "live_topology_view.h"
 
+#include <QAbstractItemModel>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QTableView>
@@ -149,6 +150,49 @@ private slots:
         QCOMPARE(table->model()->rowCount(), 0);
         QVERIFY(page.findChild<QLabel *>(QStringLiteral("WorkspaceDeviceListEmptyState"))->text()
                     .contains(QStringLiteral("kapsamda"), Qt::CaseInsensitive));
+    }
+
+    void updatesDeviceRowsIncrementally()
+    {
+        WorkspacePage page;
+        const QHostAddress scope(QStringLiteral("192.168.90.0"));
+        Device first;
+        first.address = QHostAddress(QStringLiteral("192.168.90.10"));
+        first.hostname = QStringLiteral("initial-host");
+        first.reachability = DeviceReachability::Reachable;
+        page.setTopologySnapshot({first}, scope, 24, 0, {}, true);
+
+        auto *table = page.findChild<QTableView *>(QStringLiteral("WorkspaceDeviceTable"));
+        QVERIFY(table);
+        auto *model = table->model();
+        QVERIFY(model);
+        QSignalSpy resets(model, &QAbstractItemModel::modelReset);
+        QSignalSpy changes(model, &QAbstractItemModel::dataChanged);
+        QSignalSpy inserted(model, &QAbstractItemModel::rowsInserted);
+        QSignalSpy removed(model, &QAbstractItemModel::rowsRemoved);
+        QVERIFY(resets.isValid());
+        QVERIFY(changes.isValid());
+        QVERIFY(inserted.isValid());
+        QVERIFY(removed.isValid());
+
+        first.hostname = QStringLiteral("updated-host");
+        page.setTopologySnapshot({first}, scope, 24, 0, {}, true);
+        QCOMPARE(resets.count(), 0);
+        QVERIFY(changes.count() > 0);
+        QCOMPARE(model->index(0, 1).data().toString(), QStringLiteral("updated-host"));
+
+        Device second;
+        second.address = QHostAddress(QStringLiteral("192.168.90.11"));
+        second.reachability = DeviceReachability::Unknown;
+        page.setTopologySnapshot({first, second}, scope, 24, 0, {}, true);
+        QVERIFY(inserted.count() > 0);
+        QCOMPARE(model->rowCount(), 2);
+
+        page.setTopologySnapshot({second}, scope, 24, 0, {}, true);
+        QVERIFY(removed.count() > 0);
+        QCOMPARE(model->rowCount(), 1);
+        QCOMPARE(model->index(0, 0).data().toString(), second.address.toString());
+        QCOMPARE(resets.count(), 0);
     }
 
     void updatesSessionSummary()
