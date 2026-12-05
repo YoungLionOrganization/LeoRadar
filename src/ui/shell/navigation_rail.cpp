@@ -53,11 +53,17 @@ NavigationRail::NavigationRail(QWidget *parent)
     const QList<QStyle::StandardPixmap> navIcons = {
         QStyle::SP_ComputerIcon, QStyle::SP_FileDialogListView,
         QStyle::SP_DirIcon, QStyle::SP_DriveNetIcon,
-        QStyle::SP_FileDialogContentsView, QStyle::SP_FileDialogInfoView
+        QStyle::SP_FileDialogContentsView, QStyle::SP_FileDialogInfoView,
+        QStyle::SP_ComputerIcon
     };
     const QStringList sections = {
-        QCoreApplication::translate("LeoRadar", "Genel Bakış"), QCoreApplication::translate("LeoRadar", "Cihazlar"), QCoreApplication::translate("LeoRadar", "Ağ Haritası"),
-        QCoreApplication::translate("LeoRadar", "Tarayıcı"), QCoreApplication::translate("LeoRadar", "Geçmiş"), QCoreApplication::translate("LeoRadar", "Ayarlar")
+        QCoreApplication::translate("LeoRadar", "Genel Bakış"),
+        QCoreApplication::translate("LeoRadar", "Cihazlar"),
+        QCoreApplication::translate("LeoRadar", "Ağ Haritası"),
+        QCoreApplication::translate("LeoRadar", "Tarayıcı"),
+        QCoreApplication::translate("LeoRadar", "Geçmiş"),
+        QCoreApplication::translate("LeoRadar", "Ayarlar"),
+        QCoreApplication::translate("LeoRadar", "Canlı İzleme")
     };
 
     for (qsizetype i = 0; i < sections.size(); ++i) {

@@ -1,13 +1,147 @@
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <iphlpapi.h>
+#include <netioapi.h>
+#endif
+
 #include "network_topology.h"
 #include "network_map.h"
 #include <QJsonArray>
 #include <QStringList>
 #include <QRegularExpression>
 #include <algorithm>
+#include <QNetworkInterface>
+#ifdef Q_OS_LINUX
+#include <QFile>
+#endif
+#ifdef Q_OS_MACOS
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#include <net/route.h>
+#include <net/if.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <cstring>
+#endif
 
 namespace {
 QString macKey(const QString &mac) { Device d; d.macAddress=mac; return NetworkSecurityModel::identity(d); }
 QString subnetId(const QHostAddress &scope,int prefix) { return QStringLiteral("subnet:")+scope.toString()+QLatin1Char('/')+QString::number(prefix); }
+}
+
+QVector<TopologyRoute> NetworkTopology::defaultRoutes()
+{
+    QVector<TopologyRoute> result;
+#ifdef Q_OS_LINUX
+    QFile routeTable(QStringLiteral("/proc/net/route"));
+    if (routeTable.open(QIODevice::ReadOnly))
+        result = linuxDefaultRoutes(routeTable.read(1024 * 1024));
+#elif defined(Q_OS_WIN)
+    PMIB_IPFORWARD_TABLE2 table = nullptr;
+    if (GetIpForwardTable2(AF_INET, &table) == NO_ERROR && table) {
+        for (ULONG i = 0; i < table->NumEntries; ++i) {
+            const MIB_IPFORWARD_ROW2 &row = table->Table[i];
+            if (row.DestinationPrefix.PrefixLength != 0
+                || row.DestinationPrefix.Prefix.Ipv4.sin_addr.s_addr != INADDR_ANY
+                || row.NextHop.si_family != AF_INET
+                || row.NextHop.Ipv4.sin_addr.s_addr == INADDR_ANY)
+                continue;
+            const auto networkInterface = QNetworkInterface::interfaceFromIndex(
+                static_cast<int>(row.InterfaceIndex));
+            if (!networkInterface.isValid() || networkInterface.name().isEmpty())
+                continue;
+            result.append({
+                QHostAddress(ntohl(row.NextHop.Ipv4.sin_addr.s_addr)),
+                networkInterface.name(),
+                row.Metric
+            });
+        }
+        FreeMibTable(table);
+    }
+#elif defined(Q_OS_MACOS)
+    int mib[6] = {CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_DUMP2, 0};
+    size_t bufferLength = 0;
+    if (::sysctl(mib, 6, nullptr, &bufferLength, nullptr, 0) == 0
+        && bufferLength > 0 && bufferLength <= 4 * 1024 * 1024) {
+        QByteArray buffer(static_cast<qsizetype>(bufferLength), Qt::Uninitialized);
+        if (::sysctl(mib, 6, buffer.data(), &bufferLength, nullptr, 0) == 0) {
+            buffer.resize(static_cast<qsizetype>(bufferLength));
+            qsizetype offset = 0;
+            while (offset + static_cast<qsizetype>(sizeof(rt_msghdr2)) <= buffer.size()) {
+                const auto *message = reinterpret_cast<const rt_msghdr2 *>(
+                    buffer.constData() + offset);
+                if (message->rtm_msglen < sizeof(rt_msghdr2)
+                    || offset + message->rtm_msglen > buffer.size())
+                    break;
+                if ((message->rtm_flags & (RTF_UP | RTF_GATEWAY)) != (RTF_UP | RTF_GATEWAY)
+                    || (message->rtm_flags & (RTF_REJECT | RTF_BLACKHOLE)) != 0) {
+                    offset += message->rtm_msglen;
+                    continue;
+                }
+
+                const char *cursor = reinterpret_cast<const char *>(message) + sizeof(rt_msghdr2);
+                const char *end = reinterpret_cast<const char *>(message) + message->rtm_msglen;
+                const sockaddr_in *destination = nullptr;
+                const sockaddr_in *gateway = nullptr;
+                const sockaddr_in *netmask = nullptr;
+                bool malformed = false;
+                for (int addressIndex = 0; addressIndex < RTAX_MAX; ++addressIndex) {
+                    if ((message->rtm_addrs & (1 << addressIndex)) == 0)
+                        continue;
+                    if (cursor + sizeof(sockaddr) > end) {
+                        malformed = true;
+                        break;
+                    }
+                    const auto *address = reinterpret_cast<const sockaddr *>(cursor);
+                    const size_t length = address->sa_len == 0
+                        ? sizeof(long) : static_cast<size_t>(address->sa_len);
+                    const size_t alignedLength = (length + sizeof(long) - 1)
+                        & ~(sizeof(long) - 1);
+                    if (alignedLength == 0 || cursor + alignedLength > end) {
+                        malformed = true;
+                        break;
+                    }
+                    if (address->sa_family == AF_INET
+                        && address->sa_len >= sizeof(sockaddr_in)) {
+                        const auto *ipv4 = reinterpret_cast<const sockaddr_in *>(address);
+                        if (addressIndex == RTAX_DST) destination = ipv4;
+                        else if (addressIndex == RTAX_GATEWAY) gateway = ipv4;
+                        else if (addressIndex == RTAX_NETMASK) netmask = ipv4;
+                    }
+                    cursor += alignedLength;
+                }
+                if (!malformed && destination && gateway
+                    && destination->sin_addr.s_addr == INADDR_ANY
+                    && (!netmask || netmask->sin_addr.s_addr == INADDR_ANY)
+                    && gateway->sin_addr.s_addr != INADDR_ANY) {
+                    const auto interface = QNetworkInterface::interfaceFromIndex(
+                        static_cast<int>(message->rtm_index));
+                    if (interface.isValid() && !interface.name().isEmpty()) {
+                        result.append({
+                            QHostAddress(ntohl(gateway->sin_addr.s_addr)),
+                            interface.name(),
+                            0u
+                        });
+                    }
+                }
+                offset += message->rtm_msglen;
+            }
+        }
+    }
+#endif
+    std::sort(result.begin(), result.end(), [](const auto &left, const auto &right) {
+        if (left.metric != right.metric)
+            return left.metric < right.metric;
+        if (left.interfaceName != right.interfaceName)
+            return left.interfaceName < right.interfaceName;
+        return left.gateway.toIPv4Address() < right.gateway.toIPv4Address();
+    });
+    return result;
 }
 
 QVector<TopologyRoute> NetworkTopology::linuxDefaultRoutes(const QByteArray &data)

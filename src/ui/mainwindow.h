@@ -6,6 +6,7 @@
 #include "oui_database.h"
 #include "live_scan_cycle.h"
 #include "desktop_status.h"
+#include "application/live_monitoring_controller.h"
 #include <QElapsedTimer>
 #include <memory>
 
@@ -23,6 +24,7 @@ class ScannerPage;
 class DevicesPage;
 class NetworkMapPage;
 class HistoryPage;
+class WorkspacePage;
 class ScanController;
 class DiscoveryService;
 class DeviceInventoryService;
@@ -30,6 +32,7 @@ class QLineEdit;
 class QSpinBox;
 class QTimer;
 class QCheckBox;
+class QVBoxLayout;
 class LanguageManager;
 
 class MainWindow final : public QMainWindow
@@ -50,6 +53,8 @@ private slots:
 private:
     void toggleLiveMonitoring();
     void updateLiveControls();
+    void updateWorkspaceTopology();
+    void scheduleWorkspaceTopologyUpdate();
     void stopLiveMonitoring();
     void setStatusMessage(std::function<QString()> formatter);
     void setScanning(bool scanning);
@@ -58,6 +63,7 @@ private:
                    DiscoveryMethod method = DiscoveryMethod::Icmp);
     void addObservation(const DeviceObservation &observation);
     void navigateTo(int page);
+    void setLiveMonitoringFullscreen(bool enabled);
     void updateDeviceCount();
     void updateDeviceMetrics();
     QString selectedInterfaceCidr() const;
@@ -65,20 +71,10 @@ private:
     void publishDesktopStatus();
     std::unique_ptr<DesktopStatus> m_desktopStatus;
     QTimer *m_desktopTimer{};
+    QTimer *m_workspaceTopologyTimer{};
     QCheckBox *m_desktopSharing{};
     QLabel *m_desktopShareState{};
-    QTimer *m_liveTimer{};
-    QTimer *m_liveClock{};
-    QPushButton *m_liveButton{};
-    QSpinBox *m_liveInterval{};
-    QCheckBox *m_liveHistory{};
-    QLabel *m_liveStatus{};
-    bool m_liveMonitoring{false};
-    bool m_liveFirstCycle{false};
-    bool m_liveRecordHistory{true};
-    quint64 m_liveCompleted{0};
-    QDateTime m_liveLastComplete;
-    std::optional<ScanRequest> m_liveRequest;
+    WorkspacePage *m_workspacePage{};
     std::optional<LiveScanCycle> m_liveCycle;
     QComboBox *m_interfaceCombo{};
     QLineEdit *m_searchEdit{};
@@ -100,9 +96,15 @@ private:
     std::optional<HistoryEntry> m_pendingHistory;
     QElapsedTimer m_scanTimer;
     NavigationRail *m_navigation{};
+    QWidget *m_networkToolbar{};
+    QWidget *m_statusFooter{};
+    QVBoxLayout *m_workspaceLayout{};
+    bool m_liveMonitoringFullscreen{false};
+    bool m_wasMaximizedBeforeFullscreen{false};
     ScanController *m_scanController{};
     DiscoveryService *m_discoveryService{};
     DeviceInventoryService *m_deviceInventory{};
+    LiveMonitoringController *m_liveController{};
     quint64 m_scanGeneration{0};
     std::function<QString()> m_statusFormatter;
 };

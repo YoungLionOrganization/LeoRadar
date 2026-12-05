@@ -64,18 +64,42 @@ private slots:
 
     void catalogsCoverEveryEnglishKey()
     {
-        QFile english(":/i18n/en.json");
+        QFile english(":/leoradar/i18n/en.json");
         QVERIFY(english.open(QIODevice::ReadOnly));
         const auto reference = QJsonDocument::fromJson(english.readAll()).object();
         QVERIFY(!reference.isEmpty());
-        for (const auto &locale : {"de", "ru"}) {
-            QFile file(QString(":/i18n/%1.json").arg(QString::fromLatin1(locale)));
-            QVERIFY(file.open(QIODevice::ReadOnly));
-            const auto translated = QJsonDocument::fromJson(file.readAll()).object();
+        for (const auto &locale : {"az", "de", "ru"}) {
+            const QString localeName = QString::fromLatin1(locale);
+            QFile file(QString(":/leoradar/i18n/%1.json").arg(localeName));
+            QVERIFY2(file.open(QIODevice::ReadOnly),
+                     qPrintable(QString("Cannot open embedded %1 catalog").arg(localeName)));
+
+            QJsonParseError parseError;
+            const auto translatedDocument = QJsonDocument::fromJson(file.readAll(), &parseError);
+            QVERIFY2(parseError.error == QJsonParseError::NoError,
+                     qPrintable(QString("%1 catalog JSON error: %2")
+                                    .arg(localeName, parseError.errorString())));
+            QVERIFY2(translatedDocument.isObject(),
+                     qPrintable(QString("%1 catalog is not a JSON object").arg(localeName)));
+
+            const auto translated = translatedDocument.object();
             QCOMPARE(translated.keys(), reference.keys());
-            for (const auto &key : reference.keys())
-                QVERIFY2(!translated.value(key).toString().trimmed().isEmpty(), qPrintable(key));
+            for (auto it = translated.constBegin(); it != translated.constEnd(); ++it) {
+                const auto value = it.value();
+                QVERIFY2(value.isString(),
+                         qPrintable(QString("%1 translation is not a string: %2 (type %3)")
+                                        .arg(localeName, it.key())
+                                        .arg(static_cast<int>(value.type()))));
+                QVERIFY2(!value.toString().trimmed().isEmpty(),
+                         qPrintable(QString("%1 translation is empty: %2")
+                                        .arg(localeName, it.key())));
+            }
         }
+        LanguageManager manager;
+        QVERIFY(manager.loadLanguage("az"));
+        QCOMPARE(manager.translate("LeoRadar",
+                                   "%1 kayıt · Geçmişi görmek için zaman çizelgesini kullanın."),
+                 QStringLiteral("%1 qeyd · Tarixçəni görmək üçün zaman xəttindən istifadə edin."));
         QCOMPARE(LanguageManager::resolveLanguage("system", "de_DE"), QStringLiteral("de"));
         QCOMPARE(LanguageManager::resolveLanguage("system", "ru_RU"), QStringLiteral("ru"));
         QCOMPARE(LanguageManager::resolveLanguage("system", "ja_JP"), QStringLiteral("en"));

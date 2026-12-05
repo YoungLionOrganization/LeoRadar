@@ -3,6 +3,8 @@
 > Status: Approved implementation plan — design and architecture strategy.
 > Scope: Workspace-based live monitoring, the first router-centered topology view, and an extensible presentation layer.
 > This document is the execution reference for this workstream. It does not claim that planned components already exist.
+> Implementation status: the session controller, Workspace controls, router-centered topology, alternate device-list view, cross-platform default-route discovery and incremental list updates are implemented on `feature/live-monitoring-workspace`. Automated platform validation is recorded in CI; manual visual acceptance remains a separate handoff check.
+> Implementation branch: `feature/live-monitoring-workspace` (the `main` branch remains untouched).
 
 ## 1. Purpose and ownership
 
@@ -12,7 +14,20 @@ This workstream implements the product and presentation direction defined in [li
 - **Stability workstream:** scanner correctness, reliability defects, lifecycle bugs, cross-platform stabilization, and unrelated hardening. Those changes belong to the other contributor.
 - Do not silently absorb stability tasks into this plan. If implementation exposes a blocking defect, document the finding and coordinate with its owner before changing shared scanner/core behavior.
 
-The current branch is `main`. Before implementation, re-read the current branch and recent commits: the repository may change while the two workstreams proceed. Never overwrite or revert another contributor's work.
+Before each implementation phase, re-read the feature branch and recent commits: the repository may change while the two workstreams proceed. Never overwrite or revert another contributor's work.
+
+## 1.1 Current implementation checkpoint
+
+The feature branch now contains the following implementation:
+
+- `LiveMonitoringController` owns the frozen scan request, session state, interval/countdown, successful-cycle count and history preference. `MainWindow` remains the composition point for the existing scan pipeline.
+- `WorkspacePage` owns start/stop, interval and history controls, session state/metrics, view switching and the selected-device inspector. The global shell retains only its generic scan/stop toolbar.
+- `LiveTopologyView` provides the gateway-centered logical monitoring visualization, stable node placement, selection, zoom/pan, filtering and optional shared-clock animation.
+- `LiveDeviceListView` presents the same canonical inventory snapshot. Its table model updates rows incrementally and preserves selection rather than resetting the entire model on every snapshot.
+- Default IPv4 routes are read from the native OS route table on Linux, Windows and macOS. Unknown and multiple gateways remain explicit; no router is fabricated.
+- Controller, Workspace, topology, selection, filtering and incremental-list behavior have focused tests.
+
+The remaining acceptance boundary is a manual visual/interaction pass on a real desktop session. CI builds and automated UI tests do not replace that check. Do not merge this feature branch into `main` until the owner reviews that handoff and approves integration.
 
 ## 2. Repository findings that shape the design
 

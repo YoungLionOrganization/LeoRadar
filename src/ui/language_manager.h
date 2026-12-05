@@ -1,6 +1,6 @@
 #pragma once
 
-#include <QJsonObject>
+#include <QHash>
 #include <QString>
 #include <QTranslator>
 #include <QReadWriteLock>
@@ -26,7 +26,7 @@ public:
                       const char *disambiguation = nullptr, int n = -1) const override;
 
 private:
-    QJsonObject m_messages;
+    QHash<QString, QString> m_messages;
     mutable QReadWriteLock m_lock;
     std::vector<std::function<void()>> m_bindings;
 };

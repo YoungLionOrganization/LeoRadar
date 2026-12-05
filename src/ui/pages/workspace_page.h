@@ -1,0 +1,86 @@
+#pragma once
+
+#include "device.h"
+#include "network_topology.h"
+
+#include <QString>
+#include <QDateTime>
+#include <QWidget>
+#include <QStringList>
+#include <optional>
+
+class QCheckBox;
+class QComboBox;
+class QLabel;
+class QPushButton;
+class QSpinBox;
+class QStackedWidget;
+class QFrame;
+class LiveDeviceListView;
+class LiveTopologyView;
+
+class WorkspacePage final : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit WorkspacePage(QWidget *parent = nullptr);
+
+    int intervalSeconds() const;
+    bool recordHistory() const;
+    void setIntervalSeconds(int seconds);
+    void setRecordHistory(bool enabled);
+
+    enum class SessionDisplayState { Stopped, Starting, Scanning, Waiting, Stopping };
+    void setSessionState(SessionDisplayState state, bool active, bool startEnabled,
+                         const QString &scope, int remainingSeconds,
+                         quint64 completedCycles, const QDateTime &lastCompletedUtc);
+    void retranslate();
+    void setStartEnabled(bool enabled);
+    void setTopologySnapshot(const QVector<Device> &devices, const QHostAddress &scope,
+                             int prefix, int interfaceIndex,
+                             const QVector<TopologyRoute> &routes, bool monitoringActive);
+    void selectDevice(const QString &ip);
+    QString selectedDevice() const;
+    int activeViewIndex() const;
+    void setSelectedDeviceDetails(const Device *device);
+    void setFullscreenMode(bool enabled);
+    void setNetworkInterfaces(const QStringList &labels, const QStringList &cidrs, int currentIndex);
+    void setSelectedInterfaceIndex(int index);
+
+signals:
+    void startRequested();
+    void stopRequested();
+    void deviceSelected(const QString &ip);
+    void fullscreenToggled(bool enabled);
+    void interfaceSelectionChanged(int index);
+
+private:
+    void updateControls();
+    void handleTopologySelection(const QString &ip);
+    void handleListSelection(const QString &ip);
+
+    QPushButton *m_toggleButton{};
+    QSpinBox *m_interval{};
+    QCheckBox *m_recordHistory{};
+    QLabel *m_status{};
+    QLabel *m_scope{};
+    QLabel *m_completedCycles{};
+    QLabel *m_lastCompleted{};
+    bool m_active{false};
+    bool m_startEnabled{false};
+    LiveTopologyView *m_topology{};
+    LiveDeviceListView *m_deviceList{};
+    QStackedWidget *m_viewStack{};
+    QComboBox *m_viewSwitcher{};
+    QString m_selectedDeviceIp;
+    QLabel *m_topologySummary{};
+    QCheckBox *m_showUnverified{};
+    QCheckBox *m_animateConnections{};
+    QLabel *m_selectedDeviceDetails{};
+    QFrame *m_inspector{};
+    QPushButton *m_fullscreenButton{};
+    QComboBox *m_interfaceSelector{};
+    std::optional<Device> m_selectedDevice;
+    bool m_fullscreen{false};
+};

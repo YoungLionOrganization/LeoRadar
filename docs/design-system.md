@@ -40,7 +40,7 @@ The application UI uses Turkish consistently for navigation, page titles, action
 
 The target desktop window has five persistent regions:
 
-1. **Sidebar:** LeoRadar mark/name and navigation: Overview, Devices, Network Map, Scanner, History, Settings. Active page is visibly selected.
+1. **Sidebar:** LeoRadar mark/name and navigation: Overview, Devices, Network Map, Scanner, History, Settings and Workspace. Active page is visibly selected.
 2. **Top bar:** Current page title/context, active network adapter selector, refresh-adapters action and primary scan controls when relevant.
 3. **Main workspace:** One page at a time, with consistent page title, short explanation and aligned content grid.
 4. **Context panel:** Device details on Devices; scan context on Scanner. It must not fabricate unavailable information.
@@ -77,6 +77,15 @@ Navigation must be real. Unimplemented pages may show an explicit “In developm
 - Device selection is synchronized with Devices.
 - Describe discovered relationships only; never imply physical topology without evidence.
 - Implement after the common device model and selection behavior are stable.
+
+### Workspace
+
+- Live-session start/stop, scan interval and history preference belong inside Workspace rather than a separate global live-monitor panel.
+- Show the active session state, frozen scan scope/interface, completed-cycle count and last successful completion time.
+- Offer topology and compact device-list presentations of the same live inventory; switching views must not reset the session or selection.
+- The topology center must identify a verified gateway or clearly say that only a neutral scope anchor is available. Logical monitoring spokes must never be presented as proven physical links.
+- Device reachability must use honest text labels as well as palette differences. A single missed probe is not an offline verdict.
+- Keep animation optional and restrained. Preserve pan/zoom and selection through ordinary inventory updates.
 
 ### Scanner
 - Select an active IPv4 adapter (Wi-Fi, Ethernet, VPN/virtual adapters where usable).

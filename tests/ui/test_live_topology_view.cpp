@@ -1,0 +1,199 @@
+#include "live_topology_view.h"
+
+#include <QNetworkInterface>
+#include <QGraphicsScene>
+#include <QGraphicsItem>
+#include <QTest>
+#include <algorithm>
+#include <QSignalSpy>
+#include <QtTest>
+
+class LiveTopologyViewTests final : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void presentsUnknownGatewayWithoutInventingRouter()
+    {
+        LiveTopologyView view;
+        Device online;
+        online.address = QHostAddress(QStringLiteral("192.168.10.20"));
+        online.reachability = DeviceReachability::Reachable;
+        Device unverified;
+        unverified.address = QHostAddress(QStringLiteral("192.168.10.21"));
+        unverified.reachability = DeviceReachability::Unknown;
+
+        view.setSnapshot({online, unverified}, QHostAddress(QStringLiteral("192.168.10.0")),
+                         24, 0, {}, true);
+        QVERIFY(view.summary().contains(QStringLiteral("2 devices")));
+        QVERIFY(view.summary().contains(QStringLiteral("1 reachable")));
+        QVERIFY(view.summary().contains(QStringLiteral("1 unverified")));
+        QCOMPARE(view.selectedDevice(), QString());
+    }
+
+    void doesNotShowInventoryWithoutAValidScope()
+    {
+        LiveTopologyView view;
+        Device device;
+        device.address = QHostAddress(QStringLiteral("192.168.40.10"));
+        device.reachability = DeviceReachability::Reachable;
+        view.setSnapshot({device}, QHostAddress(), -1, 0, {}, false);
+        QVERIFY(view.summary().contains(QStringLiteral("No devices detected")));
+    }
+
+    void preservesSelectionAcrossIncrementalUpdates()
+    {
+        LiveTopologyView view;
+        Device first;
+        first.address = QHostAddress(QStringLiteral("192.168.20.10"));
+        first.reachability = DeviceReachability::Reachable;
+        view.setSnapshot({first}, QHostAddress(QStringLiteral("192.168.20.0")), 24, 0, {}, true);
+
+        QSignalSpy selected(&view, &LiveTopologyView::deviceSelected);
+        QVERIFY(selected.isValid());
+        view.selectDevice(first.address.toString());
+        QCOMPARE(view.selectedDevice(), first.address.toString());
+        QCOMPARE(selected.count(), 1);
+
+        Device second;
+        second.address = QHostAddress(QStringLiteral("192.168.20.11"));
+        second.reachability = DeviceReachability::Unknown;
+        view.setSnapshot({first, second}, QHostAddress(QStringLiteral("192.168.20.0")),
+                         24, 0, {}, true);
+        QCOMPARE(view.selectedDevice(), first.address.toString());
+        QCOMPARE(selected.count(), 1);
+    }
+
+    void leftClickSelectsNodeAndUnverifiedFilterHidesUnknownDevices()
+    {
+        LiveTopologyView view;
+        view.resize(720, 520);
+        view.show();
+
+        Device online;
+        online.address = QHostAddress(QStringLiteral("192.168.50.10"));
+        online.reachability = DeviceReachability::Reachable;
+        Device unverified;
+        unverified.address = QHostAddress(QStringLiteral("192.168.50.11"));
+        unverified.reachability = DeviceReachability::Unknown;
+        view.setSnapshot({online, unverified}, QHostAddress(QStringLiteral("192.168.50.0")),
+                         24, 0, {}, true);
+
+        QGraphicsItem *onlineNode = nullptr;
+        QGraphicsItem *unknownNode = nullptr;
+        for (auto *item : view.scene()->items()) {
+            if (item->data(0).toString() == online.address.toString()) onlineNode = item;
+            if (item->data(0).toString() == unverified.address.toString()) unknownNode = item;
+        }
+        QVERIFY(onlineNode);
+        QVERIFY(unknownNode);
+        QTest::mouseClick(view.viewport(), Qt::LeftButton, Qt::NoModifier,
+                          view.mapFromScene(onlineNode->scenePos()));
+        QCOMPARE(view.selectedDevice(), online.address.toString());
+
+        view.setShowUnverified(false);
+        QVERIFY(!unknownNode->isVisible());
+        QVERIFY(onlineNode->isVisible());
+    }
+
+    void identifiesOneGatewayOnlyFromSelectedInterfaceRoute()
+    {
+        const auto interfaces = QNetworkInterface::allInterfaces();
+        auto it = std::find_if(interfaces.cbegin(), interfaces.cend(),
+            [](const QNetworkInterface &iface) { return iface.isValid() && iface.index() > 0; });
+        if (it == interfaces.cend())
+            QSKIP("No network interface is available in this test environment.");
+
+        LiveTopologyView view;
+        const TopologyRoute route{QHostAddress(QStringLiteral("192.168.30.1")),
+                                  it->name(), 10};
+        view.setSnapshot({}, QHostAddress(QStringLiteral("192.168.30.0")), 24,
+                         it->index(), {route}, false);
+        const auto items = view.scene()->items();
+        QVERIFY(items.size() >= 2);
+        const bool gatewayEvidence = std::any_of(items.cbegin(), items.cend(),
+            [](QGraphicsItem *item) {
+                return item->toolTip().contains(QStringLiteral("selected interface"));
+            });
+        QVERIFY(gatewayEvidence);
+    }
+
+    void keyboardNavigationSkipsHiddenUnverifiedDevices()
+    {
+        LiveTopologyView view;
+        view.resize(720, 520);
+        view.show();
+
+        Device online;
+        online.address = QHostAddress(QStringLiteral("192.168.70.10"));
+        online.reachability = DeviceReachability::Reachable;
+        Device unverified;
+        unverified.address = QHostAddress(QStringLiteral("192.168.70.11"));
+        unverified.reachability = DeviceReachability::Unknown;
+
+        view.setSnapshot({online, unverified}, QHostAddress(QStringLiteral("192.168.70.0")),
+                         24, 0, {}, true);
+        view.setShowUnverified(false);
+        view.selectDevice(online.address.toString());
+        view.setFocus();
+        QTest::keyClick(&view, Qt::Key_Right);
+
+        QCOMPARE(view.selectedDevice(), online.address.toString());
+    }
+
+    void usesOnlyTheSelectedInterfaceGateway()
+    {
+        const auto interfaces = QNetworkInterface::allInterfaces();
+        auto it = std::find_if(interfaces.cbegin(), interfaces.cend(),
+            [](const QNetworkInterface &iface) { return iface.isValid() && iface.index() > 0; });
+        if (it == interfaces.cend())
+            QSKIP("No network interface is available in this test environment.");
+
+        LiveTopologyView view;
+        const QVector<TopologyRoute> routes{
+            {QHostAddress(QStringLiteral("192.168.60.1")), it->name(), 10},
+            {QHostAddress(QStringLiteral("192.168.60.2")), QStringLiteral("unselected-interface"), 1}
+        };
+        view.setSnapshot({}, QHostAddress(QStringLiteral("192.168.60.0")), 24,
+                         it->index(), routes, false);
+
+        const auto items = view.scene()->items();
+        const bool selectedGatewayEvidence = std::any_of(items.cbegin(), items.cend(),
+            [](QGraphicsItem *item) {
+                return item->toolTip().contains(QStringLiteral("Gateway identified from the selected interface"));
+            });
+        const bool multipleGatewayEvidence = std::any_of(items.cbegin(), items.cend(),
+            [](QGraphicsItem *item) {
+                return item->toolTip().contains(QStringLiteral("More than one usable gateway"));
+            });
+        QVERIFY(selectedGatewayEvidence);
+        QVERIFY(!multipleGatewayEvidence);
+    }
+
+    void doesNotCollapseMultipleGatewaysOnTheSelectedInterface()
+    {
+        const auto interfaces = QNetworkInterface::allInterfaces();
+        auto it = std::find_if(interfaces.cbegin(), interfaces.cend(),
+            [](const QNetworkInterface &iface) { return iface.isValid() && iface.index() > 0; });
+        if (it == interfaces.cend())
+            QSKIP("No network interface is available in this test environment.");
+
+        LiveTopologyView view;
+        const QVector<TopologyRoute> routes{
+            {QHostAddress(QStringLiteral("192.168.60.1")), it->name(), 10},
+            {QHostAddress(QStringLiteral("192.168.60.254")), it->name(), 20}
+        };
+        view.setSnapshot({}, QHostAddress(QStringLiteral("192.168.60.0")), 24,
+                         it->index(), routes, false);
+
+        const auto items = view.scene()->items();
+        const bool multipleGatewayEvidence = std::any_of(items.cbegin(), items.cend(),
+            [](QGraphicsItem *item) {
+                return item->toolTip().contains(QStringLiteral("More than one usable gateway"));
+            });
+        QVERIFY(multipleGatewayEvidence);
+    }
+};
+
+QTEST_MAIN(LiveTopologyViewTests)
+#include "test_live_topology_view.moc"

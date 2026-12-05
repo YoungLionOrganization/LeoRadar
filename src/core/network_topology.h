@@ -30,7 +30,9 @@ struct TopologyGraph {
 class NetworkTopology final
 {
 public:
-    // Linux kernel route table, no packets sent. Only usable default routes.
+    // Current OS routing table, read-only. Returns usable IPv4 default routes.
+    static QVector<TopologyRoute> defaultRoutes();
+    // Linux /proc/net/route parser retained for deterministic unit tests.
     static QVector<TopologyRoute> linuxDefaultRoutes(const QByteArray &data);
     static QVector<TopologyNeighbor> localNeighbors(const QByteArray &data);
     static TopologyGraph build(const QVector<Device> &devices, const QHostAddress &scope, int prefix,

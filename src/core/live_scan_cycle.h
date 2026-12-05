@@ -5,6 +5,7 @@
 // One scan's evidence is isolated from the retained display inventory.
 class LiveScanCycle final {
 public:
+    void setPreviousInventory(const QVector<Device> &devices);
     bool observe(const DeviceObservation &observation, const QDateTime &now, QString &error);
     const Device *find(const QHostAddress &address) const { return m_current.find(address); }
     QVector<Device> observations() const { return m_current.snapshot(); }
@@ -13,4 +14,5 @@ public:
     QVector<Device> missed(const QVector<Device> &previous, const ScanReport &report) const;
 private:
     DeviceRegistry m_current;
+    QMap<quint32, Device> m_previousIdentity;
 };

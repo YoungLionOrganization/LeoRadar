@@ -2,6 +2,7 @@
 
 #include <QFile>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QSettings>
 #include <QStringList>
 #include <cstring>
@@ -64,7 +65,7 @@ bool LanguageManager::loadLanguage(const QString &language)
     if (!supported(language) || language == QStringLiteral("system"))
         return false;
 
-    QFile file(QStringLiteral(":/i18n/%1.json").arg(language));
+    QFile file(QStringLiteral(":/leoradar/i18n/%1.json").arg(language));
     if (!file.open(QIODevice::ReadOnly))
         return false;
     QJsonParseError error;
@@ -73,8 +74,18 @@ bool LanguageManager::loadLanguage(const QString &language)
         return false;
     if (document.object().isEmpty())
         return false;
+    QHash<QString, QString> messages;
+    const auto object = document.object();
+    for (auto it = object.constBegin(); it != object.constEnd(); ++it) {
+        if (!it.value().isString() || it.value().toString().trimmed().isEmpty())
+            return false;
+        messages.insert(it.key(), it.value().toString());
+    }
+    if (messages.isEmpty())
+        return false;
+
     QWriteLocker lock(&m_lock);
-    m_messages = document.object();
+    m_messages = std::move(messages);
     return true;
 }
 
@@ -90,14 +101,14 @@ QString LanguageManager::translate(const char *context, const char *sourceText,
     if (!context || !sourceText || std::strcmp(context, "LeoRadar") != 0)
         return {};
     QReadLocker lock(&m_lock);
-    return m_messages.value(QString::fromUtf8(sourceText)).toString();
+    return m_messages.value(QString::fromUtf8(sourceText));
 }
 
 void LanguageManager::captureUi(QWidget *root)
 {
     m_bindings.clear();
     // Only known source strings are captured, never user-entered data.
-    QFile catalog(QStringLiteral(":/i18n/en.json"));
+    QFile catalog(QStringLiteral(":/leoradar/i18n/en.json"));
     if (!catalog.open(QIODevice::ReadOnly))
         return;
     const auto keys = QJsonDocument::fromJson(catalog.readAll()).object();

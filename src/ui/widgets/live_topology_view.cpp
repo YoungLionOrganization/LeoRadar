@@ -1,0 +1,493 @@
+#include "live_topology_view.h"
+
+#include <QGraphicsEllipseItem>
+#include <QGraphicsItemGroup>
+#include <QGraphicsLineItem>
+#include <QGraphicsScene>
+#include <QGraphicsSimpleTextItem>
+#include <QPainter>
+#include <QNetworkInterface>
+#include <QFrame>
+#include <QStringList>
+#include <QEvent>
+#include <QCoreApplication>
+#include <QScrollBar>
+#include <QLineF>
+#include <cmath>
+#include <QPalette>
+#include <QWheelEvent>
+#include <QKeyEvent>
+#include <QShowEvent>
+#include <QResizeEvent>
+#include <QHideEvent>
+#include <QMouseEvent>
+#include <QtMath>
+#include <algorithm>
+
+namespace {
+QString trTopology(const char *text) { return QCoreApplication::translate("LeoRadar", text); }
+
+constexpr qreal HubRadius = 54.0;
+constexpr qreal NodeRadius = 34.0;
+constexpr qreal BaseOrbit = 190.0;
+constexpr qreal OrbitStep = 112.0;
+constexpr qreal GoldenAngle = 2.399963229728653;
+
+QString deviceDescription(const Device &device)
+{
+    QStringList lines{device.address.toString()};
+    if (!device.hostname.isEmpty()) lines.append(device.hostname);
+    if (!device.macAddress.isEmpty()) lines.append(QStringLiteral("MAC: %1").arg(device.macAddress));
+    lines.append(device.reachability == DeviceReachability::Reachable
+        ? trTopology("Reachable")
+        : trTopology("Not currently verified"));
+    if (device.notObservedInLatestScan)
+        lines.append(trTopology("Not observed in the latest completed scan"));
+    return lines.join(QLatin1Char('\n'));
+}
+}
+
+LiveTopologyView::LiveTopologyView(QWidget *parent)
+    : QGraphicsView(parent),
+      m_scene(new QGraphicsScene(this)),
+      m_hub(new QGraphicsItemGroup)
+{
+    setObjectName(QStringLiteral("LiveTopologyView"));
+    setScene(m_scene);
+    setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
+    setViewportUpdateMode(QGraphicsView::BoundingRectViewportUpdate);
+    setDragMode(QGraphicsView::NoDrag);
+    setFocusPolicy(Qt::StrongFocus);
+    setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
+    setResizeAnchor(QGraphicsView::AnchorViewCenter);
+    setFrameShape(QFrame::NoFrame);
+    setMinimumHeight(250);
+    setAccessibleName(trTopology("Live network topology"));
+    setAccessibleDescription(trTopology("Use the arrow keys to select devices. "
+        "Solid circles are reachable; muted dashed circles are not currently verified."));
+    m_scene->setSceneRect(-640, -520, 1280, 1040);
+    m_hubCircle = new QGraphicsEllipseItem(-HubRadius, -HubRadius,
+                                            HubRadius * 2, HubRadius * 2);
+    m_hubLabel = new QGraphicsSimpleTextItem;
+    m_hub->addToGroup(m_hubCircle);
+    m_hub->addToGroup(m_hubLabel);
+    m_hub->setPos(0, 0);
+    m_hub->setZValue(2);
+    m_scene->addItem(m_hub);
+    connect(m_scene, &QGraphicsScene::selectionChanged, this, [this] {
+        QString selected;
+        for (auto *item : m_scene->selectedItems()) {
+            const QString value = item->data(0).toString();
+            if (!value.isEmpty()) { selected = value; break; }
+        }
+        if (m_selected == selected) return;
+        m_selected = selected;
+        refreshPalette();
+        emit deviceSelected(m_selected);
+    });
+    m_animationTimer.setInterval(55);
+    connect(&m_animationTimer, &QTimer::timeout, this, &LiveTopologyView::advanceAnimation);
+    connect(horizontalScrollBar(), &QScrollBar::valueChanged, this, [this] {
+        if (!m_fitting) m_userZoomed = true;
+    });
+    connect(verticalScrollBar(), &QScrollBar::valueChanged, this, [this] {
+        if (!m_fitting) m_userZoomed = true;
+    });
+    refreshPalette();
+    updateHub(trTopology("Gateway not detected\nScope anchor"),
+              trTopology("No usable default gateway was identified for the selected interface. "
+                 "This is a neutral scope anchor, not a router."));
+}
+
+LiveTopologyView::~LiveTopologyView()
+{
+    m_animationTimer.stop();
+    // QGraphicsScene is a QObject child and is destroyed after this class's
+    // members. Disconnect callbacks before derived members begin teardown.
+    if (m_scene)
+        disconnect(m_scene, nullptr, this, nullptr);
+}
+
+void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAddress &scope,
+                                   int prefix, int interfaceIndex,
+                                   const QVector<TopologyRoute> &routes,
+                                   bool monitoringActive)
+{
+    m_lastDevices = devices;
+    m_lastRoutes = routes;
+    const bool scopeChanged = m_scope != scope || m_prefix != prefix
+        || m_interfaceIndex != interfaceIndex;
+    bool addedNode = false;
+    bool geometryChanged = scopeChanged || !m_hasSnapshot;
+    if (scopeChanged) {
+        m_scope = scope;
+        m_prefix = prefix;
+        m_interfaceIndex = interfaceIndex;
+        m_nextSlot = 0;
+        m_positions.clear();
+        m_selected.clear();
+        for (auto *edge : m_edges) { m_scene->removeItem(edge); delete edge; }
+        m_edges.clear();
+        for (auto it = m_nodes.begin(); it != m_nodes.end(); ++it) {
+            m_scene->removeItem(it->group);
+            delete it->group;
+        }
+        m_nodes.clear();
+        m_userZoomed = false;
+    }
+
+    QVector<TopologyRoute> matchingRoutes;
+    if (scope.protocol() == QAbstractSocket::IPv4Protocol && prefix >= 0 && prefix <= 32) {
+        for (const auto &route : routes) {
+            if (interfaceIndex <= 0) continue;
+            if (route.interfaceName.isEmpty() || !route.gateway.isInSubnet(scope, prefix))
+                continue;
+            if (interfaceIndex > 0) {
+                const auto iface = QNetworkInterface::interfaceFromIndex(interfaceIndex);
+                if (!iface.isValid() || route.interfaceName != iface.name()) continue;
+            }
+            matchingRoutes.append(route);
+        }
+    }
+    std::sort(matchingRoutes.begin(), matchingRoutes.end(), [](const auto &a, const auto &b) {
+        return a.metric < b.metric;
+    });
+    QStringList gateways;
+    for (const auto &route : matchingRoutes) {
+        const auto ip = route.gateway.toString();
+        if (!gateways.contains(ip)) gateways.append(ip);
+    }
+    QString hubLabel;
+    QString hubTip;
+    if (gateways.size() == 1) {
+        hubLabel = trTopology("Router / gateway\n%1").arg(gateways.first());
+        hubTip = trTopology("Gateway identified from the selected interface's default route. "
+                    "The spokes are logical monitoring associations, not physical-link evidence.");
+    } else if (gateways.size() > 1) {
+        hubLabel = trTopology("Multiple gateways\n%1 routes").arg(gateways.size());
+        hubTip = trTopology("More than one usable gateway route exists for this scope. "
+                    "The center represents the monitoring scope, not one physical router.");
+    } else {
+        hubLabel = trTopology("Gateway not detected\nScope anchor");
+        hubTip = trTopology("No usable default gateway was identified for the selected interface. "
+                    "This is a neutral scope anchor, not a router.");
+    }
+    const QRectF previousHubBounds = m_hub->boundingRect();
+    updateHub(hubLabel, hubTip);
+    geometryChanged = geometryChanged || previousHubBounds != m_hub->boundingRect();
+
+    QMap<QString, Device> current;
+    for (const auto &device : devices) {
+        if (scope.protocol() != QAbstractSocket::IPv4Protocol || prefix < 0 || prefix > 32)
+            continue;
+        if (device.address.protocol() != QAbstractSocket::IPv4Protocol
+            || !device.address.isInSubnet(scope, prefix)) continue;
+        const auto ip = device.address.toString();
+        if (gateways.size() == 1 && ip == gateways.first()) continue;
+        current.insert(ip, device);
+    }
+
+    for (auto it = m_nodes.begin(); it != m_nodes.end();) {
+        if (!current.contains(it.key())) {
+            if (m_selected == it.key()) m_selected.clear();
+            if (m_edges.contains(it.key())) {
+                auto *edge = m_edges.take(it.key());
+                m_scene->removeItem(edge);
+                delete edge;
+            }
+            m_positions.remove(it.key());
+            geometryChanged = true;
+            m_scene->removeItem(it->group);
+            delete it->group;
+            it = m_nodes.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
+    int reachable = 0;
+    int unverified = 0;
+    for (auto it = current.cbegin(); it != current.cend(); ++it) {
+        const auto ip = it.key();
+        const bool online = it->reachability == DeviceReachability::Reachable;
+        online ? ++reachable : ++unverified;
+        if (!m_positions.contains(ip)) { m_positions.insert(ip, allocatePosition(ip)); addedNode = true; }
+        const QRectF previousNodeBounds = m_nodes.contains(ip)
+            ? m_nodes.value(ip).group->boundingRect() : QRectF();
+        updateNode(it.value(), m_positions.value(ip));
+        geometryChanged = geometryChanged
+            || previousNodeBounds != m_nodes.value(ip).group->boundingRect();
+        updateEdge(ip, m_positions.value(ip), online);
+    }
+    m_summary = current.isEmpty()
+        ? trTopology("No devices detected in this scope")
+        : trTopology("%1 devices · %2 reachable · %3 unverified")
+              .arg(current.size()).arg(reachable).arg(unverified);
+    m_monitoringActive = monitoringActive;
+    if (geometryChanged)
+        m_scene->setSceneRect(m_scene->itemsBoundingRect().adjusted(-120, -120, 120, 120));
+    if (m_monitoringActive && m_animationEnabled && isVisible()) {
+        if (!m_animationTimer.isActive()) m_animationTimer.start();
+    } else {
+        m_animationTimer.stop();
+        m_dashOffset = 0.0;
+        advanceAnimation();
+    }
+    refreshVisibility();
+    if (!m_userZoomed && (scopeChanged || !m_hasSnapshot || addedNode)) fitTopology();
+    m_hasSnapshot = true;
+}
+
+void LiveTopologyView::setAnimationEnabled(bool enabled)
+{
+    if (m_animationEnabled == enabled) return;
+    m_animationEnabled = enabled;
+    if (enabled && m_monitoringActive && isVisible()) m_animationTimer.start();
+    else {
+        m_animationTimer.stop();
+        m_dashOffset = 0.0;
+        advanceAnimation();
+    }
+}
+
+void LiveTopologyView::setShowUnverified(bool enabled)
+{
+    if (m_showUnverified == enabled) return;
+    m_showUnverified = enabled;
+    refreshVisibility();
+}
+
+void LiveTopologyView::selectDevice(const QString &ip)
+{
+    if (m_selected == ip) return;
+    m_scene->clearSelection();
+    if (m_nodes.contains(ip)) m_nodes.value(ip).group->setSelected(true);
+}
+
+QString LiveTopologyView::selectedDevice() const { return m_selected; }
+
+void LiveTopologyView::retranslate()
+{
+    setSnapshot(m_lastDevices, m_scope, m_prefix, m_interfaceIndex, m_lastRoutes, m_monitoringActive);
+}
+QString LiveTopologyView::summary() const { return m_summary; }
+
+void LiveTopologyView::fitTopology()
+{
+    if (m_scene->items().isEmpty()) return;
+    m_fitting = true;
+    fitInView(m_scene->itemsBoundingRect().adjusted(-90, -90, 90, 90),
+              Qt::KeepAspectRatio);
+    m_fitting = false;
+    m_userZoomed = false;
+}
+
+void LiveTopologyView::wheelEvent(QWheelEvent *event)
+{
+    const qreal factor = event->angleDelta().y() > 0 ? 1.15 : 1.0 / 1.15;
+    scale(factor, factor);
+    m_userZoomed = true;
+    event->accept();
+}
+
+void LiveTopologyView::keyPressEvent(QKeyEvent *event)
+{
+    if (event->key() == Qt::Key_Up || event->key() == Qt::Key_Left
+        || event->key() == Qt::Key_Down || event->key() == Qt::Key_Right) {
+        QStringList addresses;
+        for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it) {
+            if (it->reachable || m_showUnverified)
+                addresses.append(it.key());
+        }
+        if (addresses.isEmpty()) return;
+        const int current = addresses.indexOf(m_selected);
+        const bool forward = event->key() == Qt::Key_Down || event->key() == Qt::Key_Right;
+        const int next = current < 0 ? 0
+            : (current + (forward ? 1 : addresses.size() - 1)) % addresses.size();
+        selectDevice(addresses.at(next));
+        if (m_nodes.contains(m_selected)) {
+            ensureVisible(m_nodes.value(m_selected).group, 40, 40);
+        }
+        event->accept();
+        return;
+    }
+    QGraphicsView::keyPressEvent(event);
+}
+
+void LiveTopologyView::showEvent(QShowEvent *event)
+{
+    QGraphicsView::showEvent(event);
+    if (m_monitoringActive && m_animationEnabled) m_animationTimer.start();
+}
+
+void LiveTopologyView::hideEvent(QHideEvent *event)
+{
+    m_animationTimer.stop();
+    QGraphicsView::hideEvent(event);
+}
+
+void LiveTopologyView::resizeEvent(QResizeEvent *event)
+{
+    QGraphicsView::resizeEvent(event);
+    if (m_hasSnapshot && !m_userZoomed)
+        fitTopology();
+}
+
+void LiveTopologyView::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::MiddleButton) {
+        m_panning = true;
+        m_lastPanPosition = event->position().toPoint();
+        setCursor(Qt::ClosedHandCursor);
+        event->accept();
+        return;
+    }
+    QGraphicsView::mousePressEvent(event);
+}
+
+void LiveTopologyView::mouseMoveEvent(QMouseEvent *event)
+{
+    if (m_panning) {
+        const QPoint current = event->position().toPoint();
+        const QPoint delta = current - m_lastPanPosition;
+        horizontalScrollBar()->setValue(horizontalScrollBar()->value() - delta.x());
+        verticalScrollBar()->setValue(verticalScrollBar()->value() - delta.y());
+        m_lastPanPosition = current;
+        event->accept();
+        return;
+    }
+    QGraphicsView::mouseMoveEvent(event);
+}
+
+void LiveTopologyView::mouseReleaseEvent(QMouseEvent *event)
+{
+    if (m_panning && event->button() == Qt::MiddleButton) {
+        m_panning = false;
+        unsetCursor();
+        event->accept();
+        return;
+    }
+    QGraphicsView::mouseReleaseEvent(event);
+}
+
+void LiveTopologyView::changeEvent(QEvent *event)
+{
+    QGraphicsView::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange)
+        refreshPalette();
+}
+
+QPointF LiveTopologyView::allocatePosition(const QString &ip)
+{
+    Q_UNUSED(ip);
+    const quint64 slot = m_nextSlot++;
+    const qreal ring = qFloor(qSqrt(static_cast<qreal>(slot) / 8.0));
+    const qreal radius = BaseOrbit + ring * OrbitStep;
+    const qreal angle = static_cast<qreal>(slot) * GoldenAngle;
+    return {qCos(angle) * radius, qSin(angle) * radius};
+}
+
+void LiveTopologyView::updateHub(const QString &label, const QString &tooltip)
+{
+    m_hubLabel->setText(label);
+    const auto bounds = m_hubLabel->boundingRect();
+    m_hubLabel->setPos(-bounds.width() / 2.0, -bounds.height() / 2.0);
+    m_hub->setToolTip(tooltip);
+    const auto p = palette();
+    m_hubCircle->setBrush(p.color(QPalette::Highlight));
+    m_hubCircle->setPen(QPen(p.color(QPalette::HighlightedText), 2.0));
+    m_hubLabel->setBrush(p.color(QPalette::HighlightedText));
+}
+
+void LiveTopologyView::updateNode(const Device &device, const QPointF &position)
+{
+    const auto ip = device.address.toString();
+    auto it = m_nodes.find(ip);
+    if (it == m_nodes.end()) {
+        NodeItems node;
+        node.group = new QGraphicsItemGroup;
+        node.circle = new QGraphicsEllipseItem(-NodeRadius, -NodeRadius,
+                                                NodeRadius * 2, NodeRadius * 2);
+        node.label = new QGraphicsSimpleTextItem;
+        QFont nodeFont = font();
+        nodeFont.setPointSizeF(8.5);
+        node.label->setFont(nodeFont);
+        node.group->addToGroup(node.circle);
+        node.group->addToGroup(node.label);
+        node.group->setFlag(QGraphicsItem::ItemIsSelectable, true);
+        node.group->setFlag(QGraphicsItem::ItemIsFocusable, true);
+        node.group->setData(0, ip);
+        node.group->setZValue(1);
+        m_scene->addItem(node.group);
+        it = m_nodes.insert(ip, node);
+    }
+    const bool online = device.reachability == DeviceReachability::Reachable;
+    it->reachable = online;
+    it->group->setPos(position);
+    it->group->setToolTip(deviceDescription(device));
+    it->circle->setBrush(online ? palette().color(QPalette::Highlight)
+                                : palette().color(QPalette::Mid));
+    it->circle->setPen(QPen(online ? palette().color(QPalette::HighlightedText)
+                                   : palette().color(QPalette::Text),
+                            it->group->isSelected() ? 3.0 : 1.4));
+    it->label->setText(ip);
+    const auto bounds = it->label->boundingRect();
+    it->label->setPos(-bounds.width() / 2.0, -bounds.height() / 2.0);
+    it->label->setBrush(online ? palette().color(QPalette::HighlightedText)
+                               : palette().color(QPalette::WindowText));
+    updateEdge(ip, position, online);
+}
+
+void LiveTopologyView::updateEdge(const QString &ip, const QPointF &position, bool reachable)
+{
+    auto *edge = m_edges.value(ip, nullptr);
+    if (!edge) {
+        edge = m_scene->addLine(QLineF(QPointF(0, 0), position));
+        edge->setZValue(-1);
+        edge->setToolTip(trTopology("Logical monitoring association · not a physical connection"));
+        m_edges.insert(ip, edge);
+    }
+    edge->setLine(QLineF(0, 0, position.x(), position.y()));
+    QPen pen(reachable ? palette().color(QPalette::Highlight)
+                       : palette().color(QPalette::Mid),
+             reachable ? 2.0 : 1.3,
+             reachable ? Qt::SolidLine : Qt::DashLine);
+    pen.setCosmetic(true);
+    if (reachable && m_monitoringActive && m_animationEnabled)
+        pen.setDashPattern({5.0, 4.0});
+    pen.setDashOffset(m_dashOffset);
+    edge->setPen(pen);
+}
+
+void LiveTopologyView::refreshPalette()
+{
+    updateHub(m_hubLabel->text(), m_hub->toolTip());
+    for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it) {
+        const auto p = it->group->pos();
+        const bool online = it->reachable;
+        it->circle->setBrush(online ? palette().color(QPalette::Highlight)
+                                    : palette().color(QPalette::Mid));
+        it->circle->setPen(QPen(online ? palette().color(QPalette::HighlightedText)
+                                       : palette().color(QPalette::Text),
+                                it->group->isSelected() ? 3.0 : 1.4));
+        it->label->setBrush(online ? palette().color(QPalette::HighlightedText)
+                                   : palette().color(QPalette::WindowText));
+        updateEdge(it.key(), p, online);
+    }
+}
+
+void LiveTopologyView::refreshVisibility()
+{
+    for (auto it = m_nodes.begin(); it != m_nodes.end(); ++it) {
+        const bool visible = it->reachable || m_showUnverified;
+        it->group->setVisible(visible);
+        if (auto *edge = m_edges.value(it.key(), nullptr)) edge->setVisible(visible);
+    }
+}
+
+void LiveTopologyView::advanceAnimation()
+{
+    m_dashOffset = std::fmod(m_dashOffset + 0.8, 9.0);
+    for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it)
+        if (it->reachable) updateEdge(it.key(), it->group->pos(), true);
+}

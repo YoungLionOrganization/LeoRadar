@@ -23,6 +23,14 @@ ctest --test-dir build-quality --output-on-failure
 
 ## Current automated coverage
 
+### Live monitoring Workspace tests
+
+- `live-monitoring-controller-tests` verifies session start/stop transitions, frozen request/configuration, interval scheduling, successful-cycle counting, cancellation and incomplete-cycle handling.
+- `ui-workspace-page-tests` verifies session controls and status, view switching without session reset, shared inventory/selection behavior, inspector content, filtering and incremental table-model updates without a full model reset.
+- `ui-live-topology-view-tests` verifies unknown-gateway behavior, valid-scope filtering, selected-interface route matching, stable selection across updates, node selection and unverified-device filtering.
+- Cross-platform CI exercises the route-discovery implementation on Linux, Windows and macOS. Native route discovery is read-only; a missing route yields a neutral scope anchor rather than a guessed router.
+
+
 - `ui-design-token-tests` verifies that the embedded dark stylesheet loads and all centralized color, typography and pixel placeholders resolve.
 - `ui-device-filter-tests` verifies numeric IPv4 sorting, status filtering and case-insensitive search across device columns.
 

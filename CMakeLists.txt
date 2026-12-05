@@ -79,6 +79,8 @@ qt_add_executable(leoradar
     src/application/discovery_service.h
     src/application/device_inventory_service.cpp
     src/application/device_inventory_service.h
+    src/application/live_monitoring_controller.cpp
+    src/application/live_monitoring_controller.h
     src/ui/language_manager.cpp
     src/ui/language_manager.h
     src/ui/mainwindow.cpp
@@ -99,6 +101,12 @@ qt_add_executable(leoradar
     src/ui/pages/network_map_page.h
     src/ui/pages/history_page.cpp
     src/ui/pages/history_page.h
+    src/ui/pages/workspace_page.cpp
+    src/ui/pages/workspace_page.h
+    src/ui/widgets/live_topology_view.cpp
+    src/ui/widgets/live_topology_view.h
+    src/ui/widgets/live_device_list_view.cpp
+    src/ui/widgets/live_device_list_view.h
     src/ui/widgets/metric_card.cpp
     src/ui/widgets/metric_card.h
     src/ui/widgets/placeholder_page.cpp
@@ -225,6 +233,19 @@ if(BUILD_TESTING)
     add_test(NAME scan-controller-unit-tests COMMAND leoradar-scan-controller-tests)
     set_tests_properties(scan-controller-unit-tests PROPERTIES TIMEOUT 20)
 
+    add_executable(leoradar-live-monitoring-controller-tests
+        tests/unit/test_live_monitoring_controller.cpp
+        src/application/live_monitoring_controller.cpp
+        src/application/live_monitoring_controller.h
+    )
+    target_include_directories(leoradar-live-monitoring-controller-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/application
+    )
+    target_link_libraries(leoradar-live-monitoring-controller-tests PRIVATE leoradar_core Qt6::Test)
+    leoradar_enable_warnings(leoradar-live-monitoring-controller-tests)
+    add_test(NAME live-monitoring-controller-tests COMMAND leoradar-live-monitoring-controller-tests)
+    set_tests_properties(live-monitoring-controller-tests PROPERTIES TIMEOUT 20)
+
     add_executable(leoradar-discovery-service-tests
         tests/unit/test_discovery_service.cpp
         src/application/discovery_service.cpp
@@ -338,6 +359,43 @@ if(BUILD_TESTING)
 
     add_test(NAME ui-overview-page-tests COMMAND leoradar-overview-page-tests)
     set_tests_properties(ui-overview-page-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+    )
+
+    add_executable(leoradar-workspace-page-tests
+        tests/ui/test_workspace_page.cpp
+        src/ui/pages/workspace_page.cpp
+        src/ui/pages/workspace_page.h
+        src/ui/widgets/live_topology_view.cpp
+        src/ui/widgets/live_topology_view.h
+        src/ui/widgets/live_device_list_view.cpp
+        src/ui/widgets/live_device_list_view.h
+    )
+    target_include_directories(leoradar-workspace-page-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/pages
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/widgets
+    )
+    target_link_libraries(leoradar-workspace-page-tests PRIVATE leoradar_core Qt6::Widgets Qt6::Test)
+    leoradar_enable_warnings(leoradar-workspace-page-tests)
+    add_test(NAME ui-workspace-page-tests COMMAND leoradar-workspace-page-tests)
+    set_tests_properties(ui-workspace-page-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+    )
+
+    add_executable(leoradar-live-topology-view-tests
+        tests/ui/test_live_topology_view.cpp
+        src/ui/widgets/live_topology_view.cpp
+        src/ui/widgets/live_topology_view.h
+    )
+    target_include_directories(leoradar-live-topology-view-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/widgets
+    )
+    target_link_libraries(leoradar-live-topology-view-tests PRIVATE leoradar_core Qt6::Widgets Qt6::Test)
+    leoradar_enable_warnings(leoradar-live-topology-view-tests)
+    add_test(NAME ui-live-topology-view-tests COMMAND leoradar-live-topology-view-tests)
+    set_tests_properties(ui-live-topology-view-tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 20
     )
