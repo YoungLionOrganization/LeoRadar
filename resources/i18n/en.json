@@ -450,5 +450,9 @@
   "Logical monitoring association · not a physical connection": "Logical monitoring association · not a physical connection",
   "Reachable": "Reachable",
   "Not currently verified": "Not currently verified",
-  "Not observed in the latest completed scan": "Not observed in the latest completed scan"
+  "Not observed in the latest completed scan": "Not observed in the latest completed scan",
+  "SEÇİLİ CİHAZ": "SELECTED DEVICE",
+  "Ayrıntılarını görmek için topolojiden bir cihaz seçin.": "Select a device in the topology to view its details.",
+  "Erişilebilir": "Reachable",
+  "Şu anda doğrulanmadı": "Not currently verified"
 }
