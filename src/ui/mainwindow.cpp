@@ -69,17 +69,18 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     root->addWidget(m_navigation);
 
     auto *workspace = new QWidget;
-    auto *workspaceLayout = new QVBoxLayout(workspace);
-    workspaceLayout->setContentsMargins(24, 20, 24, 14);
-    workspaceLayout->setSpacing(16);
+    m_workspaceLayout = new QVBoxLayout(workspace);
+    m_workspaceLayout->setContentsMargins(24, 20, 24, 14);
+    m_workspaceLayout->setSpacing(16);
 
     // Global network context and scan actions are owned by NetworkToolbar.
     auto *topbar = new NetworkToolbar(workspace);
+    m_networkToolbar = topbar;
     m_interfaceCombo = topbar->interfaceCombo();
     m_refreshButton = topbar->refreshButton();
     m_scanButton = topbar->scanButton();
     m_stopButton = topbar->stopButton();
-    workspaceLayout->addWidget(topbar);
+    m_workspaceLayout->addWidget(topbar);
     connect(m_liveController, &LiveMonitoringController::scanRequested,
             this, &MainWindow::startScan);
     connect(m_liveController, &LiveMonitoringController::cancellationRequested,
@@ -90,7 +91,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             this, [this] { updateLiveControls(); publishDesktopStatus(); });
 
     m_pages = new QStackedWidget;
-    workspaceLayout->addWidget(m_pages, 1);
+    m_workspaceLayout->addWidget(m_pages, 1);
 
     m_overviewPage = new OverviewPage;
     connect(m_overviewPage, &OverviewPage::scanRequested,
@@ -300,6 +301,8 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             this, &MainWindow::toggleLiveMonitoring);
     connect(m_workspacePage, &WorkspacePage::stopRequested,
             this, &MainWindow::stopLiveMonitoring);
+    connect(m_workspacePage, &WorkspacePage::fullscreenToggled,
+            this, &MainWindow::setLiveMonitoringFullscreen);
     connect(m_workspacePage, &WorkspacePage::deviceSelected, this,
             [this](const QString &ip) {
                 if (!ip.isEmpty()) m_devicesPage->selectAddress(ip);
@@ -307,6 +310,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             });
 
     auto *footer = new StatusFooter;
+    m_statusFooter = footer;
     m_progress = footer->progressBar();
     m_statusLabel = footer->statusLabel();
     connect(m_devicesPage, &DevicesPage::deviceCopied, this, [this](const QString &ip) {
@@ -315,11 +319,17 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     });
     connect(m_devicesPage, &DevicesPage::statusMessageRequested,
             this, [this](const QString &message) { setStatusMessage([message] { return message; }); });
-    workspaceLayout->addWidget(footer);
+    m_workspaceLayout->addWidget(footer);
     root->addWidget(workspace, 1);
     setCentralWidget(central);
 
     connect(m_navigation, &NavigationRail::pageSelected, this, &MainWindow::navigateTo);
+    auto *leaveLiveFullscreen = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    leaveLiveFullscreen->setContext(Qt::WindowShortcut);
+    connect(leaveLiveFullscreen, &QShortcut::activated, this, [this] {
+        if (m_liveMonitoringFullscreen)
+            setLiveMonitoringFullscreen(false);
+    });
     connect(m_refreshButton, &QPushButton::clicked, this, &MainWindow::detectNetwork);
     auto *refreshShortcut = new QShortcut(QKeySequence::Refresh, this);
     refreshShortcut->setContext(Qt::WindowShortcut);
@@ -407,8 +417,51 @@ QString MainWindow::selectedInterfaceCidr() const
 
 void MainWindow::navigateTo(int page)
 {
-    if (page >= 0 && page < m_pages->count())
-        m_pages->setCurrentIndex(page);
+    if (page < 0 || page >= m_pages->count())
+        return;
+    if (m_liveMonitoringFullscreen && page != m_pages->indexOf(m_workspacePage))
+        setLiveMonitoringFullscreen(false);
+
+    const bool liveMonitoringPage = page == m_pages->indexOf(m_workspacePage);
+    m_pages->setCurrentIndex(page);
+    m_networkToolbar->setVisible(!liveMonitoringPage);
+    m_statusFooter->setVisible(!liveMonitoringPage);
+    m_workspaceLayout->setContentsMargins(
+        liveMonitoringPage ? 12 : 24,
+        liveMonitoringPage ? 10 : 20,
+        liveMonitoringPage ? 12 : 24,
+        liveMonitoringPage ? 10 : 14);
+    m_workspaceLayout->setSpacing(liveMonitoringPage ? 8 : 16);
+}
+
+void MainWindow::setLiveMonitoringFullscreen(bool enabled)
+{
+    if (m_liveMonitoringFullscreen == enabled)
+        return;
+
+    if (enabled) {
+        m_wasMaximizedBeforeFullscreen = isMaximized();
+        m_liveMonitoringFullscreen = true;
+        m_navigation->hide();
+        m_networkToolbar->hide();
+        m_statusFooter->hide();
+        m_workspaceLayout->setContentsMargins(0, 0, 0, 0);
+        m_workspaceLayout->setSpacing(0);
+        m_workspacePage->setFullscreenMode(true);
+        showFullScreen();
+        return;
+    }
+
+    m_liveMonitoringFullscreen = false;
+    m_workspacePage->setFullscreenMode(false);
+    showNormal();
+    if (m_wasMaximizedBeforeFullscreen)
+        showMaximized();
+    m_navigation->show();
+    m_networkToolbar->hide();
+    m_statusFooter->hide();
+    m_workspaceLayout->setContentsMargins(12, 10, 12, 10);
+    m_workspaceLayout->setSpacing(8);
 }
 
 void MainWindow::detectNetwork()
