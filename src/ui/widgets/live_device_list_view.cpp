@@ -1,0 +1,221 @@
+#include "live_device_list_view.h"
+
+#include <QAbstractTableModel>
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QHeaderView>
+#include <QItemSelectionModel>
+#include <QSignalBlocker>
+#include <QTableView>
+#include <QVBoxLayout>
+#include <algorithm>
+
+namespace {
+QString trList(const char *text)
+{
+    return QCoreApplication::translate("LeoRadar", text);
+}
+
+enum Column {
+    AddressColumn,
+    HostnameColumn,
+    VendorColumn,
+    StatusColumn,
+    LastSeenColumn,
+    ColumnCount
+};
+
+class LiveDeviceListModel final : public QAbstractTableModel
+{
+public:
+    explicit LiveDeviceListModel(QObject *parent = nullptr)
+        : QAbstractTableModel(parent)
+    {
+    }
+
+    int rowCount(const QModelIndex &parent = {}) const override
+    {
+        return parent.isValid() ? 0 : m_devices.size();
+    }
+
+    int columnCount(const QModelIndex &parent = {}) const override
+    {
+        return parent.isValid() ? 0 : ColumnCount;
+    }
+
+    QVariant data(const QModelIndex &index, int role) const override
+    {
+        if (!index.isValid() || index.row() < 0 || index.row() >= m_devices.size())
+            return {};
+
+        const Device &device = m_devices.at(index.row());
+        if (role == Qt::UserRole)
+            return device.address.toString();
+
+        if (role == Qt::ToolTipRole) {
+            QStringList details{device.address.toString()};
+            if (!device.hostname.isEmpty()) details.append(device.hostname);
+            if (!device.vendor.isEmpty()) details.append(device.vendor);
+            if (!device.macAddress.isEmpty())
+                details.append(QStringLiteral("MAC: %1").arg(device.macAddress));
+            details.append(statusText(device));
+            return details.join(QLatin1Char('\n'));
+        }
+
+        if (role != Qt::DisplayRole)
+            return {};
+
+        switch (index.column()) {
+        case AddressColumn: return device.address.toString();
+        case HostnameColumn:
+            return device.hostname.isEmpty() ? trList("—") : device.hostname;
+        case VendorColumn:
+            return device.vendor.isEmpty() ? trList("—") : device.vendor;
+        case StatusColumn: return statusText(device);
+        case LastSeenColumn:
+            return device.lastObservedUtc.isValid()
+                ? QLocale().toString(device.lastObservedUtc.toLocalTime(), QLocale::ShortFormat)
+                : trList("Not recorded");
+        default: return {};
+        }
+    }
+
+    QVariant headerData(int section, Qt::Orientation orientation, int role) const override
+    {
+        if (orientation != Qt::Horizontal || role != Qt::DisplayRole)
+            return {};
+        switch (section) {
+        case AddressColumn: return trList("IP address");
+        case HostnameColumn: return trList("Hostname");
+        case VendorColumn: return trList("Vendor");
+        case StatusColumn: return trList("Status");
+        case LastSeenColumn: return trList("Last seen");
+        default: return {};
+        }
+    }
+
+    void setDevices(const QVector<Device> &devices, bool showUnverified)
+    {
+        beginResetModel();
+        m_devices.clear();
+        m_devices.reserve(devices.size());
+        for (const auto &device : devices) {
+            if (showUnverified || device.reachability == DeviceReachability::Reachable)
+                m_devices.append(device);
+        }
+        std::sort(m_devices.begin(), m_devices.end(), [](const Device &a, const Device &b) {
+            return a.address.toIPv4Address() < b.address.toIPv4Address();
+        });
+        endResetModel();
+    }
+
+    int rowForAddress(const QString &ip) const
+    {
+        for (int row = 0; row < m_devices.size(); ++row) {
+            if (m_devices.at(row).address.toString() == ip)
+                return row;
+        }
+        return -1;
+    }
+
+private:
+    static QString statusText(const Device &device)
+    {
+        if (device.notObservedInLatestScan)
+            return trList("Not observed in latest completed scan");
+        return device.reachability == DeviceReachability::Reachable
+            ? trList("Reachable") : trList("Not currently verified");
+    }
+
+    QVector<Device> m_devices;
+};
+}
+
+LiveDeviceListView::LiveDeviceListView(QWidget *parent)
+    : QWidget(parent),
+      m_table(new QTableView(this)),
+      m_model(new LiveDeviceListModel(this))
+{
+    setObjectName(QStringLiteral("LiveDeviceListView"));
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(m_table);
+
+    m_table->setObjectName(QStringLiteral("WorkspaceDeviceTable"));
+    m_table->setModel(m_model);
+    m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_table->setAlternatingRowColors(true);
+    m_table->setShowGrid(false);
+    m_table->verticalHeader()->hide();
+    m_table->horizontalHeader()->setStretchLastSection(true);
+    m_table->horizontalHeader()->setSectionResizeMode(AddressColumn, QHeaderView::ResizeToContents);
+    m_table->horizontalHeader()->setSectionResizeMode(HostnameColumn, QHeaderView::Stretch);
+    m_table->horizontalHeader()->setSectionResizeMode(VendorColumn, QHeaderView::Stretch);
+    m_table->horizontalHeader()->setSectionResizeMode(StatusColumn, QHeaderView::ResizeToContents);
+    m_table->horizontalHeader()->setSectionResizeMode(LastSeenColumn, QHeaderView::ResizeToContents);
+    m_table->setAccessibleName(trList("Live device list"));
+    m_table->setAccessibleDescription(trList(
+        "Select a row to inspect a device. The list uses the same live inventory as the topology view."));
+
+    connect(m_table->selectionModel(), &QItemSelectionModel::currentRowChanged,
+            this, [this](const QModelIndex &current) {
+        if (m_syncing)
+            return;
+        const QString ip = current.isValid()
+            ? current.data(Qt::UserRole).toString() : QString();
+        if (m_selected == ip)
+            return;
+        m_selected = ip;
+        emit deviceSelected(m_selected);
+    });
+}
+
+void LiveDeviceListView::setSnapshot(const QVector<Device> &devices)
+{
+    const QString previousSelection = m_selected;
+    m_devices = devices;
+    m_syncing = true;
+    static_cast<LiveDeviceListModel *>(m_model)->setDevices(m_devices, m_showUnverified);
+    selectDevice(previousSelection);
+    m_syncing = false;
+}
+
+void LiveDeviceListView::setShowUnverified(bool enabled)
+{
+    if (m_showUnverified == enabled)
+        return;
+    m_showUnverified = enabled;
+    setSnapshot(m_devices);
+}
+
+void LiveDeviceListView::selectDevice(const QString &ip)
+{
+    m_syncing = true;
+    m_selected = ip;
+    const int row = static_cast<LiveDeviceListModel *>(m_model)->rowForAddress(ip);
+    const QSignalBlocker blocker(m_table->selectionModel());
+    if (row >= 0) {
+        const auto index = m_model->index(row, AddressColumn);
+        m_table->setCurrentIndex(index);
+        m_table->selectRow(row);
+    } else {
+        m_table->clearSelection();
+        m_table->setCurrentIndex({});
+    }
+    m_syncing = false;
+}
+
+QString LiveDeviceListView::selectedDevice() const
+{
+    return m_selected;
+}
+
+void LiveDeviceListView::retranslate()
+{
+    m_table->setAccessibleName(trList("Live device list"));
+    m_table->setAccessibleDescription(trList(
+        "Select a row to inspect a device. The list uses the same live inventory as the topology view."));
+    m_model->headerDataChanged(Qt::Horizontal, 0, ColumnCount - 1);
+}
