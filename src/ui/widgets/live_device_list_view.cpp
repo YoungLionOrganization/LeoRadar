@@ -1,9 +1,12 @@
 #include "live_device_list_view.h"
 
 #include <QAbstractTableModel>
+#include <QAbstractSocket>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QHeaderView>
+#include <QLabel>
+#include <QStackedWidget>
 #include <QItemSelectionModel>
 #include <QLocale>
 #include <QStringList>
@@ -141,7 +144,14 @@ LiveDeviceListView::LiveDeviceListView(QWidget *parent)
     setObjectName(QStringLiteral("LiveDeviceListView"));
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->addWidget(m_table);
+    m_stack = new QStackedWidget(this);
+    m_emptyLabel = new QLabel(m_stack);
+    m_emptyLabel->setObjectName(QStringLiteral("WorkspaceDeviceListEmptyState"));
+    m_emptyLabel->setAlignment(Qt::AlignCenter);
+    m_emptyLabel->setWordWrap(true);
+    m_stack->addWidget(m_table);
+    m_stack->addWidget(m_emptyLabel);
+    layout->addWidget(m_stack);
 
     m_table->setObjectName(QStringLiteral("WorkspaceDeviceTable"));
     m_table->setModel(m_model);
@@ -191,6 +201,7 @@ void LiveDeviceListView::setSnapshot(const QVector<Device> &devices, const QHost
     static_cast<LiveDeviceListModel *>(m_model)->setDevices(m_devices, m_showUnverified);
     selectDevice(previousSelection);
     m_syncing = false;
+    updateEmptyState();
 }
 
 void LiveDeviceListView::setShowUnverified(bool enabled)
@@ -229,4 +240,17 @@ void LiveDeviceListView::retranslate()
     m_table->setAccessibleDescription(trList(
         "Select a row to inspect a device. The list uses the same live inventory as the topology view."));
     m_model->headerDataChanged(Qt::Horizontal, 0, ColumnCount - 1);
+    updateEmptyState();
+}
+
+void LiveDeviceListView::updateEmptyState()
+{
+    if (m_model->rowCount() > 0) {
+        m_stack->setCurrentWidget(m_table);
+        return;
+    }
+    m_emptyLabel->setText(m_devices.isEmpty()
+        ? trList("No devices detected in this scope")
+        : trList("No devices match the current visibility filter"));
+    m_stack->setCurrentWidget(m_emptyLabel);
 }
