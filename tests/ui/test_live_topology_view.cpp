@@ -3,6 +3,7 @@
 #include <QNetworkInterface>
 #include <QGraphicsScene>
 #include <QGraphicsItem>
+#include <QTest>
 #include <algorithm>
 #include <QSignalSpy>
 #include <QtTest>
@@ -61,6 +62,38 @@ private slots:
                          24, 0, {}, true);
         QCOMPARE(view.selectedDevice(), first.address.toString());
         QCOMPARE(selected.count(), 1);
+    }
+
+    void leftClickSelectsNodeAndUnverifiedFilterHidesUnknownDevices()
+    {
+        LiveTopologyView view;
+        view.resize(720, 520);
+        view.show();
+
+        Device online;
+        online.address = QHostAddress(QStringLiteral("192.168.50.10"));
+        online.reachability = DeviceReachability::Reachable;
+        Device unverified;
+        unverified.address = QHostAddress(QStringLiteral("192.168.50.11"));
+        unverified.reachability = DeviceReachability::Unknown;
+        view.setSnapshot({online, unverified}, QHostAddress(QStringLiteral("192.168.50.0")),
+                         24, 0, {}, true);
+
+        QGraphicsItem *onlineNode = nullptr;
+        QGraphicsItem *unknownNode = nullptr;
+        for (auto *item : view.scene()->items()) {
+            if (item->data(0).toString() == online.address.toString()) onlineNode = item;
+            if (item->data(0).toString() == unverified.address.toString()) unknownNode = item;
+        }
+        QVERIFY(onlineNode);
+        QVERIFY(unknownNode);
+        QTest::mouseClick(view.viewport(), Qt::LeftButton, Qt::NoModifier,
+                          view.mapFromScene(onlineNode->scenePos()));
+        QCOMPARE(view.selectedDevice(), online.address.toString());
+
+        view.setShowUnverified(false);
+        QVERIFY(!unknownNode->isVisible());
+        QVERIFY(onlineNode->isVisible());
     }
 
     void identifiesOneGatewayOnlyFromSelectedInterfaceRoute()
