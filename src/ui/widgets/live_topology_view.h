@@ -17,6 +17,7 @@ class QWheelEvent;
 class QKeyEvent;
 class QShowEvent;
 class QHideEvent;
+class QMouseEvent;
 
 class LiveTopologyView final : public QGraphicsView
 {
@@ -45,6 +46,9 @@ protected:
     void keyPressEvent(QKeyEvent *event) override;
     void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
 
 private:
     struct NodeItems {
@@ -81,6 +85,8 @@ private:
     bool m_userZoomed{false};
     bool m_hasSnapshot{false};
     bool m_fitting{false};
+    bool m_panning{false};
+    QPoint m_lastPanPosition;
     QString m_selected;
     QString m_summary;
     QVector<Device> m_lastDevices;
