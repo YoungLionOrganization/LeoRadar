@@ -684,6 +684,7 @@ void MainWindow::refreshLanguage()
     m_devicesPage->retranslateDynamic();
     m_mapPage->retranslate();
     m_historyPage->retranslate();
+    m_workspacePage->retranslate();
     QHostAddress address;
     const auto device = address.setAddress(m_devicesPage->detailsWidget()->ipAddress())
         ? m_deviceInventory->find(address) : std::optional<Device>{};
