@@ -261,14 +261,38 @@ void WorkspacePage::setRecordHistory(bool enabled)
     m_recordHistory->setChecked(enabled);
 }
 
-void WorkspacePage::setSessionStatus(const QString &status)
+void WorkspacePage::setSessionState(SessionDisplayState state, bool active, bool startEnabled,
+                                    const QString &scope, int remainingSeconds,
+                                    quint64 completedCycles, const QDateTime &lastCompletedUtc)
 {
-    m_status->setText(status);
-}
+    m_active = active;
+    m_startEnabled = startEnabled;
+    m_scope->setText(scope.isEmpty()
+        ? trWorkspace("Etkin IPv4 adaptörü bekleniyor") : scope);
 
-void WorkspacePage::setScopeSummary(const QString &scope)
-{
-    m_scope->setText(scope);
+    switch (state) {
+    case SessionDisplayState::Stopped:
+        m_status->setText(trWorkspace("Canlı izleme kapalı"));
+        break;
+    case SessionDisplayState::Starting:
+        m_status->setText(trWorkspace("Canlı izleme · Başlatılıyor"));
+        break;
+    case SessionDisplayState::Scanning:
+        m_status->setText(trWorkspace("Canlı izleme · Tarama sürüyor"));
+        break;
+    case SessionDisplayState::Waiting:
+        m_status->setText(trWorkspace("Canlı izleme · Sonraki tarama %1 s").arg(remainingSeconds));
+        break;
+    case SessionDisplayState::Stopping:
+        m_status->setText(trWorkspace("Canlı izleme durduruluyor…"));
+        break;
+    }
+
+    const QString lastText = lastCompletedUtc.isValid()
+        ? QLocale().toString(lastCompletedUtc.toLocalTime(), QLocale::ShortFormat)
+        : QString();
+    setSessionMetrics(completedCycles, lastText);
+    updateControls();
 }
 
 void WorkspacePage::setSessionMetrics(quint64 completedCycles, const QString &lastCompleted)
