@@ -43,11 +43,11 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     layout->setSpacing(14);
 
     auto *title = new QLabel(trWorkspace("Canlı İzleme"), this);
-    title->setObjectName("PageTitle");
+    title->setObjectName("WorkspaceTitle");
     auto *subtitle = new QLabel(
         trWorkspace("Yerel ağınızdaki cihazları tek bir oturum boyunca izleyin."),
         this);
-    subtitle->setObjectName("Subtitle");
+    subtitle->setObjectName("WorkspaceSubtitle");
     subtitle->setWordWrap(true);
     layout->addWidget(title);
     layout->addWidget(subtitle);
@@ -60,7 +60,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     controlsLayout->setVerticalSpacing(8);
 
     auto *controlsTitle = new QLabel(trWorkspace("OTURUM KONTROLLERİ"), controls);
-    controlsTitle->setObjectName("Section");
+    controlsTitle->setObjectName("WorkspaceControlsTitle");
     controlsLayout->addWidget(controlsTitle, 0, 0, 1, 3);
 
     m_toggleButton = new QPushButton(trWorkspace("Canlı izlemeyi başlat"), controls);
@@ -70,6 +70,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     controlsLayout->addWidget(m_toggleButton, 1, 0, 2, 1);
 
     auto *intervalLabel = makeCaption(trWorkspace("TARAMA ARALIĞI"), controls);
+    intervalLabel->setObjectName("WorkspaceIntervalLabel");
     m_interval = new QSpinBox(controls);
     m_interval->setObjectName("WorkspaceInterval");
     m_interval->setRange(1, 300);
@@ -97,25 +98,33 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     sessionLayout->setVerticalSpacing(6);
 
     auto *sessionTitle = new QLabel(trWorkspace("OTURUM DURUMU"), session);
-    sessionTitle->setObjectName("Section");
+    sessionTitle->setObjectName("WorkspaceSessionTitle");
     sessionLayout->addWidget(sessionTitle, 0, 0, 1, 2);
 
-    sessionLayout->addWidget(makeCaption(trWorkspace("DURUM"), session), 1, 0);
+    auto *statusCaption = makeCaption(trWorkspace("DURUM"), session);
+    statusCaption->setObjectName("WorkspaceStatusCaption");
+    sessionLayout->addWidget(statusCaption, 1, 0);
     m_status = makeValue(trWorkspace("Canlı izleme kapalı"), session);
     m_status->setObjectName("WorkspaceStatus");
     sessionLayout->addWidget(m_status, 2, 0);
 
-    sessionLayout->addWidget(makeCaption(trWorkspace("TARAMA KAPSAMI"), session), 1, 1);
+    auto *scopeCaption = makeCaption(trWorkspace("TARAMA KAPSAMI"), session);
+    scopeCaption->setObjectName("WorkspaceScopeCaption");
+    sessionLayout->addWidget(scopeCaption, 1, 1);
     m_scope = makeValue(trWorkspace("Etkin IPv4 adaptörü bekleniyor"), session);
     m_scope->setObjectName("WorkspaceScope");
     sessionLayout->addWidget(m_scope, 2, 1);
 
-    sessionLayout->addWidget(makeCaption(trWorkspace("TAMAMLANAN TUR"), session), 3, 0);
+    auto *cyclesCaption = makeCaption(trWorkspace("TAMAMLANAN TUR"), session);
+    cyclesCaption->setObjectName("WorkspaceCyclesCaption");
+    sessionLayout->addWidget(cyclesCaption, 3, 0);
     m_completedCycles = makeValue(QStringLiteral("0"), session);
     m_completedCycles->setObjectName("WorkspaceCompletedCycles");
     sessionLayout->addWidget(m_completedCycles, 4, 0);
 
-    sessionLayout->addWidget(makeCaption(trWorkspace("SON TAMAMLANMA"), session), 3, 1);
+    auto *lastCaption = makeCaption(trWorkspace("SON TAMAMLANMA"), session);
+    lastCaption->setObjectName("WorkspaceLastCaption");
+    sessionLayout->addWidget(lastCaption, 3, 1);
     m_lastCompleted = makeValue(QStringLiteral("—"), session);
     m_lastCompleted->setObjectName("WorkspaceLastCompleted");
     sessionLayout->addWidget(m_lastCompleted, 4, 1);
@@ -123,7 +132,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
 
     auto *topologyHeader = new QHBoxLayout;
     auto *topologyTitle = new QLabel(trWorkspace("CANLI AĞ TOPOLOJİSİ"), this);
-    topologyTitle->setObjectName("Section");
+    topologyTitle->setObjectName("WorkspaceTopologyTitle");
     topologyHeader->addWidget(topologyTitle);
     topologyHeader->addStretch();
 
@@ -153,7 +162,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
         trWorkspace("Çizgiler mantıksal izleme ilişkisini gösterir; fiziksel bağlantı kanıtı değildir. "
                     "Tek bir başarısız tarama cihazın çevrimdışı olduğunu kanıtlamaz."),
         this);
-    topologyHint->setObjectName("MetricHint");
+    topologyHint->setObjectName("WorkspaceTopologyHint");
     topologyHint->setWordWrap(true);
     layout->addWidget(topologyHint);
 
@@ -224,6 +233,29 @@ void WorkspacePage::setSessionActive(bool active)
 
 void WorkspacePage::retranslate()
 {
+    const auto setLabel = [this](const char *name, const char *source) {
+        if (auto *label = findChild<QLabel *>(QString::fromLatin1(name)))
+            label->setText(trWorkspace(source));
+    };
+    setLabel("WorkspaceTitle", "Canlı İzleme");
+    setLabel("WorkspaceSubtitle", "Yerel ağınızdaki cihazları tek bir oturum boyunca izleyin.");
+    setLabel("WorkspaceControlsTitle", "OTURUM KONTROLLERİ");
+    setLabel("WorkspaceIntervalLabel", "TARAMA ARALIĞI");
+    setLabel("WorkspaceSessionTitle", "OTURUM DURUMU");
+    setLabel("WorkspaceStatusCaption", "DURUM");
+    setLabel("WorkspaceScopeCaption", "TARAMA KAPSAMI");
+    setLabel("WorkspaceCyclesCaption", "TAMAMLANAN TUR");
+    setLabel("WorkspaceLastCaption", "SON TAMAMLANMA");
+    setLabel("WorkspaceTopologyTitle", "CANLI AĞ TOPOLOJİSİ");
+    setLabel("WorkspaceTopologyHint",
+        "Çizgiler mantıksal izleme ilişkisini gösterir; fiziksel bağlantı kanıtı değildir. "
+        "Tek bir başarısız tarama cihazın çevrimdışı olduğunu kanıtlamaz.");
+    m_showUnverified->setText(trWorkspace("Doğrulanamayan cihazları göster"));
+    m_animateConnections->setText(trWorkspace("Bağlantıları canlandır"));
+    if (auto *fit = findChild<QPushButton *>(QStringLiteral("WorkspaceFitTopology")))
+        fit->setText(trWorkspace("Görünüme sığdır"));
+    m_topology->retranslate();
+    m_topologySummary->setText(m_topology->summary());
     updateControls();
 }
 
