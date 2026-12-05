@@ -218,6 +218,30 @@ private slots:
         QCOMPARE(resets.count(), 0);
     }
 
+    void keepsAdapterSelectionAvailableInLiveView()
+    {
+        WorkspacePage page;
+        QSignalSpy changed(&page, &WorkspacePage::interfaceSelectionChanged);
+        QVERIFY(changed.isValid());
+
+        page.setNetworkInterfaces(
+            {QStringLiteral("enp2s0 · 192.168.1.0/24"),
+             QStringLiteral("wlan0 · 10.0.0.0/24")},
+            {QStringLiteral("192.168.1.0/24"), QStringLiteral("10.0.0.0/24")}, 0);
+
+        auto *selector = page.findChild<QComboBox *>(QStringLiteral("WorkspaceInterfaceSelector"));
+        QVERIFY(selector);
+        QCOMPARE(selector->count(), 2);
+        QCOMPARE(selector->currentIndex(), 0);
+        selector->setCurrentIndex(1);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changed.takeFirst().at(0).toInt(), 1);
+
+        page.setSelectedInterfaceIndex(0);
+        QCOMPARE(selector->currentIndex(), 0);
+        QCOMPARE(changed.count(), 0);
+    }
+
     void exposesFullscreenToggleWithoutChangingSession()
     {
         WorkspacePage page;
