@@ -5,6 +5,8 @@
 #include <QDateTime>
 #include <QHeaderView>
 #include <QItemSelectionModel>
+#include <QLocale>
+#include <QStringList>
 #include <QSignalBlocker>
 #include <QTableView>
 #include <QVBoxLayout>
