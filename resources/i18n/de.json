@@ -482,5 +482,6 @@
   "Mevcut görünürlük filtresine uyan cihaz yok": "Keine Geräte entsprechen dem aktuellen Sichtbarkeitsfilter",
   "Topoloji": "Topologie",
   "Cihaz listesi": "Geräteliste",
-  "Canlı ağ görünümü": "Live-Netzwerkansicht"
+  "Canlı ağ görünümü": "Live-Netzwerkansicht",
+  "No devices match the current visibility filter": "Keine Geräte entsprechen dem aktuellen Sichtbarkeitsfilter"
 }
