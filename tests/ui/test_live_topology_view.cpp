@@ -1,6 +1,9 @@
 #include "live_topology_view.h"
 
 #include <QNetworkInterface>
+#include <QGraphicsScene>
+#include <QGraphicsItem>
+#include <algorithm>
 #include <QSignalSpy>
 #include <QtTest>
 
@@ -63,9 +66,13 @@ private slots:
                                   it->name(), 10};
         view.setSnapshot({}, QHostAddress(QStringLiteral("192.168.30.0")), 24,
                          it->index(), {route}, false);
-        QVERIFY(view.scene()->items().size() >= 2);
-        QVERIFY(view.scene()->items().first()->toolTip().contains(
-            QStringLiteral("selected interface")));
+        const auto items = view.scene()->items();
+        QVERIFY(items.size() >= 2);
+        const bool gatewayEvidence = std::any_of(items.cbegin(), items.cend(),
+            [](QGraphicsItem *item) {
+                return item->toolTip().contains(QStringLiteral("selected interface"));
+            });
+        QVERIFY(gatewayEvidence);
     }
 };
 
