@@ -1,4 +1,5 @@
 #include "workspace_page.h"
+#include "live_topology_view.h"
 
 #include <QCheckBox>
 #include <QLabel>
@@ -50,6 +51,36 @@ private slots:
         toggle->click();
         QCOMPARE(stopRequested.count(), 1);
         QVERIFY(!page.findChild<QSpinBox *>(QStringLiteral("WorkspaceInterval"))->isEnabled());
+    }
+
+    void displaysSelectedDeviceInspector()
+    {
+        WorkspacePage page;
+        Device device;
+        device.address = QHostAddress(QStringLiteral("192.168.1.42"));
+        device.hostname = QStringLiteral("workstation");
+        device.vendor = QStringLiteral("Example Vendor");
+        device.macAddress = QStringLiteral("AA:BB:CC:DD:EE:FF");
+        device.reachability = DeviceReachability::Reachable;
+
+        page.setSelectedDeviceDetails(&device);
+        auto *details = page.findChild<QLabel *>(QStringLiteral("WorkspaceDeviceDetails"));
+        QVERIFY(details);
+        QVERIFY(details->text().contains(QStringLiteral("192.168.1.42")));
+        QVERIFY(details->text().contains(QStringLiteral("workstation")));
+        QVERIFY(details->text().contains(QStringLiteral("AA:BB:CC:DD:EE:FF")));
+
+        page.setSelectedDeviceDetails(nullptr);
+        QVERIFY(details->text().contains(QStringLiteral("topolojiden")));
+    }
+
+    void exposesLiveTopologyWidget()
+    {
+        WorkspacePage page;
+        auto *topology = page.findChild<LiveTopologyView *>(QStringLiteral("LiveTopologyView"));
+        QVERIFY(topology);
+        QVERIFY(page.findChild<QCheckBox *>(QStringLiteral("WorkspaceShowUnverified")));
+        QVERIFY(page.findChild<QCheckBox *>(QStringLiteral("WorkspaceAnimateConnections")));
     }
 
     void updatesSessionSummary()
