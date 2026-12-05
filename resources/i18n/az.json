@@ -457,4 +457,17 @@
   "Şu anda doğrulanmadı": "Hazırda yoxlanılmayıb",
   "Use the arrow keys to select devices. Solid circles are reachable; muted dashed circles are not currently verified.": "Cihazları seçmək üçün ox düymələrindən istifadə edin. Dolu dairələr əlçatan, solğun kəsik dairələr hazırda yoxlanılmamış cihazlardır.",
   "No devices detected in this scope": "Bu əhatədə cihaz aşkarlanmadı"
+,
+  "Topology": "Topologiya",
+  "Device list": "Cihaz siyahısı",
+  "Live network view": "Canlı şəbəkə görünüşü",
+  "IP address": "IP ünvanı",
+  "Hostname": "Host adı",
+  "Vendor": "İstehsalçı",
+  "Status": "Status",
+  "Last seen": "Son görülmə",
+  "Not recorded": "Qeyd edilməyib",
+  "Live device list": "Canlı cihaz siyahısı",
+  "Select a row to inspect a device. The list uses the same live inventory as the topology view.: "Cihaz məlumatlarına baxmaq üçün sətir seçin. Siyahı topologiya ilə eyni canlı inventardan istifadə edir.",
+  "CANLI AĞ GÖRÜNÜMÜ": "CANLI ŞƏBƏKƏ GÖRÜNÜŞÜ",
 }
