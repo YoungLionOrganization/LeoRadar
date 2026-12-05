@@ -8,7 +8,7 @@ LeoRadar; yerel ağları keşfetmek, cihazları doğru ve anlaşılır biçimde 
 
 Teknoloji temeli C++20, Qt 6 Widgets ve CMake'tir. Öncelikli masaüstü ortamı Linux'tur; uzun vadeli hedef platformlar Windows ve macOS'u da kapsar.
 
-Ürünün kapsamı, kullanıcı akışları ve özellik davranışları [product-spec.md](product-spec.md) belgesinde; canlı izleme tasarımı [livemonitor.md](livemonitor.md) belgesinde tanımlanır.
+Ürünün kapsamı, kullanıcı akışları ve özellik davranışları [product-spec.md](product-spec.md) belgesinde; canlı izleme tasarımı [livemonitor.md](livemonitor.md), bunun uygulama ve mimari stratejisi ise [live-monitoring-implementation.md](live-monitoring-implementation.md) belgesinde tanımlanır.
 
 ## 2. Geliştirme ilkeleri
 
@@ -66,6 +66,7 @@ Belgeler farklı amaçlara hizmet eder; aynı görev listesi birden fazla yerde 
 |---|---|
 | [product-spec.md](product-spec.md) | Ürün vizyonu, kullanıcı deneyimi ve özellik gereksinimleri |
 | [livemonitor.md](livemonitor.md) | Canlı izleme ve ağ topolojisi tasarım hedefleri |
+| [live-monitoring-implementation.md](live-monitoring-implementation.md) | Canlı izleme geliştirme sırası, mimari sınırlar ve uygulama stratejisi |
 | [architecture.md](../docs/architecture.md) | Mevcut yazılım mimarisi, veri akışı ve katman sınırları |
 | [design-system.md](../docs/design-system.md) | Görsel dil, tema, QSS ve UI bileşen ilkeleri |
 | [testing.md](../docs/testing.md) | Test yaklaşımı, kalite güvencesi ve doğrulama yöntemi |
