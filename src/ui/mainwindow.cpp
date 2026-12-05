@@ -109,9 +109,13 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
                                                     : std::optional<Device>{};
         m_devicesPage->setSelectedDevice(device ? &*device : nullptr);
         if (m_mapPage && !ip.isEmpty()) m_mapPage->selectLiveAddress(ip);
-        if (m_workspacePage && !ip.isEmpty()) {
-            m_workspacePage->selectDevice(ip);
-            m_workspacePage->setSelectedDeviceDetails(device ? &*device : nullptr);
+        if (m_workspacePage) {
+            if (!ip.isEmpty()) {
+                m_workspacePage->selectDevice(ip);
+                m_workspacePage->setSelectedDeviceDetails(device ? &*device : nullptr);
+            } else {
+                m_workspacePage->setSelectedDeviceDetails(nullptr);
+            }
         }
     });
 
