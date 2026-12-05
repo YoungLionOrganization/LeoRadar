@@ -117,6 +117,7 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
     const bool scopeChanged = m_scope != scope || m_prefix != prefix
         || m_interfaceIndex != interfaceIndex;
     bool addedNode = false;
+    bool geometryChanged = scopeChanged || !m_hasSnapshot;
     if (scopeChanged) {
         m_scope = scope;
         m_prefix = prefix;
@@ -170,7 +171,9 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
         hubTip = trTopology("No usable default gateway was identified for the selected interface. "
                     "This is a neutral scope anchor, not a router.");
     }
+    const QRectF previousHubBounds = m_hub->boundingRect();
     updateHub(hubLabel, hubTip);
+    geometryChanged = geometryChanged || previousHubBounds != m_hub->boundingRect();
 
     QMap<QString, Device> current;
     for (const auto &device : devices) {
@@ -192,6 +195,7 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
                 delete edge;
             }
             m_positions.remove(it.key());
+            geometryChanged = true;
             m_scene->removeItem(it->group);
             delete it->group;
             it = m_nodes.erase(it);
@@ -207,7 +211,11 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
         const bool online = it->reachability == DeviceReachability::Reachable;
         online ? ++reachable : ++unverified;
         if (!m_positions.contains(ip)) { m_positions.insert(ip, allocatePosition(ip)); addedNode = true; }
+        const QRectF previousNodeBounds = m_nodes.contains(ip)
+            ? m_nodes.value(ip).group->boundingRect() : QRectF();
         updateNode(it.value(), m_positions.value(ip));
+        geometryChanged = geometryChanged
+            || previousNodeBounds != m_nodes.value(ip).group->boundingRect();
         updateEdge(ip, m_positions.value(ip), online);
     }
     m_summary = current.isEmpty()
@@ -215,7 +223,8 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
         : trTopology("%1 devices · %2 reachable · %3 unverified")
               .arg(current.size()).arg(reachable).arg(unverified);
     m_monitoringActive = monitoringActive;
-    m_scene->setSceneRect(m_scene->itemsBoundingRect().adjusted(-120, -120, 120, 120));
+    if (geometryChanged)
+        m_scene->setSceneRect(m_scene->itemsBoundingRect().adjusted(-120, -120, 120, 120));
     if (m_monitoringActive && m_animationEnabled && isVisible()) {
         if (!m_animationTimer.isActive()) m_animationTimer.start();
     } else {
