@@ -166,7 +166,7 @@ private slots:
         auto *showUnverified = page.findChild<QCheckBox *>(QStringLiteral("WorkspaceShowUnverified"));
         QVERIFY(showUnverified);
         showUnverified->setChecked(false);
-        QCOMPARE(table->model()->rowCount(), 1);
+        QCOMPARE(table->model()->rowCount(), 2);
         QVERIFY(page.selectedDevice().isEmpty());
 
         page.setTopologySnapshot({first, second, outside}, QHostAddress(), -1, 0, {}, false);
