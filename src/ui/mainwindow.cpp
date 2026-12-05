@@ -15,7 +15,6 @@
 #include "pages/workspace_page.h"
 #include "network_topology.h"
 #include <QStandardPaths>
-#include <QFile>
 #include <QDir>
 #include <QUuid>
 #include <QNetworkInterface>
@@ -878,12 +877,7 @@ void MainWindow::updateWorkspaceTopology()
             request.interfaceIndex = 0;
     }
 
-    QVector<TopologyRoute> routes;
-#ifdef Q_OS_LINUX
-    QFile routeTable(QStringLiteral("/proc/net/route"));
-    if (routeTable.open(QIODevice::ReadOnly))
-        routes = NetworkTopology::linuxDefaultRoutes(routeTable.read(1024 * 1024));
-#endif
+    const QVector<TopologyRoute> routes = NetworkTopology::defaultRoutes();
     m_workspacePage->setTopologySnapshot(
         m_deviceInventory->snapshot(),
         validScope ? request.network : QHostAddress(),
