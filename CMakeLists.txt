@@ -371,10 +371,26 @@ if(BUILD_TESTING)
     target_include_directories(leoradar-workspace-page-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/pages
     )
-    target_link_libraries(leoradar-workspace-page-tests PRIVATE Qt6::Widgets Qt6::Test)
+    target_link_libraries(leoradar-workspace-page-tests PRIVATE leoradar_core Qt6::Widgets Qt6::Test)
     leoradar_enable_warnings(leoradar-workspace-page-tests)
     add_test(NAME ui-workspace-page-tests COMMAND leoradar-workspace-page-tests)
     set_tests_properties(ui-workspace-page-tests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+    )
+
+    add_executable(leoradar-live-topology-view-tests
+        tests/ui/test_live_topology_view.cpp
+        src/ui/widgets/live_topology_view.cpp
+        src/ui/widgets/live_topology_view.h
+    )
+    target_include_directories(leoradar-live-topology-view-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/widgets
+    )
+    target_link_libraries(leoradar-live-topology-view-tests PRIVATE leoradar_core Qt6::Widgets Qt6::Test)
+    leoradar_enable_warnings(leoradar-live-topology-view-tests)
+    add_test(NAME ui-live-topology-view-tests COMMAND leoradar-live-topology-view-tests)
+    set_tests_properties(ui-live-topology-view-tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 20
     )
