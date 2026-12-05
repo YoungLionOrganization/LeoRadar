@@ -16,6 +16,8 @@ public:
 
     int intervalSeconds() const;
     bool recordHistory() const;
+    void setIntervalSeconds(int seconds);
+    void setRecordHistory(bool enabled);
 
     void setSessionStatus(const QString &status);
     void setScopeSummary(const QString &scope);
