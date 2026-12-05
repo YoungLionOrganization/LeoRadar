@@ -132,13 +132,33 @@ private slots:
         QCOMPARE(page.selectedDevice(), selectedIp);
         QCOMPARE(selected.count(), 1);
 
+        Device third;
+        third.address = QHostAddress(QStringLiteral("192.168.70.12"));
+        third.hostname = QStringLiteral("third-host");
+        third.reachability = DeviceReachability::Reachable;
+        Device updatedFirst = first;
+        updatedFirst.hostname = QStringLiteral("updated-host");
+        page.setTopologySnapshot({updatedFirst, second, third, outside},
+                                 QHostAddress(QStringLiteral("192.168.70.0")), 24, 0, {}, true);
+        QCOMPARE(table->model()->rowCount(), 3);
+        QCOMPARE(page.selectedDevice(), selectedIp);
+        QCOMPARE(table->currentIndex().data(Qt::UserRole).toString(), selectedIp);
+        QCOMPARE(table->model()->index(0, 1).data().toString(),
+                 QStringLiteral("updated-host"));
+        QCOMPARE(selected.count(), 1);
+
         switcher->setCurrentIndex(0);
         QCOMPARE(page.activeViewIndex(), 0);
         QCOMPARE(page.selectedDevice(), selectedIp);
         QCOMPARE(selected.count(), 1);
-        page.selectDevice(second.address.toString());
+        auto *topology = page.findChild<LiveTopologyView *>();
+        QVERIFY(topology);
+        topology->selectDevice(second.address.toString());
         QCOMPARE(page.selectedDevice(), second.address.toString());
         QCOMPARE(table->currentIndex().data(Qt::UserRole).toString(), second.address.toString());
+        page.selectDevice(first.address.toString());
+        QCOMPARE(page.selectedDevice(), first.address.toString());
+        QCOMPARE(table->currentIndex().data(Qt::UserRole).toString(), first.address.toString());
 
         auto *showUnverified = page.findChild<QCheckBox *>(QStringLiteral("WorkspaceShowUnverified"));
         QVERIFY(showUnverified);
