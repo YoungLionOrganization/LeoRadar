@@ -1,0 +1,34 @@
+#pragma once
+
+#include "device.h"
+
+#include <QWidget>
+#include <QVector>
+
+class QTableView;
+class QAbstractTableModel;
+
+class LiveDeviceListView final : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit LiveDeviceListView(QWidget *parent = nullptr);
+
+    void setSnapshot(const QVector<Device> &devices);
+    void setShowUnverified(bool enabled);
+    void selectDevice(const QString &ip);
+    QString selectedDevice() const;
+    void retranslate();
+
+signals:
+    void deviceSelected(const QString &ip);
+
+private:
+    QTableView *m_table{};
+    QAbstractTableModel *m_model{};
+    QVector<Device> m_devices;
+    QString m_selected;
+    bool m_showUnverified{true};
+    bool m_syncing{false};
+};
