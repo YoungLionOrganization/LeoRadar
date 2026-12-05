@@ -109,7 +109,10 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
                                                     : std::optional<Device>{};
         m_devicesPage->setSelectedDevice(device ? &*device : nullptr);
         if (m_mapPage && !ip.isEmpty()) m_mapPage->selectLiveAddress(ip);
-        if (m_workspacePage && !ip.isEmpty()) m_workspacePage->selectDevice(ip);
+        if (m_workspacePage && !ip.isEmpty()) {
+            m_workspacePage->selectDevice(ip);
+            m_workspacePage->setSelectedDeviceDetails(device ? &*device : nullptr);
+        }
     });
 
     m_mapPage = new NetworkMapPage;
@@ -293,7 +296,10 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     connect(m_workspacePage, &WorkspacePage::stopRequested,
             this, &MainWindow::stopLiveMonitoring);
     connect(m_workspacePage, &WorkspacePage::deviceSelected, this,
-            [this](const QString &ip) { if (!ip.isEmpty()) m_devicesPage->selectAddress(ip); });
+            [this](const QString &ip) {
+                if (!ip.isEmpty()) m_devicesPage->selectAddress(ip);
+                else m_workspacePage->setSelectedDeviceDetails(nullptr);
+            });
 
     auto *footer = new StatusFooter;
     m_progress = footer->progressBar();
@@ -881,6 +887,12 @@ void MainWindow::updateWorkspaceTopology()
         validScope ? request.interfaceIndex : 0,
         routes,
         m_liveController->isActive());
+    const auto selected = m_workspacePage->findChild<LiveTopologyView *>(
+        QStringLiteral("LiveTopologyView"))->selectedDevice();
+    QHostAddress selectedAddress;
+    const auto device = selectedAddress.setAddress(selected)
+        ? m_deviceInventory->find(selectedAddress) : std::optional<Device>{};
+    m_workspacePage->setSelectedDeviceDetails(device ? &*device : nullptr);
 }
 
 void MainWindow::publishDesktopStatus()
