@@ -19,7 +19,6 @@ class LiveTopologyView;
 class WorkspacePage final : public QWidget
 {
     Q_OBJECT
-    Q_OBJECT
 
 public:
     explicit WorkspacePage(QWidget *parent = nullptr);
