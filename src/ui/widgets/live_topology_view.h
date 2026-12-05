@@ -1,0 +1,77 @@
+#pragma once
+
+#include "device.h"
+#include "network_topology.h"
+
+#include <QGraphicsView>
+#include <QMap>
+#include <QPointF>
+#include <QTimer>
+
+class QGraphicsEllipseItem;
+class QGraphicsItemGroup;
+class QGraphicsLineItem;
+class QGraphicsScene;
+class QGraphicsSimpleTextItem;
+class QWheelEvent;
+
+class LiveTopologyView final : public QGraphicsView
+{
+    Q_OBJECT
+
+public:
+    explicit LiveTopologyView(QWidget *parent = nullptr);
+
+    void setSnapshot(const QVector<Device> &devices, const QHostAddress &scope, int prefix,
+                     int interfaceIndex, const QVector<TopologyRoute> &routes,
+                     bool monitoringActive);
+    void setAnimationEnabled(bool enabled);
+    void setShowUnverified(bool enabled);
+    void selectDevice(const QString &ip);
+    QString selectedDevice() const;
+    QString summary() const;
+    void fitTopology();
+
+signals:
+    void deviceSelected(const QString &ip);
+
+protected:
+    void wheelEvent(QWheelEvent *event) override;
+    void changeEvent(QEvent *event) override;
+
+private:
+    struct NodeItems {
+        QGraphicsItemGroup *group{};
+        QGraphicsEllipseItem *circle{};
+        QGraphicsSimpleTextItem *label{};
+        bool reachable{false};
+    };
+
+    void updateHub(const QString &label, const QString &tooltip);
+    void updateNode(const Device &device, const QPointF &position);
+    void updateEdge(const QString &ip, const QPointF &position, bool reachable);
+    QPointF allocatePosition(const QString &ip);
+    void refreshPalette();
+    void refreshVisibility();
+    void advanceAnimation();
+
+    QGraphicsScene *m_scene{};
+    QGraphicsItemGroup *m_hub{};
+    QGraphicsEllipseItem *m_hubCircle{};
+    QGraphicsSimpleTextItem *m_hubLabel{};
+    QMap<QString, NodeItems> m_nodes;
+    QMap<QString, QGraphicsLineItem *> m_edges;
+    QMap<QString, QPointF> m_positions;
+    QTimer m_animationTimer;
+    QHostAddress m_scope;
+    int m_prefix{-1};
+    int m_interfaceIndex{0};
+    quint64 m_nextSlot{0};
+    qreal m_dashOffset{0.0};
+    bool m_monitoringActive{false};
+    bool m_animationEnabled{true};
+    bool m_showUnverified{true};
+    bool m_userZoomed{false};
+    QString m_selected;
+    QString m_summary;
+};
