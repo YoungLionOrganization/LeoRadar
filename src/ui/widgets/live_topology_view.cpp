@@ -59,7 +59,7 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
     setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setFrameShape(QFrame::NoFrame);
-    setMinimumHeight(300);
+    setMinimumHeight(250);
     setAccessibleName(trTopology("Live network topology"));
     m_scene->setSceneRect(-640, -520, 1280, 1040);
     m_hubCircle = new QGraphicsEllipseItem(-HubRadius, -HubRadius,
