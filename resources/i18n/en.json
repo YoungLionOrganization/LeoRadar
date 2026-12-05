@@ -452,7 +452,7 @@
   "Not currently verified": "Not currently verified",
   "Not observed in the latest completed scan": "Not observed in the latest completed scan",
   "SEÇİLİ CİHAZ": "SELECTED DEVICE",
-  "Ayrıntılarını görmek için topolojiden bir cihaz seçin.": "Select a device in the topology to view its details.",
+  "Ayrıntılarını görmek için canlı görünümden bir cihaz seçin.": "Select a device in the live view to view its details.",
   "Erişilebilir": "Reachable",
   "Şu anda doğrulanmadı": "Not currently verified",
   "Use the arrow keys to select devices. Solid circles are reachable; muted dashed circles are not currently verified.": "Use the arrow keys to select devices. Solid circles are reachable; muted dashed circles are not currently verified.",
