@@ -523,5 +523,22 @@
   "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Reduce page transitions, interaction effects and live topology animations.",
   "Radar, cihaz ve bağlantı animasyonlarını göster. Efektler gerçek paket trafiğini göstermez.": "Show radar, device and connection animations. Effects do not represent actual packet traffic.",
   "Canlı tarama ilerlemesi": "Live scan progress",
-  "Tarama sürüyor · %1/%2": "Scanning · %1/%2"
+  "Tarama sürüyor · %1/%2": "Scanning · %1/%2",
+  "Görselleştirme": "Visualization",
+  "Topoloji görünümünü ve efektlerini düzenle": "Customize topology appearance and effects",
+  "Topoloji görselleştirmesi": "Topology visualization",
+  "Efektler dekoratiftir; gerçek paket trafiğini veya fiziksel bağlantıları göstermez.": "Effects are decorative; they do not depict real packet traffic or physical links.",
+  "Klasik": "Classic",
+  "Görselleştirme modu": "Visualization mode",
+  "Gelişmiş animasyonlar": "Advanced animations",
+  "Cihazların yörünge hareketi": "Device orbital motion",
+  "Dinamik parçacıklar": "Dynamic particles",
+  "Işık ve halka efektleri": "Glow and ring effects",
+  "Hareketli bağlantılar": "Animated links",
+  "Adaptif performans": "Adaptive performance",
+  "Animasyon hızı": "Animation speed",
+  "Efekt yoğunluğu": "Effect intensity",
+  "FPS sınırı": "FPS limit",
+  "Uygula": "Apply",
+  "İptal": "Cancel"
 }

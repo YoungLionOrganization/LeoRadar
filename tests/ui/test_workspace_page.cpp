@@ -1,4 +1,5 @@
 #include "workspace_page.h"
+#include "../../src/ui/widgets/topology_visual_options.h"
 #include "../../src/ui/widgets/motion.h"
 #include "../../src/ui/language_manager.h"
 #include <QSettings>
@@ -90,6 +91,19 @@ private slots:
         page.setSessionState(WorkspacePage::SessionDisplayState::Starting,true,false,{},0,1,{});
         QVERIFY(progress->indeterminate());
         QCOMPARE(progress->targetFraction(),0.0);
+    }
+
+    void normalizesTopologyVisualOptions()
+    {
+        TopologyVisualOptions options;
+        options.style=TopologyStyle(99); options.speed=500; options.intensity=-1; options.fps=24;
+        options.normalize();
+        QCOMPARE(int(options.style),int(TopologyStyle::Classic));
+        QCOMPARE(options.speed,200);
+        QCOMPARE(options.intensity,0);
+        QCOMPARE(options.fps,60);
+        WorkspacePage page;
+        QVERIFY(page.findChild<QPushButton *>("WorkspaceVisualization"));
     }
 
     void exposesSessionConfiguration()

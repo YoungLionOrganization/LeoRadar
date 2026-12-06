@@ -49,6 +49,7 @@ public:
     void setSelectedDeviceDetails(const Device *device);
     void setFullscreenMode(bool enabled);
     void setReducedMotion(bool enabled);
+    void openTopologySettings();
     void setScanProgress(quint32 completed, quint32 total);
     void setNetworkInterfaces(const QStringList &labels, const QStringList &cidrs, int currentIndex);
     void setSelectedInterfaceIndex(int index);

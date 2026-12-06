@@ -218,6 +218,9 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     motionHint->setWordWrap(true);
     motionLayout->addWidget(reduceMotion);
     motionLayout->addWidget(motionHint);
+    auto *topologySettings=new QPushButton(QCoreApplication::translate("LeoRadar", "Topoloji görselleştirmesi"),motionPanel);
+    motionLayout->addWidget(topologySettings);
+    connect(topologySettings,&QPushButton::clicked,this,[this] { if(m_workspacePage) m_workspacePage->openTopologySettings(); });
     settingsLayout->addWidget(motionPanel);
     connect(reduceMotion, &QCheckBox::toggled, this, [this](bool enabled) {
         qApp->setProperty("leoradarReduceMotion", enabled);

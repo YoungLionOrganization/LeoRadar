@@ -25,6 +25,10 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 #include <QSettings>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QSlider>
 #include <QStringList>
 
 namespace {
@@ -184,6 +188,11 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     m_animateConnections->setObjectName("WorkspaceAnimateConnections");
     m_animateConnections->setChecked(QSettings().value("monitor/animateConnections", true).toBool());
     m_viewOptionsLayout->addWidget(m_animateConnections);
+    auto *visualButton=new QPushButton(trWorkspace("Görselleştirme"),viewBar);
+    visualButton->setObjectName("WorkspaceVisualization");
+    visualButton->setIcon(youngLionIcon("interface/settings"));
+    m_viewOptionsLayout->addWidget(visualButton);
+    connect(visualButton,&QPushButton::clicked,this,&WorkspacePage::openTopologySettings);
 
     auto *fitButton = new QPushButton(trWorkspace("Sığdır"), viewBar);
     fitButton->setObjectName("WorkspaceFitTopology");
@@ -207,6 +216,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     m_viewStack = new Motion::Stack(topologySurface);
     m_viewStack->setObjectName("WorkspaceLiveViewStack");
     m_topology = new LiveTopologyView(m_viewStack);
+    m_topology->setVisualOptions(TopologyVisualOptions::load());
     m_deviceList = new LiveDeviceListView(m_viewStack);
     m_viewStack->addWidget(m_topology);
     m_viewStack->addWidget(m_deviceList);
@@ -279,9 +289,10 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     });
     connect(fitButton, &QPushButton::clicked, m_topology, &LiveTopologyView::fitTopology);
     connect(m_viewSwitcher, qOverload<int>(&QComboBox::currentIndexChanged),
-            this, [this, fitButton](int index) {
+            this, [this, fitButton, visualButton](int index) {
         m_viewStack->switchTo(index);
         fitButton->setVisible(index == 0);
+        visualButton->setVisible(index == 0);
         m_animateConnections->setVisible(index == 0);
         updateResponsiveLayout();
     });
@@ -428,6 +439,10 @@ void WorkspacePage::retranslate()
     }
     m_showUnverified->setText(trWorkspace("Bilinmeyenler"));
     m_showUnverified->setToolTip(trWorkspace("Doğrulanamayan cihazları göster"));
+    if (auto *visual=findChild<QPushButton *>(QStringLiteral("WorkspaceVisualization"))) {
+        visual->setText(trWorkspace("Görselleştirme"));
+        visual->setToolTip(trWorkspace("Topoloji görünümünü ve efektlerini düzenle"));
+    }
     m_animateConnections->setText(trWorkspace("Animasyon"));
     m_animateConnections->setToolTip(trWorkspace("Radar, cihaz ve bağlantı animasyonlarını göster. Efektler gerçek paket trafiğini göstermez."));
     m_fullscreenButton->setText(m_fullscreen
@@ -658,4 +673,74 @@ void WorkspacePage::setScanProgress(quint32 completed, quint32 total)
     m_scanTotal=total;
     m_scanCompleted=qMin(completed,total);
     renderSession();
+}
+
+void WorkspacePage::openTopologySettings()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(trWorkspace("Topoloji görselleştirmesi"));
+    auto *layout=new QVBoxLayout(&dialog);
+    auto *description=new QLabel(trWorkspace("Efektler dekoratiftir; gerçek paket trafiğini veya fiziksel bağlantıları göstermez."),&dialog);
+    description->setWordWrap(true);
+    layout->addWidget(description);
+    auto *form=new QFormLayout;
+    form->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    layout->addLayout(form);
+    auto options=m_topology->visualOptions();
+    auto *mode=new QComboBox(&dialog);
+    mode->setObjectName("TopologyStyle");
+    mode->addItem(trWorkspace("Klasik"),int(TopologyStyle::Classic));
+    mode->addItem(QStringLiteral("Radar Pulse"),int(TopologyStyle::RadarPulse));
+    mode->addItem(QStringLiteral("Neural Mesh"),int(TopologyStyle::NeuralMesh));
+    mode->addItem(QStringLiteral("Aurora Depth"),int(TopologyStyle::AuroraDepth));
+    mode->setCurrentIndex(mode->findData(int(options.style)));
+    form->addRow(trWorkspace("Görselleştirme modu"),mode);
+    auto *animation=new QCheckBox(trWorkspace("Gelişmiş animasyonlar"),&dialog);
+    animation->setChecked(m_animateConnections->isChecked());
+    animation->setEnabled(!m_reducedMotion);
+    layout->addWidget(animation);
+    auto makeCheck=[&](const char *label,bool value) {
+        auto *control=new QCheckBox(trWorkspace(label),&dialog);
+        control->setChecked(value);layout->addWidget(control);return control;
+    };
+    auto *orbit=makeCheck("Cihazların yörünge hareketi",options.orbit);
+    auto *particles=makeCheck("Dinamik parçacıklar",options.particles);
+    auto *glow=makeCheck("Işık ve halka efektleri",options.glow);
+    auto *links=makeCheck("Hareketli bağlantılar",options.animatedLinks);
+    auto *adaptive=makeCheck("Adaptif performans",options.adaptive);
+    auto *speed=new QSpinBox(&dialog);
+    speed->setRange(25,200);speed->setSingleStep(25);speed->setSuffix(" %");speed->setValue(options.speed);
+    form->addRow(trWorkspace("Animasyon hızı"),speed);
+    auto *intensity=new QSpinBox(&dialog);
+    intensity->setRange(0,100);intensity->setSuffix(" %");intensity->setValue(options.intensity);
+    form->addRow(trWorkspace("Efekt yoğunluğu"),intensity);
+    auto *fps=new QComboBox(&dialog);
+    for (int value:{30,60,120,144}) fps->addItem(QString::number(value),value);
+    fps->setCurrentIndex(fps->findData(options.fps));
+    form->addRow(trWorkspace("FPS sınırı"),fps);
+    auto *buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText(trWorkspace("Uygula"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(trWorkspace("İptal"));
+    layout->addWidget(buttons);
+    connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
+    connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+    const auto updateEnabled=[&] {
+        const bool advanced=mode->currentData().toInt()!=int(TopologyStyle::Classic);
+        const bool moving=advanced&&animation->isChecked()&&!m_reducedMotion;
+        for(auto *check:{orbit,particles,links,adaptive}) check->setEnabled(moving);
+        speed->setEnabled(moving);fps->setEnabled(moving);
+        glow->setEnabled(advanced);intensity->setEnabled(advanced);
+    };
+    connect(mode,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,updateEnabled);
+    connect(animation,&QCheckBox::toggled,&dialog,updateEnabled);
+    updateEnabled();
+    if(dialog.exec()!=QDialog::Accepted) return;
+    options.style=TopologyStyle(mode->currentData().toInt());
+    options.orbit=orbit->isChecked();options.particles=particles->isChecked();
+    options.glow=glow->isChecked();options.animatedLinks=links->isChecked();
+    options.adaptive=adaptive->isChecked();options.speed=speed->value();
+    options.intensity=intensity->value();options.fps=fps->currentData().toInt();
+    options.normalize();options.save();
+    m_topology->setVisualOptions(options);
+    m_animateConnections->setChecked(animation->isChecked());
 }
