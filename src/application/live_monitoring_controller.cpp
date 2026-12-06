@@ -79,10 +79,11 @@ void LiveMonitoringController::scanFinished(const ScanReport &report)
         setState(State::Stopped);
         return;
     }
-    setState(State::Waiting);
     m_intervalTimer.start(m_intervalSeconds * 1000);
     m_countdownTimer.start();
-    emit countdownChanged(remainingSeconds());
+    setState(State::Waiting);
+    if (m_state == State::Waiting)
+        emit countdownChanged(remainingSeconds());
 }
 
 void LiveMonitoringController::scanStartFailed()
