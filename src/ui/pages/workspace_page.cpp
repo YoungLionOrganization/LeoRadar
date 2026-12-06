@@ -177,7 +177,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     m_viewOptionsLayout->addWidget(m_showUnverified);
 
     m_animateConnections = new QCheckBox(trWorkspace("Animasyon"), viewBar);
-    m_animateConnections->setToolTip(trWorkspace("Bağlantı animasyonunu etkinleştir"));
+    m_animateConnections->setToolTip(trWorkspace("Radar, cihaz ve bağlantı animasyonlarını göster. Efektler gerçek paket trafiğini göstermez."));
     m_animateConnections->setObjectName("WorkspaceAnimateConnections");
     m_animateConnections->setChecked(QSettings().value("monitor/animateConnections", true).toBool());
     m_viewOptionsLayout->addWidget(m_animateConnections);
@@ -413,7 +413,7 @@ void WorkspacePage::retranslate()
     m_showUnverified->setText(trWorkspace("Bilinmeyenler"));
     m_showUnverified->setToolTip(trWorkspace("Doğrulanamayan cihazları göster"));
     m_animateConnections->setText(trWorkspace("Animasyon"));
-    m_animateConnections->setToolTip(trWorkspace("Bağlantı animasyonunu etkinleştir"));
+    m_animateConnections->setToolTip(trWorkspace("Radar, cihaz ve bağlantı animasyonlarını göster. Efektler gerçek paket trafiğini göstermez."));
     m_fullscreenButton->setText(m_fullscreen
         ? trWorkspace("Pencere moduna dön") : trWorkspace("Tam ekran"));
     m_fullscreenButton->setToolTip(m_fullscreen ? trWorkspace("Tam ekrandan çık") : trWorkspace("Canlı izlemeyi tam ekranda görüntüle"));

@@ -13,6 +13,33 @@ class LiveTopologyViewTests final : public QObject
     Q_OBJECT
 
 private slots:
+    void animatedRadarAndDiscoveryPulseRespectVisibility()
+    {
+        LiveTopologyView view;
+        view.resize(720,520);
+        view.show();
+        Device device;
+        device.address=QHostAddress("192.168.15.10");
+        device.reachability=DeviceReachability::Reachable;
+        view.setSnapshot({device}, QHostAddress("192.168.15.0"),24,0,{},true);
+        QGraphicsItem *sweep=nullptr;
+        QGraphicsItem *pulse=nullptr;
+        for (auto *item:view.scene()->items()) {
+            if (item->data(10).toString()=="radar-sweep") sweep=item;
+            if (item->data(10).toString()=="device-pulse") pulse=item;
+        }
+        QVERIFY(sweep && pulse);
+        QVERIFY(sweep->isVisible());
+        QVERIFY(pulse->isVisible());
+        QTRY_VERIFY_WITH_TIMEOUT(!pulse->isVisible(),1500);
+        view.setAnimationEnabled(false);
+        QVERIFY(!sweep->isVisible());
+        view.setAnimationEnabled(true);
+        QVERIFY(sweep->isVisible());
+        view.hide();
+        QVERIFY(!sweep->isVisible());
+    }
+
     void presentsUnknownGatewayWithoutInventingRouter()
     {
         LiveTopologyView view;

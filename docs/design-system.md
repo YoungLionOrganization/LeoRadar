@@ -155,3 +155,7 @@ Default to the canvas with one primary scan action, inline search and measured l
 ## Live monitoring workspace
 
 The session toolbar keeps target selection and start/stop together, with a separate visible session status, round count and completion time. At narrower widths, configuration and view controls wrap into separate layout rows based on actual translated size hints. The device summary wraps rather than eliding; list mode hides topology-only animation/fit controls. The inspector scrolls long device metadata. YoungLionAssets icons are embedded as DPI-aware SVG-derived pixmaps; see [asset provenance](younglion-assets.md).
+
+## Motion system
+
+Page and workspace view switches use short paint-only slide/fade transitions with a bounded outgoing snapshot; button presses receive a short highlight. Live topology uses a decorative rotating radar sweep, a breathing ring, transient device discovery/reachability halos and moving connection dashes. Effects are not packet measurements. Detailed edge/node motion is limited to 160 nodes; larger graphs retain only the 10 FPS central radar. Hidden or stopped views stop their timer. Settings → Reduce motion disables transitions, interaction effects and topology motion.

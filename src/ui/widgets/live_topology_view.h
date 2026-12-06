@@ -7,10 +7,12 @@
 #include <QMap>
 #include <QPointF>
 #include <QTimer>
+#include <QElapsedTimer>
 
 class QGraphicsEllipseItem;
 class QGraphicsItemGroup;
 class QGraphicsLineItem;
+class QGraphicsPathItem;
 class QGraphicsScene;
 class QGraphicsSimpleTextItem;
 class QWheelEvent;
@@ -59,6 +61,8 @@ private:
         QGraphicsEllipseItem *circle{};
         QGraphicsSimpleTextItem *label{};
         bool reachable{false};
+        QGraphicsEllipseItem *halo{};
+        qint64 pulseStarted{-1};
     };
 
     void updateHub(const QString &label, const QString &tooltip);
@@ -68,6 +72,8 @@ private:
     void refreshPalette();
     void refreshVisibility();
     void advanceAnimation();
+    void updateAnimationState();
+    void stopMotion();
 
     QGraphicsScene *m_scene{};
     QGraphicsItemGroup *m_hub{};
@@ -77,6 +83,10 @@ private:
     QMap<QString, QGraphicsLineItem *> m_edges;
     QMap<QString, QPointF> m_positions;
     QTimer m_animationTimer;
+    QElapsedTimer m_motionClock;
+    QGraphicsPathItem *m_sweep{};
+    QGraphicsEllipseItem *m_radarRing{};
+    bool m_detailMotion{true};
     QHostAddress m_scope;
     int m_prefix{-1};
     int m_interfaceIndex{0};

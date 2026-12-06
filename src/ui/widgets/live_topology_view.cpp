@@ -3,6 +3,9 @@
 #include <QGraphicsEllipseItem>
 #include <QGraphicsItemGroup>
 #include <QGraphicsLineItem>
+#include <QGraphicsPathItem>
+#include <QPainterPath>
+#include <QConicalGradient>
 #include <QGraphicsScene>
 #include <QGraphicsSimpleTextItem>
 #include <QPainter>
@@ -33,6 +36,9 @@ constexpr qreal NodeRadius = 34.0;
 constexpr qreal BaseOrbit = 190.0;
 constexpr qreal OrbitStep = 112.0;
 constexpr qreal GoldenAngle = 2.399963229728653;
+constexpr int DetailedMotionLimit = 160;
+constexpr qreal SweepRadius = 132.0;
+constexpr qint64 PulseDurationMs = 650;
 
 QString deviceDescription(const Device &device)
 {
@@ -74,6 +80,20 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
     m_hub->setPos(0, 0);
     m_hub->setZValue(2);
     m_scene->addItem(m_hub);
+    QPainterPath wedge;
+    wedge.moveTo(0, 0);
+    wedge.arcTo(QRectF(-SweepRadius,-SweepRadius,SweepRadius*2,SweepRadius*2),0,52);
+    wedge.closeSubpath();
+    m_sweep = m_scene->addPath(wedge, QPen(Qt::NoPen));
+    m_sweep->setZValue(-3);
+    m_sweep->setData(10, QStringLiteral("radar-sweep"));
+    m_sweep->setAcceptedMouseButtons(Qt::NoButton);
+    m_sweep->hide();
+    m_radarRing = m_scene->addEllipse(-SweepRadius,-SweepRadius,SweepRadius*2,SweepRadius*2);
+    m_radarRing->setZValue(-3);
+    m_radarRing->setAcceptedMouseButtons(Qt::NoButton);
+    m_radarRing->hide();
+    m_motionClock.start();
     connect(m_scene, &QGraphicsScene::selectionChanged, this, [this] {
         QString selected;
         for (auto *item : m_scene->selectedItems()) {
@@ -85,7 +105,8 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
         refreshPalette();
         emit deviceSelected(m_selected);
     });
-    m_animationTimer.setInterval(55);
+    m_animationTimer.setInterval(33);
+    m_animationTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_animationTimer, &QTimer::timeout, this, &LiveTopologyView::advanceAnimation);
     connect(horizontalScrollBar(), &QScrollBar::valueChanged, this, [this] {
         if (!m_fitting) m_userZoomed = true;
@@ -201,6 +222,8 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
         }
     }
 
+    m_monitoringActive = monitoringActive;
+    m_detailMotion = current.size() <= DetailedMotionLimit;
     int reachable = 0;
     int unverified = 0;
     for (auto it = current.cbegin(); it != current.cend(); ++it) {
@@ -213,22 +236,14 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
         updateNode(it.value(), m_positions.value(ip));
         geometryChanged = geometryChanged
             || previousNodeBounds != m_nodes.value(ip).group->boundingRect();
-        updateEdge(ip, m_positions.value(ip), online);
     }
     m_summary = current.isEmpty()
         ? trTopology("Bu kapsamda cihaz bulunamadı")
         : trTopology("%1 cihaz · %2 erişilebilir · %3 doğrulanmadı")
               .arg(current.size()).arg(reachable).arg(unverified);
-    m_monitoringActive = monitoringActive;
     if (geometryChanged)
         m_scene->setSceneRect(m_scene->itemsBoundingRect().adjusted(-120, -120, 120, 120));
-    if (m_monitoringActive && m_animationEnabled && isVisible()) {
-        if (!m_animationTimer.isActive()) m_animationTimer.start();
-    } else {
-        m_animationTimer.stop();
-        m_dashOffset = 0.0;
-        advanceAnimation();
-    }
+    updateAnimationState();
     refreshVisibility();
     if (!m_userZoomed && (scopeChanged || !m_hasSnapshot || addedNode)) fitTopology();
     m_hasSnapshot = true;
@@ -238,12 +253,9 @@ void LiveTopologyView::setAnimationEnabled(bool enabled)
 {
     if (m_animationEnabled == enabled) return;
     m_animationEnabled = enabled;
-    if (enabled && m_monitoringActive && isVisible()) m_animationTimer.start();
-    else {
-        m_animationTimer.stop();
-        m_dashOffset = 0.0;
-        advanceAnimation();
-    }
+    for (auto it=m_nodes.cbegin();it!=m_nodes.cend();++it)
+        updateEdge(it.key(),it->group->pos(),it->reachable);
+    updateAnimationState();
 }
 
 void LiveTopologyView::setShowUnverified(bool enabled)
@@ -316,12 +328,12 @@ void LiveTopologyView::keyPressEvent(QKeyEvent *event)
 void LiveTopologyView::showEvent(QShowEvent *event)
 {
     QGraphicsView::showEvent(event);
-    if (m_monitoringActive && m_animationEnabled) m_animationTimer.start();
+    updateAnimationState();
 }
 
 void LiveTopologyView::hideEvent(QHideEvent *event)
 {
-    m_animationTimer.stop();
+    stopMotion();
     QGraphicsView::hideEvent(event);
 }
 
@@ -402,7 +414,8 @@ void LiveTopologyView::updateNode(const Device &device, const QPointF &position)
 {
     const auto ip = device.address.toString();
     auto it = m_nodes.find(ip);
-    if (it == m_nodes.end()) {
+    const bool newlyAdded = it == m_nodes.end();
+    if (newlyAdded) {
         NodeItems node;
         node.group = new QGraphicsItemGroup;
         node.circle = new QGraphicsEllipseItem(-NodeRadius, -NodeRadius,
@@ -421,7 +434,27 @@ void LiveTopologyView::updateNode(const Device &device, const QPointF &position)
         it = m_nodes.insert(ip, node);
     }
     const bool online = device.reachability == DeviceReachability::Reachable;
+    const bool changed = newlyAdded || it->reachable != online;
     it->reachable = online;
+    if (m_detailMotion && m_monitoringActive && m_animationEnabled && isVisible() && changed) {
+        if (!it->halo) {
+            it->halo = new QGraphicsEllipseItem(-NodeRadius-5,-NodeRadius-5,(NodeRadius+5)*2,(NodeRadius+5)*2,it->group);
+            it->halo->setZValue(-1);
+            it->halo->setAcceptedMouseButtons(Qt::NoButton);
+            it->halo->setBrush(Qt::NoBrush);
+            it->halo->setData(10, QStringLiteral("device-pulse"));
+        }
+        QPen haloPen(online ? palette().color(QPalette::Highlight) : palette().color(QPalette::Mid), 2);
+        haloPen.setCosmetic(true);
+        it->halo->setPen(haloPen);
+        it->halo->setScale(1.0);
+        it->halo->setOpacity(0.85);
+        it->halo->show();
+        it->pulseStarted = m_motionClock.elapsed();
+    } else if (!m_detailMotion && it->halo) {
+        it->halo->hide();
+        it->pulseStarted = -1;
+    }
     it->group->setPos(position);
     it->group->setToolTip(deviceDescription(device));
     it->circle->setBrush(online ? palette().color(QPalette::Highlight)
@@ -452,7 +485,7 @@ void LiveTopologyView::updateEdge(const QString &ip, const QPointF &position, bo
              reachable ? 2.0 : 1.3,
              reachable ? Qt::SolidLine : Qt::DashLine);
     pen.setCosmetic(true);
-    if (reachable && m_monitoringActive && m_animationEnabled)
+    if (reachable && m_monitoringActive && m_animationEnabled && m_detailMotion)
         pen.setDashPattern({5.0, 4.0});
     pen.setDashOffset(m_dashOffset);
     edge->setPen(pen);
@@ -461,6 +494,16 @@ void LiveTopologyView::updateEdge(const QString &ip, const QPointF &position, bo
 void LiveTopologyView::refreshPalette()
 {
     updateHub(m_hubLabel->text(), m_hub->toolTip());
+    auto color = palette().color(QPalette::Highlight);
+    QConicalGradient gradient(QPointF(0,0),0);
+    auto strong=color; strong.setAlpha(64);
+    auto clear=color; clear.setAlpha(0);
+    gradient.setColorAt(0,strong); gradient.setColorAt(52.0/360.0,clear); gradient.setColorAt(1,clear);
+    m_sweep->setBrush(gradient);
+    color.setAlpha(100);
+    QPen ringPen(color,1); ringPen.setCosmetic(true);
+    m_radarRing->setPen(ringPen);
+    m_radarRing->setBrush(Qt::NoBrush);
     for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it) {
         const auto p = it->group->pos();
         const bool online = it->reachable;
@@ -484,9 +527,56 @@ void LiveTopologyView::refreshVisibility()
     }
 }
 
+void LiveTopologyView::updateAnimationState()
+{
+    if (!m_monitoringActive || !m_animationEnabled || !isVisible()) {
+        stopMotion();
+        return;
+    }
+    const int interval = m_detailMotion ? 33 : 100;
+    if (m_animationTimer.interval() != interval) m_animationTimer.setInterval(interval);
+    m_sweep->show();
+    m_radarRing->show();
+    if (!m_animationTimer.isActive()) m_animationTimer.start();
+}
+
+void LiveTopologyView::stopMotion()
+{
+    m_animationTimer.stop();
+    m_sweep->hide();
+    m_radarRing->hide();
+    m_dashOffset = 0;
+    for (auto it=m_nodes.begin();it!=m_nodes.end();++it) {
+        if (it->halo) it->halo->hide();
+        it->pulseStarted=-1;
+    }
+}
+
 void LiveTopologyView::advanceAnimation()
 {
-    m_dashOffset = std::fmod(m_dashOffset + 0.8, 9.0);
-    for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it)
-        if (it->reachable) updateEdge(it.key(), it->group->pos(), true);
+    if (!m_animationEnabled || !m_monitoringActive || !isVisible()) { stopMotion(); return; }
+    const qint64 now = m_motionClock.elapsed();
+    m_sweep->setRotation(std::fmod(now*0.09,360.0));
+    m_radarRing->setOpacity(0.55+0.35*std::sin(now*0.003));
+    if (!m_detailMotion) return;
+    m_dashOffset = std::fmod(now*0.018,9.0);
+    for (auto it=m_nodes.begin();it!=m_nodes.end();++it) {
+        if (it->reachable && it->group->isVisible()) {
+            if (auto *edge=m_edges.value(it.key(),nullptr)) {
+                auto pen=edge->pen();
+                if (pen.style()==Qt::CustomDashLine) {
+                    pen.setDashOffset(m_dashOffset);
+                    edge->setPen(pen);
+                }
+            }
+        }
+        if (it->halo && it->pulseStarted>=0) {
+            const qreal progress=qreal(now-it->pulseStarted)/PulseDurationMs;
+            if (progress>=1.0) {it->halo->hide();it->pulseStarted=-1;}
+            else {
+                it->halo->setScale(1+0.40*progress);
+                it->halo->setOpacity(0.85*(1-progress));
+            }
+        }
+    }
 }

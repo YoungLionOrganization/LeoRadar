@@ -520,5 +520,6 @@
   "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Məntiqi monitorinq əlaqəsi · fiziki bağlantı deyil",
   "Son tur: %1": "Son dövr: %1",
   "Hareketi azalt": "Hərəkəti azalt",
-  "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Səhifə keçidlərini, qarşılıqlı təsir effektlərini və canlı topologiya animasiyalarını azaldır."
+  "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Səhifə keçidlərini, qarşılıqlı təsir effektlərini və canlı topologiya animasiyalarını azaldır.",
+  "Radar, cihaz ve bağlantı animasyonlarını göster. Efektler gerçek paket trafiğini göstermez.": "Radar, cihaz və bağlantı animasiyalarını göstər. Effektlər həqiqi paket trafikini göstərmir."
 }

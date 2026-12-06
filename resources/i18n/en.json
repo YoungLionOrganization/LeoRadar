@@ -520,5 +520,6 @@
   "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Logical monitoring association · not a physical connection",
   "Son tur: %1": "Last round: %1",
   "Hareketi azalt": "Reduce motion",
-  "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Reduce page transitions, interaction effects and live topology animations."
+  "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Reduce page transitions, interaction effects and live topology animations.",
+  "Radar, cihaz ve bağlantı animasyonlarını göster. Efektler gerçek paket trafiğini göstermez.": "Show radar, device and connection animations. Effects do not represent actual packet traffic."
 }

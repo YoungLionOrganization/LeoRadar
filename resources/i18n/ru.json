@@ -520,5 +520,6 @@
   "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Логическая связь мониторинга · не физическое соединение",
   "Son tur: %1": "Последний цикл: %1",
   "Hareketi azalt": "Уменьшить движение",
-  "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Уменьшает анимации переходов, взаимодействий и живой топологии."
+  "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Уменьшает анимации переходов, взаимодействий и живой топологии.",
+  "Radar, cihaz ve bağlantı animasyonlarını göster. Efektler gerçek paket trafiğini göstermez.": "Показывать анимацию радара, устройств и связей. Эффекты не отображают реальный трафик пакетов."
 }
