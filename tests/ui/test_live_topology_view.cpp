@@ -1,4 +1,6 @@
 #include "live_topology_view.h"
+#include "../../src/ui/widgets/younglion_icons.h"
+#include <QPixmapCache>
 
 #include <QNetworkInterface>
 #include <QGuiApplication>
@@ -16,6 +18,20 @@ class LiveTopologyViewTests final : public QObject
     Q_OBJECT
 
 private slots:
+    void deviceIconsReuseSharedPixmapCache()
+    {
+        const auto first=youngLionIcon("devices/smartphone",QColor("#AABBCC"));
+        QVERIFY(!first.isNull());
+        QPixmap cached;
+        QVERIFY(QPixmapCache::find("leoradar:younglion:devices/smartphone:#aabbcc:2",&cached));
+        QCOMPARE(cached.devicePixelRatio(),2.0);
+        const auto second=youngLionIcon("devices/smartphone",QColor("#AABBCC"));
+        QVERIFY(!second.isNull());
+        QPixmap reused;
+        QVERIFY(QPixmapCache::find("leoradar:younglion:devices/smartphone:#aabbcc:2",&reused));
+        QCOMPARE(cached.cacheKey(),reused.cacheKey());
+    }
+
     void animatedRadarAndDiscoveryPulseRespectVisibility()
     {
         LiveTopologyView view;

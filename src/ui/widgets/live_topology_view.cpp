@@ -823,7 +823,7 @@ void LiveTopologyView::advanceAnimation()
             }
         }
         for (auto it=m_nodes.begin();it!=m_nodes.end();++it) {
-            if (it->reachable && it->group->isVisible() && m_visual.animatedLinks) {
+            if (m_visual.style!=TopologyStyle::NeuralMesh && it->reachable && it->group->isVisible() && m_visual.animatedLinks) {
                 if (auto *edge=m_edges.value(it.key(),nullptr)) {
                     auto pen=edge->pen();
                     if (pen.style()==Qt::CustomDashLine) {
@@ -899,7 +899,8 @@ void LiveTopologyView::drawBackground(QPainter *painter,const QRectF &rect)
     } else if (m_visual.style==TopologyStyle::NeuralMesh) {
         // Keep the mesh a clearly decorative backdrop, not a network graph.
         const auto region=rect.intersected(QRectF(-650,-720,1300,1440));
-        if (!region.isEmpty()) {
+        // Sub-pixel lattices cost work and create aliasing at large zoom-out.
+        if (!region.isEmpty() && painter->worldTransform().m11()*32>=8) {
             painter->save();
             painter->setClipRect(region,Qt::IntersectClip);
             QPen mesh(color(43),1);mesh.setCosmetic(true);
@@ -1071,8 +1072,13 @@ void LiveTopologyView::sampleFrameBudget(qint64 now)
     // trusting a stale screen pointer. Work time includes scene updates and
     // paint submission, not GPU execution or measured presentation FPS.
     updateFrameBudget();
-    if(m_ticks>0) m_pacer.sample(m_tickCost/m_ticks+(m_paints?m_paintCost/m_paints:0),
-        double(elapsed)/m_ticks,m_paints>0);
+    if(m_ticks>0 && m_paints>0) {
+        // Qt may coalesce viewport updates; count the slower of timer and
+        // actual paint cadence so an overloaded view cannot ramp up blindly.
+        const int completed=qMin(m_ticks,m_paints);
+        m_pacer.sample(m_tickCost/m_ticks+m_paintCost/m_paints,
+                      double(elapsed)/completed,true);
+    }
     updateFrameBudget();
     m_ticks=m_paints=0;m_tickCost=m_paintCost=0;m_sampleStart=now;
 }
