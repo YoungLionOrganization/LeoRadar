@@ -6,6 +6,9 @@
 #include <QDateTime>
 #include <QHeaderView>
 #include <QLabel>
+#include <QIcon>
+#include <QPainter>
+#include <QPixmap>
 #include <QStackedWidget>
 #include <QItemSelectionModel>
 #include <QLocale>
@@ -68,6 +71,20 @@ public:
             return details.join(QLatin1Char('\n'));
         }
 
+        if (role == Qt::DecorationRole && index.column() == StatusColumn) {
+            const QColor color = device.notObservedInLatestScan ? QColor(128, 137, 150)
+                : device.reachability == DeviceReachability::Reachable ? QColor(46, 160, 100)
+                : QColor(205, 151, 45);
+            QPixmap dot(14, 14);
+            dot.fill(Qt::transparent);
+            QPainter painter(&dot);
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(color);
+            painter.drawEllipse(QRectF(3, 3, 8, 8));
+            painter.end();
+            return QIcon(dot);
+        }
         if (role != Qt::DisplayRole)
             return {};
 
@@ -163,7 +180,7 @@ public:
                 m_devices[targetRow] = desired.at(targetRow);
                 emit dataChanged(index(targetRow, 0),
                                  index(targetRow, ColumnCount - 1),
-                                 {Qt::DisplayRole, Qt::ToolTipRole});
+                                 {Qt::DisplayRole, Qt::ToolTipRole, Qt::DecorationRole});
             }
         }
     }
@@ -228,6 +245,11 @@ LiveDeviceListView::LiveDeviceListView(QWidget *parent)
     m_table->setAlternatingRowColors(true);
     m_table->setShowGrid(false);
     m_table->verticalHeader()->hide();
+    m_table->verticalHeader()->setDefaultSectionSize(36);
+    m_table->setWordWrap(false);
+    m_table->setTextElideMode(Qt::ElideRight);
+    m_table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_table->horizontalHeader()->setMinimumSectionSize(80);
     m_table->horizontalHeader()->setStretchLastSection(true);
     m_table->horizontalHeader()->setSectionResizeMode(AddressColumn, QHeaderView::ResizeToContents);
     m_table->horizontalHeader()->setSectionResizeMode(HostnameColumn, QHeaderView::Stretch);
@@ -282,6 +304,7 @@ void LiveDeviceListView::setShowUnverified(bool enabled)
 
 void LiveDeviceListView::selectDevice(const QString &ip)
 {
+    const bool wasSyncing = m_syncing;
     m_syncing = true;
     const int row = static_cast<LiveDeviceListModel *>(m_model)->rowForAddress(ip);
     m_selected = row >= 0 ? ip : QString();
@@ -294,7 +317,7 @@ void LiveDeviceListView::selectDevice(const QString &ip)
         m_table->clearSelection();
         m_table->setCurrentIndex({});
     }
-    m_syncing = false;
+    m_syncing = wasSyncing;
 }
 
 QString LiveDeviceListView::selectedDevice() const
