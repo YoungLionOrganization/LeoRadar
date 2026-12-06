@@ -37,12 +37,12 @@ QString deviceDescription(const Device &device)
 {
     QStringList lines{device.address.toString()};
     if (!device.hostname.isEmpty()) lines.append(device.hostname);
-    if (!device.macAddress.isEmpty()) lines.append(QStringLiteral("MAC: %1").arg(device.macAddress));
+    if (!device.macAddress.isEmpty()) lines.append(trTopology("MAC: %1").arg(device.macAddress));
     lines.append(device.reachability == DeviceReachability::Reachable
-        ? trTopology("Reachable")
-        : trTopology("Not currently verified"));
+        ? trTopology("Erişilebilir")
+        : trTopology("Şu anda doğrulanmadı"));
     if (device.notObservedInLatestScan)
-        lines.append(trTopology("Not observed in the latest completed scan"));
+        lines.append(trTopology("Son tamamlanan taramada gözlemlenmedi"));
     return lines.join(QLatin1Char('\n'));
 }
 }
@@ -62,9 +62,8 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setFrameShape(QFrame::NoFrame);
     setMinimumHeight(250);
-    setAccessibleName(trTopology("Live network topology"));
-    setAccessibleDescription(trTopology("Use the arrow keys to select devices. "
-        "Solid circles are reachable; muted dashed circles are not currently verified."));
+    setAccessibleName(trTopology("Canlı ağ topolojisi"));
+    setAccessibleDescription(trTopology("Cihaz seçmek için ok tuşlarını kullanın. Düz çizgili bağlantılar erişilebilir, soluk kesikli bağlantılar doğrulanmamış cihazları gösterir."));
     m_scene->setSceneRect(-640, -520, 1280, 1040);
     m_hubCircle = new QGraphicsEllipseItem(-HubRadius, -HubRadius,
                                             HubRadius * 2, HubRadius * 2);
@@ -94,9 +93,8 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
         if (!m_fitting) m_userZoomed = true;
     });
     refreshPalette();
-    updateHub(trTopology("Gateway not detected\nScope anchor"),
-              trTopology("No usable default gateway was identified for the selected interface. "
-                 "This is a neutral scope anchor, not a router."));
+    updateHub(trTopology("Ağ geçidi bulunamadı\nKapsam merkezi"),
+              trTopology("Seçili arayüz için kullanılabilir varsayılan ağ geçidi bulunamadı. Bu bir yönlendirici değil, tarafsız kapsam merkezidir."));
 }
 
 LiveTopologyView::~LiveTopologyView()
@@ -160,17 +158,14 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
     QString hubLabel;
     QString hubTip;
     if (gateways.size() == 1) {
-        hubLabel = trTopology("Router / gateway\n%1").arg(gateways.first());
-        hubTip = trTopology("Gateway identified from the selected interface's default route. "
-                    "The spokes are logical monitoring associations, not physical-link evidence.");
+        hubLabel = trTopology("Yönlendirici / ağ geçidi\n%1").arg(gateways.first());
+        hubTip = trTopology("Ağ geçidi seçili arayüzün varsayılan rotasından belirlendi. Çizgiler fiziksel bağlantı kanıtı değil, mantıksal izleme ilişkileridir.");
     } else if (gateways.size() > 1) {
-        hubLabel = trTopology("Multiple gateways\n%1 routes").arg(gateways.size());
-        hubTip = trTopology("More than one usable gateway route exists for this scope. "
-                    "The center represents the monitoring scope, not one physical router.");
+        hubLabel = trTopology("Birden fazla ağ geçidi\n%1 rota").arg(gateways.size());
+        hubTip = trTopology("Bu kapsamda birden fazla kullanılabilir ağ geçidi rotası var. Merkez tek bir fiziksel yönlendiriciyi değil izleme kapsamını temsil eder.");
     } else {
-        hubLabel = trTopology("Gateway not detected\nScope anchor");
-        hubTip = trTopology("No usable default gateway was identified for the selected interface. "
-                    "This is a neutral scope anchor, not a router.");
+        hubLabel = trTopology("Ağ geçidi bulunamadı\nKapsam merkezi");
+        hubTip = trTopology("Seçili arayüz için kullanılabilir varsayılan ağ geçidi bulunamadı. Bu bir yönlendirici değil, tarafsız kapsam merkezidir.");
     }
     const QRectF previousHubBounds = m_hub->boundingRect();
     updateHub(hubLabel, hubTip);
@@ -220,8 +215,8 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
         updateEdge(ip, m_positions.value(ip), online);
     }
     m_summary = current.isEmpty()
-        ? trTopology("No devices detected in this scope")
-        : trTopology("%1 devices · %2 reachable · %3 unverified")
+        ? trTopology("Bu kapsamda cihaz bulunamadı")
+        : trTopology("%1 cihaz · %2 erişilebilir · %3 doğrulanmadı")
               .arg(current.size()).arg(reachable).arg(unverified);
     m_monitoringActive = monitoringActive;
     if (geometryChanged)
@@ -268,6 +263,9 @@ QString LiveTopologyView::selectedDevice() const { return m_selected; }
 
 void LiveTopologyView::retranslate()
 {
+    setAccessibleName(trTopology("Canlı ağ topolojisi"));
+    setAccessibleDescription(trTopology("Cihaz seçmek için ok tuşlarını kullanın. Düz çizgili bağlantılar erişilebilir, soluk kesikli bağlantılar doğrulanmamış cihazları gösterir."));
+    for (auto *edge : m_edges) edge->setToolTip(trTopology("Mantıksal izleme ilişkisi · Fiziksel bağlantı değil"));
     setSnapshot(m_lastDevices, m_scope, m_prefix, m_interfaceIndex, m_lastRoutes, m_monitoringActive);
 }
 QString LiveTopologyView::summary() const { return m_summary; }
@@ -444,7 +442,7 @@ void LiveTopologyView::updateEdge(const QString &ip, const QPointF &position, bo
     if (!edge) {
         edge = m_scene->addLine(QLineF(QPointF(0, 0), position));
         edge->setZValue(-1);
-        edge->setToolTip(trTopology("Logical monitoring association · not a physical connection"));
+        edge->setToolTip(trTopology("Mantıksal izleme ilişkisi · Fiziksel bağlantı değil"));
         m_edges.insert(ip, edge);
     }
     edge->setLine(QLineF(0, 0, position.x(), position.y()));

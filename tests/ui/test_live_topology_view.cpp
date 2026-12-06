@@ -25,9 +25,9 @@ private slots:
 
         view.setSnapshot({online, unverified}, QHostAddress(QStringLiteral("192.168.10.0")),
                          24, 0, {}, true);
-        QVERIFY(view.summary().contains(QStringLiteral("2 devices")));
-        QVERIFY(view.summary().contains(QStringLiteral("1 reachable")));
-        QVERIFY(view.summary().contains(QStringLiteral("1 unverified")));
+        QVERIFY(view.summary().contains(QStringLiteral("2 cihaz")));
+        QVERIFY(view.summary().contains(QStringLiteral("1 erişilebilir")));
+        QVERIFY(view.summary().contains(QStringLiteral("1 doğrulanmadı")));
         QCOMPARE(view.selectedDevice(), QString());
     }
 
@@ -38,7 +38,7 @@ private slots:
         device.address = QHostAddress(QStringLiteral("192.168.40.10"));
         device.reachability = DeviceReachability::Reachable;
         view.setSnapshot({device}, QHostAddress(), -1, 0, {}, false);
-        QVERIFY(view.summary().contains(QStringLiteral("No devices detected")));
+        QVERIFY(view.summary().contains(QStringLiteral("Bu kapsamda cihaz bulunamadı")));
     }
 
     void preservesSelectionAcrossIncrementalUpdates()
@@ -113,7 +113,7 @@ private slots:
         QVERIFY(items.size() >= 2);
         const bool gatewayEvidence = std::any_of(items.cbegin(), items.cend(),
             [](QGraphicsItem *item) {
-                return item->toolTip().contains(QStringLiteral("selected interface"));
+                return item->toolTip().contains(QStringLiteral("seçili arayüz"));
             });
         QVERIFY(gatewayEvidence);
     }
@@ -160,11 +160,11 @@ private slots:
         const auto items = view.scene()->items();
         const bool selectedGatewayEvidence = std::any_of(items.cbegin(), items.cend(),
             [](QGraphicsItem *item) {
-                return item->toolTip().contains(QStringLiteral("Gateway identified from the selected interface"));
+                return item->toolTip().contains(QStringLiteral("Gateway identified from the seçili arayüz"));
             });
         const bool multipleGatewayEvidence = std::any_of(items.cbegin(), items.cend(),
             [](QGraphicsItem *item) {
-                return item->toolTip().contains(QStringLiteral("More than one usable gateway"));
+                return item->toolTip().contains(QStringLiteral("birden fazla kullanılabilir ağ geçidi"));
             });
         QVERIFY(selectedGatewayEvidence);
         QVERIFY(!multipleGatewayEvidence);
@@ -189,7 +189,7 @@ private slots:
         const auto items = view.scene()->items();
         const bool multipleGatewayEvidence = std::any_of(items.cbegin(), items.cend(),
             [](QGraphicsItem *item) {
-                return item->toolTip().contains(QStringLiteral("More than one usable gateway"));
+                return item->toolTip().contains(QStringLiteral("birden fazla kullanılabilir ağ geçidi"));
             });
         QVERIFY(multipleGatewayEvidence);
     }

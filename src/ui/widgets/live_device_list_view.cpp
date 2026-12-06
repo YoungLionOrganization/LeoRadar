@@ -63,7 +63,7 @@ public:
             if (!device.hostname.isEmpty()) details.append(device.hostname);
             if (!device.vendor.isEmpty()) details.append(device.vendor);
             if (!device.macAddress.isEmpty())
-                details.append(QStringLiteral("MAC: %1").arg(device.macAddress));
+                details.append(trList("MAC: %1").arg(device.macAddress));
             details.append(statusText(device));
             return details.join(QLatin1Char('\n'));
         }
@@ -308,6 +308,8 @@ void LiveDeviceListView::retranslate()
     m_table->setAccessibleDescription(trList(
         "Cihaz ayrıntılarını görmek için bir satır seçin. Liste, topoloji görünümüyle aynı canlı envanteri kullanır."));
     m_model->headerDataChanged(Qt::Horizontal, 0, ColumnCount - 1);
+    if (m_model->rowCount() > 0)
+        m_model->dataChanged(m_model->index(0, 0), m_model->index(m_model->rowCount()-1, ColumnCount-1), {Qt::DisplayRole, Qt::ToolTipRole});
     updateEmptyState();
 }
 

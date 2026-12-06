@@ -14,7 +14,6 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLocale>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QVBoxLayout>
@@ -83,7 +82,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     m_interval->setObjectName("WorkspaceInterval");
     m_interval->setRange(1, 300);
     m_interval->setValue(5);
-    m_interval->setSuffix(QStringLiteral(" s"));
+    m_interval->setSuffix(trWorkspace(" s"));
     m_interval->setFixedWidth(72);
     m_interval->setToolTip(trWorkspace("Tarama bittikten sonra beklenecek süre"));
     intervalLabel->setBuddy(m_interval);
@@ -107,7 +106,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     m_scope = makeCaption(QString(), sessionBar);
     m_scope->setObjectName("WorkspaceScope");
     m_scope->hide();
-    m_completedCycles = makeCaption(QStringLiteral("0 tur"), sessionBar);
+    m_completedCycles = makeCaption(trWorkspace("%1 tur").arg(0), sessionBar);
     m_completedCycles->setObjectName("WorkspaceCompletedCycles");
     m_completedCycles->hide();
     m_lastCompleted = makeCaption(QStringLiteral("—"), sessionBar);
@@ -135,7 +134,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     m_viewSwitcher->setMaximumWidth(105);
     viewLayout->addWidget(m_viewSwitcher);
 
-    m_topologySummary = makeCaption(trWorkspace("0 devices · 0 reachable · 0 unverified"), viewBar);
+    m_topologySummary = makeCaption(trWorkspace("%1 cihaz · %2 erişilebilir · %3 doğrulanmadı").arg(0).arg(0).arg(0), viewBar);
     m_topologySummary->setMaximumWidth(120);
     m_topologySummary->setObjectName("WorkspaceTopologySummary");
     viewLayout->addWidget(m_topologySummary);
@@ -294,11 +293,23 @@ void WorkspacePage::setSessionState(SessionDisplayState state, bool active, bool
 {
     m_active = active;
     m_startEnabled = startEnabled;
-    m_scope->setText(scope.isEmpty() ? QString() : scope);
-    m_scope->setToolTip(scope);
-    m_completedCycles->setText(QStringLiteral("%1 tur").arg(completedCycles));
+    m_sessionState = state;
+    m_sessionScope = scope;
+    m_remainingSeconds = remainingSeconds;
+    m_cycleCount = completedCycles;
+    m_lastCycleUtc = lastCompletedUtc;
+    renderSession();
+    updateControls();
+}
 
-    switch (state) {
+void WorkspacePage::renderSession()
+{
+    const auto locale = QLocale();
+    m_scope->setText(m_sessionScope);
+    m_scope->setToolTip(m_sessionScope);
+    m_completedCycles->setText(trWorkspace("%1 tur").arg(locale.toString(m_cycleCount)));
+
+    switch (m_sessionState) {
     case SessionDisplayState::Stopped:
         m_status->setText(trWorkspace("İzleme kapalı"));
         break;
@@ -309,23 +320,22 @@ void WorkspacePage::setSessionState(SessionDisplayState state, bool active, bool
         m_status->setText(trWorkspace("Tarama sürüyor"));
         break;
     case SessionDisplayState::Waiting:
-        m_status->setText(trWorkspace("Sonraki tarama %1 s").arg(remainingSeconds));
+        m_status->setText(trWorkspace("Sonraki tarama %1 s").arg(locale.toString(m_remainingSeconds)));
         break;
     case SessionDisplayState::Stopping:
         m_status->setText(trWorkspace("Durduruluyor…"));
         break;
     }
 
-    const QString lastText = lastCompletedUtc.isValid()
-        ? QLocale().toString(lastCompletedUtc.toLocalTime(), QLocale::ShortFormat)
+    const QString lastText = m_lastCycleUtc.isValid()
+        ? locale.toString(m_lastCycleUtc.toLocalTime(), QLocale::ShortFormat)
         : QStringLiteral("—");
     m_lastCompleted->setText(lastText);
-    m_lastCompleted->setToolTip(lastCompletedUtc.isValid()
-        ? QLocale().toString(lastCompletedUtc.toLocalTime(), QLocale::LongFormat) : QString());
+    m_lastCompleted->setToolTip(m_lastCycleUtc.isValid()
+        ? locale.toString(m_lastCycleUtc.toLocalTime(), QLocale::LongFormat) : QString());
     m_status->setToolTip(QStringLiteral("%1 · %2 · %3")
-        .arg(scope.isEmpty() ? trWorkspace("Ağ kapsamı yok") : scope,
+        .arg(m_sessionScope.isEmpty() ? trWorkspace("Ağ kapsamı yok") : m_sessionScope,
              m_completedCycles->text(), lastText));
-    updateControls();
 }
 
 void WorkspacePage::retranslate()
@@ -341,13 +351,25 @@ void WorkspacePage::retranslate()
     m_toggleButton->setText(m_active
         ? trWorkspace("Canlı izlemeyi durdur") : trWorkspace("Canlı izlemeyi başlat"));
     m_recordHistory->setText(trWorkspace("Geçmiş"));
+    m_recordHistory->setToolTip(trWorkspace("Etkin olduğunda tamamlanan her tur tarama geçmişine eklenir."));
+    m_interval->setLocale(QLocale());
+    m_interval->setSuffix(trWorkspace(" s"));
+    m_interval->setToolTip(trWorkspace("Tarama bittikten sonra beklenecek süre"));
+    m_interval->setAccessibleName(trWorkspace("ARALIK"));
+    m_interfaceSelector->setAccessibleName(trWorkspace("Canlı izleme için kullanılacak ağ arayüzü"));
+    m_interfaceSelector->setToolTip(m_interfaceSelector->count() ? m_interfaceSelector->currentData().toString() : trWorkspace("Etkin IPv4 ağ arayüzü bulunamadı"));
+    if (auto *fit = findChild<QPushButton *>(QStringLiteral("WorkspaceFitTopology"))) {
+        fit->setText(trWorkspace("Sığdır"));
+        fit->setToolTip(trWorkspace("Bütün topolojiyi görünüme sığdır"));
+    }
     m_showUnverified->setText(trWorkspace("Bilinmeyenler"));
     m_showUnverified->setToolTip(trWorkspace("Doğrulanamayan cihazları göster"));
     m_animateConnections->setText(trWorkspace("Animasyon"));
     m_animateConnections->setToolTip(trWorkspace("Bağlantı animasyonunu etkinleştir"));
     m_fullscreenButton->setText(m_fullscreen
         ? trWorkspace("Pencere moduna dön") : trWorkspace("Tam ekran"));
-    m_fullscreenButton->setToolTip(trWorkspace("Canlı izlemeyi tam ekranda görüntüle"));
+    m_fullscreenButton->setToolTip(m_fullscreen ? trWorkspace("Tam ekrandan çık") : trWorkspace("Canlı izlemeyi tam ekranda görüntüle"));
+    renderSession();
     if (auto *close = findChild<QPushButton *>(QStringLiteral("WorkspaceInspectorClose"))) {
         close->setToolTip(trWorkspace("Cihaz ayrıntılarını kapat"));
         close->setAccessibleName(trWorkspace("Cihaz ayrıntılarını kapat"));
@@ -452,12 +474,12 @@ void WorkspacePage::setSelectedDeviceDetails(const Device *device)
     }
     m_selectedDevice = *device;
     m_selectedDeviceDetails->setProperty("hasDevice", true);
-    const auto status = device->reachability == DeviceReachability::Reachable
-        ? trWorkspace("Erişilebilir") : trWorkspace("Şu anda doğrulanmadı");
+    const auto status = device->notObservedInLatestScan ? trWorkspace("Son tamamlanan taramada gözlemlenmedi")
+        : device->reachability == DeviceReachability::Reachable ? trWorkspace("Erişilebilir") : trWorkspace("Şu anda doğrulanmadı");
     QStringList lines{device->address.toString(), status};
     if (!device->hostname.isEmpty()) lines.append(device->hostname);
     if (!device->vendor.isEmpty()) lines.append(device->vendor);
-    if (!device->macAddress.isEmpty()) lines.append(QStringLiteral("MAC: %1").arg(device->macAddress));
+    if (!device->macAddress.isEmpty()) lines.append(trWorkspace("MAC: %1").arg(device->macAddress));
     m_selectedDeviceDetails->setText(lines.join(QLatin1Char('\n')));
     m_inspector->show();
     m_inspector->raise();

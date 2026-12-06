@@ -1,4 +1,7 @@
 #include "workspace_page.h"
+#include "../../src/ui/language_manager.h"
+#include <QSettings>
+#include <QTemporaryDir>
 #include "live_topology_view.h"
 
 #include <QAbstractItemModel>
@@ -16,6 +19,34 @@ class WorkspacePageTests final : public QObject
     Q_OBJECT
 
 private slots:
+    void retranslatesActiveSessionWithoutResettingState()
+    {
+        QTemporaryDir settings;
+        QVERIFY(settings.isValid());
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settings.path());
+        LanguageManager manager;
+        WorkspacePage page;
+        page.setIntervalSeconds(12);
+        page.setSessionState(WorkspacePage::SessionDisplayState::Waiting, true, false,
+                             QStringLiteral("192.168.1.0/24"), 4, 7, {});
+        for (const auto &locale : {"en", "az", "de", "ru", "tr"}) {
+            QVERIFY(manager.applyPreference(QString::fromLatin1(locale)));
+            page.retranslate();
+            const auto expected = QCoreApplication::translate("LeoRadar", "Sonraki tarama %1 s").arg(4);
+            QCOMPARE(page.findChild<QLabel *>("WorkspaceStatus")->text(), expected);
+            QCOMPARE(page.findChild<QLabel *>("WorkspaceCompletedCycles")->text(),
+                     QCoreApplication::translate("LeoRadar", "%1 tur").arg(7));
+            QCOMPARE(page.findChild<QSpinBox *>("WorkspaceInterval")->suffix(),
+                     QCoreApplication::translate("LeoRadar", " s"));
+            QCOMPARE(page.intervalSeconds(),12);
+            QVERIFY(!page.findChild<QSpinBox *>("WorkspaceInterval")->isEnabled());
+            QCOMPARE(page.findChild<LiveTopologyView *>()->accessibleName(),
+                     QCoreApplication::translate("LeoRadar", "Canlı ağ topolojisi"));
+        }
+        qApp->removeTranslator(&manager);
+    }
+
     void exposesSessionConfiguration()
     {
         WorkspacePage page;

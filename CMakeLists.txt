@@ -371,6 +371,9 @@ if(BUILD_TESTING)
     add_executable(leoradar-workspace-page-tests
         resources/younglion.qrc
         tests/ui/test_workspace_page.cpp
+        src/ui/language_manager.cpp
+        src/ui/language_manager.h
+        resources/leoradar.qrc
         src/ui/pages/workspace_page.cpp
         src/ui/pages/workspace_page.h
         src/ui/widgets/live_topology_view.cpp

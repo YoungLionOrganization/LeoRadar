@@ -57,6 +57,12 @@ signals:
 
 private:
     void updateControls();
+    void renderSession();
+    SessionDisplayState m_sessionState{SessionDisplayState::Stopped};
+    QString m_sessionScope;
+    int m_remainingSeconds{0};
+    quint64 m_cycleCount{0};
+    QDateTime m_lastCycleUtc;
     void handleTopologySelection(const QString &ip);
     void handleListSelection(const QString &ip);
 

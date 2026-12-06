@@ -183,6 +183,7 @@ bool LanguageManager::applyPreference(const QString &preference)
     if (!isEmpty())
         qApp->installTranslator(this);
     saveLanguage(preference);
+    QLocale::setDefault(QLocale(language));
     for (const auto &binding : m_bindings)
         binding();
     return true;
