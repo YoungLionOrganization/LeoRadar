@@ -95,6 +95,7 @@ private:
     void stopMotion();
     QPointF visualPosition(const QPointF &base) const;
     void updateVisualGeometry();
+    qreal radarExtent() const;
     void updateRenderer();
     void useCpuViewport();
 

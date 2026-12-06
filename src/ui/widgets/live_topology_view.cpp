@@ -8,6 +8,7 @@
 #include <QScreen>
 #include <QWindow>
 #include <QPaintEvent>
+#include <QSet>
 #ifdef LEORADAR_HAS_OPENGL_VIEWPORT
 #include <QOpenGLWidget>
 #include <QOpenGLContext>
@@ -59,6 +60,29 @@ QColor mixed(const QColor &a,const QColor &b,qreal amount)
 {
     return QColor::fromRgbF(a.redF()*(1-amount)+b.redF()*amount,
         a.greenF()*(1-amount)+b.greenF()*amount,a.blueF()*(1-amount)+b.blueF()*amount);
+}
+
+// Use palette-relative colors, preserving the Light/System themes while
+// lifting dark canvas, surfaces, and borders independently of effect strength.
+bool darkCanvas(const QPalette &p) { return p.color(QPalette::Base).lightness()<128; }
+QColor topologyBase(const QPalette &p)
+{
+    return darkCanvas(p)?mixed(p.color(QPalette::Base),QColor("#354052"),0.45)
+                        :mixed(p.color(QPalette::Base),QColor("#F5E9D0"),0.16);
+}
+QColor topologyGold(const QPalette &p)
+{
+    return darkCanvas(p)?mixed(p.color(QPalette::Highlight),QColor("#FFD978"),0.58)
+                        :mixed(p.color(QPalette::Highlight),QColor("#8F6416"),0.30);
+}
+QColor topologyMuted(const QPalette &p)
+{
+    return mixed(topologyBase(p),p.color(QPalette::Text),darkCanvas(p)?0.59:0.49);
+}
+QColor topologyText(const QPalette &p)
+{
+    return darkCanvas(p)?mixed(p.color(QPalette::Text),QColor("#FFF5E0"),0.40)
+                        :p.color(QPalette::Text);
 }
 
 QString deviceIcon(const Device &device)
@@ -285,7 +309,7 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
     if (geometryChanged) {
         qreal radius=HubRadius;
         for (const auto &pos:m_positions) radius=qMax(radius,QLineF(QPointF(),pos).length()+NodeRadius+32);
-        m_scene->setSceneRect(-radius-100,-radius-100,2*(radius+100),2*(radius+100));
+        m_scene->setSceneRect(-radius-70,-radius-70,2*(radius+70),2*(radius+70));
     }
     updateAnimationState();
     refreshVisibility();
@@ -474,13 +498,14 @@ void LiveTopologyView::updateHub(const QString &label, const QString &tooltip)
     m_hubLabel->setPos(-bounds.width()/2,1);
     m_hub->setToolTip(tooltip);
     const auto p=palette();
-    const auto accent=p.color(QPalette::Highlight);
+    const auto accent=topologyGold(p);
+    const auto base=topologyBase(p);
     QRadialGradient fill(QPointF(-20,-24),HubRadius*1.6);
-    fill.setColorAt(0,mixed(p.color(QPalette::Base),accent,0.27));
-    fill.setColorAt(1,mixed(p.color(QPalette::Base),accent,0.08));
+    fill.setColorAt(0,mixed(base,accent,darkCanvas(p)?0.36:0.16));
+    fill.setColorAt(1,mixed(base,accent,0.13));
     m_hubCircle->setBrush(fill);
-    m_hubCircle->setPen(QPen(accent,2.4));
-    m_hubLabel->setBrush(p.color(QPalette::Text));
+    m_hubCircle->setPen(QPen(accent,2.8));
+    m_hubLabel->setBrush(topologyText(p));
     const auto icon=youngLionIcon("network/router",accent).pixmap(24,24);
     m_hubIcon->setPixmap(icon);
     m_hubIcon->setPos(-12,-34);
@@ -527,7 +552,7 @@ void LiveTopologyView::updateNode(const Device &device, const QPointF &position)
             it->halo->setBrush(Qt::NoBrush);
             it->halo->setData(10, QStringLiteral("device-pulse"));
         }
-        QPen haloPen(online ? palette().color(QPalette::Highlight) : palette().color(QPalette::Mid), 2);
+        QPen haloPen(online ? topologyGold(palette()) : topologyMuted(palette()), 2.4);
         haloPen.setCosmetic(true);
         it->halo->setPen(haloPen);
         it->halo->setScale(1.0);
@@ -559,18 +584,18 @@ void LiveTopologyView::updateNode(const Device &device, const QPointF &position)
 void LiveTopologyView::styleNode(NodeItems &node)
 {
     const auto p=palette();
-    const auto accent=node.reachable?p.color(QPalette::Highlight):p.color(QPalette::Mid);
-    const auto base=p.color(QPalette::Base);
+    const auto accent=node.reachable?topologyGold(p):topologyMuted(p);
+    const auto base=topologyBase(p);
     QRadialGradient fill(QPointF(-18,-20),NodeRadius*1.5);
-    fill.setColorAt(0,mixed(base,accent,node.reachable?0.23:0.12));
-    fill.setColorAt(1,mixed(base,accent,0.04));
+    fill.setColorAt(0,mixed(base,accent,node.reachable?(darkCanvas(p)?0.30:0.12):0.15));
+    fill.setColorAt(1,mixed(base,accent,node.reachable?0.10:0.05));
     node.circle->setBrush(fill);
-    QPen border(node.group->isSelected()?p.color(QPalette::Text):accent,node.group->isSelected()?3:1.7,
+    QPen border(node.group->isSelected()?topologyText(p):accent,node.group->isSelected()?3.5:2.1,
         node.reachable?Qt::SolidLine:Qt::DashLine);
     border.setCosmetic(true);
     node.circle->setPen(border);
-    node.label->setBrush(p.color(QPalette::Text));
-    node.name->setBrush(mixed(p.color(QPalette::Text),base,0.25));
+    node.label->setBrush(topologyText(p));
+    node.name->setBrush(mixed(topologyText(p),base,0.15));
     node.statusDot->setPen(QPen(base,1.5));
     node.statusDot->setBrush(node.reachable?accent:base);
     if (!node.reachable) node.statusDot->setPen(QPen(accent,1.5));
@@ -600,16 +625,16 @@ void LiveTopologyView::updateEdge(const QString &ip, const QPointF &position, bo
         path.quadTo(position*0.52+normal*0.13,position);
     } else path.lineTo(position);
     edge->setPath(path);
-    QPen pen(reachable ? palette().color(QPalette::Highlight)
-                       : palette().color(QPalette::Mid),
-             reachable ? 2.0 : 1.3,
+    QPen pen(reachable ? topologyGold(palette())
+                       : topologyMuted(palette()),
+             reachable ? 2.5 : 1.5,
              reachable ? Qt::SolidLine : Qt::DashLine);
     pen.setCosmetic(true);
     if (reachable && m_visual.style!=TopologyStyle::Classic && m_visual.animatedLinks && m_monitoringActive && m_animationEnabled && m_detailMotion)
         pen.setDashPattern(m_visual.style==TopologyStyle::NeuralMesh?QList<qreal>{1.5,4,7,4}:QList<qreal>{5,4});
     pen.setDashOffset(m_dashOffset);
     auto edgeColor=pen.color();
-    edgeColor.setAlpha(reachable?210:105);
+    edgeColor.setAlpha(reachable?245:155);
     pen.setColor(edgeColor);
     edge->setPen(pen);
 }
@@ -617,14 +642,14 @@ void LiveTopologyView::updateEdge(const QString &ip, const QPointF &position, bo
 void LiveTopologyView::refreshPalette()
 {
     updateHub(m_hubText, m_hub->toolTip());
-    auto color = palette().color(QPalette::Highlight);
+    auto color = topologyGold(palette());
     QConicalGradient gradient(QPointF(0,0),0);
-    auto strong=color; strong.setAlpha(qRound(100*m_visual.intensity/100.0));
+    auto strong=color; strong.setAlpha(qRound(155*m_visual.intensity/100.0));
     auto clear=color; clear.setAlpha(0);
     gradient.setColorAt(0,strong); gradient.setColorAt(52.0/360.0,clear); gradient.setColorAt(1,clear);
     m_sweep->setBrush(gradient);
-    color.setAlpha(qRound(150*m_visual.intensity/100.0));
-    QPen ringPen(color,1); ringPen.setCosmetic(true);
+    color.setAlpha(qRound(210*m_visual.intensity/100.0));
+    QPen ringPen(color,1.6); ringPen.setCosmetic(true);
     m_radarRing->setPen(ringPen);
     m_radarRing->setBrush(Qt::NoBrush);
     for (auto it=m_nodes.begin();it!=m_nodes.end();++it) {
@@ -670,6 +695,9 @@ void LiveTopologyView::updateAnimationState()
     updateFrameBudget();
     m_sweep->setVisible(m_visual.style==TopologyStyle::RadarPulse && m_visual.intensity>0);
     m_radarRing->setVisible(m_visual.style==TopologyStyle::RadarPulse && m_visual.glow && m_visual.intensity>0);
+    // Sweep covers the first device orbit instead of stopping inside it.
+    m_sweep->setScale(radarExtent()/SweepRadius);
+    m_radarRing->setScale(radarExtent()/SweepRadius);
     if (!m_animationTimer.isActive()) {
         m_lastFrame=m_motionClock.elapsed();
         m_sampleStart=m_lastFrame;
@@ -706,7 +734,7 @@ void LiveTopologyView::advanceAnimation()
     m_lastFrame=now;
     m_phase+=dt*m_visual.speed/100.0;
     m_sweep->setRotation(std::fmod(m_phase*90,360.0));
-    m_radarRing->setOpacity(0.55+0.35*std::sin(m_phase*3));
+    m_radarRing->setOpacity(0.70+0.25*std::sin(m_phase*2.4));
     if (m_detailMotion) {
         m_dashOffset=std::fmod(m_phase*18,16.5);
         if (m_visual.orbit) updateVisualGeometry();
@@ -737,36 +765,61 @@ void LiveTopologyView::advanceAnimation()
 
 void LiveTopologyView::drawBackground(QPainter *painter,const QRectF &rect)
 {
-    QGraphicsView::drawBackground(painter,rect);
+    painter->fillRect(rect,topologyBase(palette()));
     if (m_visual.style==TopologyStyle::Classic) return;
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
     const auto p=palette();
-    const auto gold=p.color(QPalette::Highlight);
+    const auto gold=topologyGold(p);
     const qreal intensity=m_visual.intensity/100.0;
     const auto color=[&](int alpha) {auto value=gold;value.setAlpha(qBound(0,qRound(alpha*intensity),255));return value;};
     const auto phase=m_animationTimer.isActive()?m_phase:0;
     if (m_visual.glow) {
         QRadialGradient center(QPointF(0,0),qMax(qreal(320),qMin(qreal(1000),m_scene->sceneRect().width()/2)));
-        center.setColorAt(0,color(m_visual.style==TopologyStyle::AuroraDepth?65:28));
-        center.setColorAt(0.48,color(13));
+        center.setColorAt(0,color(m_visual.style==TopologyStyle::AuroraDepth?88:58));
+        center.setColorAt(0.48,color(27));
         center.setColorAt(1,color(0));
         painter->fillRect(rect,center);
     }
     painter->setBrush(Qt::NoBrush);
-    QPen grid(color(45),1);grid.setCosmetic(true);
+    QPen grid(color(78),1.2);grid.setCosmetic(true);
     if (m_visual.style==TopologyStyle::RadarPulse) {
+        const qreal extent=radarExtent();
         painter->setPen(grid);
-        for (qreal radius:{155.0,220.0,368.0,516.0})
+        for (qreal radius:{extent*0.25,extent*0.50,extent*0.75,extent})
             painter->drawEllipse(QPointF(),radius,radius);
-        QPen tick(color(75),1);tick.setCosmetic(true);painter->setPen(tick);
+        // Track real layout radii, without treating radius as distance.
+        QPen orbitPen(color(115),1.3,Qt::DotLine);orbitPen.setCosmetic(true);painter->setPen(orbitPen);
+        QSet<int> orbits;
+        for(const auto &pos:m_positions) {
+            const int radius=qRound(QLineF(QPointF(),pos).length());
+            if(radius<=extent && !orbits.contains(radius)) {
+                orbits.insert(radius);
+                painter->drawEllipse(QPointF(),radius,radius);
+            }
+        }
+        QPen tick(color(145),1.3);tick.setCosmetic(true);painter->setPen(tick);
         for (int i=0;i<72;++i) {
             const qreal angle=i*6.283185307179586/72;
             const QPointF unit(qCos(angle),qSin(angle));
-            painter->drawLine(unit*(i%6==0?147:152),unit*160);
+            painter->drawLine(unit*(extent-(i%6==0?13:5)),unit*(extent+3));
+        }
+        if (m_animationTimer.isActive()) {
+            const qreal angle=-phase*1.5707963267948966;
+            const QPointF unit(qCos(angle),qSin(angle));
+            QPen beam(color(230),2.2);beam.setCosmetic(true);painter->setPen(beam);
+            painter->drawLine(unit*(HubRadius+4),unit*extent);
+            if (m_visual.glow) {
+                for (int i=0;i<2;++i) {
+                    const qreal travel=std::fmod(phase*0.32+i*0.5,1.0);
+                    const qreal radius=HubRadius+travel*(extent-HubRadius);
+                    QPen wave(color(qRound(155*(1-travel))),2.3);wave.setCosmetic(true);
+                    painter->setPen(wave);painter->drawEllipse(QPointF(),radius,radius);
+                }
+            }
         }
     } else if (m_visual.style==TopologyStyle::NeuralMesh) {
-        QPen mesh(color(27),1);mesh.setCosmetic(true);painter->setPen(mesh);
+        QPen mesh(color(45),1);mesh.setCosmetic(true);painter->setPen(mesh);
         // Bounded decorative grid, not extra device links.
         const QRectF region=rect.intersected(QRectF(-1300,-1300,2600,2600));
         if (!region.isEmpty()) {
@@ -782,13 +835,25 @@ void LiveTopologyView::drawBackground(QPainter *painter,const QRectF &rect)
             const qreal offset=38*qSin(phase*0.35+i);
             band.moveTo(-760,y);
             band.cubicTo(-360,y-140+offset,300,y+150-offset,760,y-45);
-            QPen glow(color(9),24);glow.setCapStyle(Qt::RoundCap);
+            QPen glow(color(21),24);glow.setCapStyle(Qt::RoundCap);
             if (m_visual.glow) {painter->setPen(glow);painter->drawPath(band);}
-            QPen line(color(36),1.4);line.setCosmetic(true);painter->setPen(line);painter->drawPath(band);
+            QPen line(color(67),1.7);line.setCosmetic(true);painter->setPen(line);painter->drawPath(band);
         }
         painter->setPen(grid);
         for (qreal radius:{190.0,340.0,490.0})
             painter->drawEllipse(QRectF(-radius,-radius*0.65,2*radius,1.3*radius));
+    }
+    // Persistent bright link core with a soft outer light. Never add links
+    // between unrelated endpoints or interpret light as actual network traffic.
+    if (m_detailMotion && m_visual.glow && intensity>0) {
+        for (auto it=m_edges.cbegin();it!=m_edges.cend();++it) {
+            const auto node=m_nodes.constFind(it.key());
+            if (node==m_nodes.cend() || !node->reachable || !it.value()->isVisible()) continue;
+            const auto path=it.value()->path();
+            QPen glow(color(38),8);glow.setCosmetic(true);glow.setCapStyle(Qt::RoundCap);
+            painter->setPen(glow);painter->drawPath(path);
+            QPen core(color(110),1.4);core.setCosmetic(true);painter->setPen(core);painter->drawPath(path);
+        }
     }
     if (m_detailMotion && m_animationTimer.isActive() && m_visual.particles && intensity>0) {
         painter->setPen(Qt::NoPen);
@@ -800,8 +865,8 @@ void LiveTopologyView::drawBackground(QPainter *painter,const QRectF &rect)
             const qreal progress=0.12+0.76*std::fmod(phase*0.26+index++*0.137,1.0);
             const QPointF position=path.pointAtPercent(progress);
             if (!rect.contains(position)) continue;
-            if (m_visual.glow) {painter->setBrush(color(45));painter->drawEllipse(position,8,8);}
-            painter->setBrush(color(235));painter->drawEllipse(position,3.2,3.2);
+            if (m_visual.glow) {painter->setBrush(color(95));painter->drawEllipse(position,9,9);}
+            painter->setBrush(color(255));painter->drawEllipse(position,4,4);
         }
     }
     painter->restore();
@@ -901,4 +966,11 @@ void LiveTopologyView::paintEvent(QPaintEvent *event)
     QElapsedTimer timer;timer.start();
     QGraphicsView::paintEvent(event);
     if(m_animationTimer.isActive()) {++m_paints;m_paintCost+=timer.nsecsElapsed()/1000000.0;}
+}
+
+qreal LiveTopologyView::radarExtent() const
+{
+    qreal extent=BaseOrbit+NodeRadius+14;
+    for (const auto &pos:m_positions) extent=qMax(extent,QLineF(QPointF(),pos).length()+NodeRadius+14);
+    return qMin(qreal(660),extent);
 }

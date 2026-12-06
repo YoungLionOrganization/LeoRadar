@@ -396,3 +396,5 @@ The live monitoring workspace supports immediate Turkish, English, Azerbaijani, 
 Motion effects include short page/view transitions, button feedback and decorative live radar/device highlights. Settings → Reduce motion disables these effects without changing network monitoring.
 
 Choose Classic, Radar Pulse, Neural Mesh or Aurora Depth under Settings → Topology visualization or the live topology toolbar. Motion, orbital movement, particles, glow, link animation, speed and FPS are configurable. Optional experimental OpenGL viewport acceleration is available when Qt OpenGLWidgets is installed; CPU rendering remains the safe default.
+
+Topology FPS now defaults to **Automatic (display and load)**; the visualization dialog displays the current screen refresh rate and animation target. Radar Pulse includes a wider sweep, bright link cores, orbit tracks and expanding waves; all modes use higher-contrast palette-relative colors.

@@ -2,6 +2,7 @@
 
 #include <QNetworkInterface>
 #include <QGuiApplication>
+#include <QLineF>
 #include <QGraphicsScene>
 #include <QGraphicsItem>
 #include <QTest>
@@ -104,6 +105,23 @@ private slots:
         QCOMPARE(p.target(),30);
         p.configure(10,true);
         QCOMPARE(p.target(),10);
+    }
+
+    void radarSweepCoversDeviceOrbit()
+    {
+        LiveTopologyView view;
+        view.resize(720,520);view.show();
+        Device device;device.address=QHostAddress("192.168.18.10");
+        device.reachability=DeviceReachability::Reachable;
+        view.setSnapshot({device},QHostAddress("192.168.18.0"),24,0,{},true);
+        QGraphicsItem *sweep=nullptr,*node=nullptr;
+        for(auto *item:view.scene()->items()) {
+            if(item->data(10).toString()=="radar-sweep") sweep=item;
+            if(item->data(0).toString()==device.address.toString()) node=item;
+        }
+        QVERIFY(sweep&&node);
+        QVERIFY(sweep->scale()>1.0);
+        QVERIFY(sweep->scale()*155.0>QLineF(QPointF(),node->pos()).length());
     }
 
     void presentsUnknownGatewayWithoutInventingRouter()
