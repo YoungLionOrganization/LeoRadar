@@ -2,6 +2,7 @@
 
 #include "device.h"
 #include "network_topology.h"
+#include "topology_visual_options.h"
 
 #include <QGraphicsView>
 #include <QMap>
@@ -35,6 +36,8 @@ public:
                      int interfaceIndex, const QVector<TopologyRoute> &routes,
                      bool monitoringActive);
     void setAnimationEnabled(bool enabled);
+    void setVisualOptions(TopologyVisualOptions options);
+    TopologyVisualOptions visualOptions() const { return m_visual; }
     void setShowUnverified(bool enabled);
     void selectDevice(const QString &ip);
     QString selectedDevice() const;
@@ -46,6 +49,7 @@ signals:
     void deviceSelected(const QString &ip);
 
 protected:
+    void drawBackground(QPainter *painter, const QRectF &rect) override;
     void wheelEvent(QWheelEvent *event) override;
     void changeEvent(QEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
@@ -81,6 +85,8 @@ private:
     void advanceAnimation();
     void updateAnimationState();
     void stopMotion();
+    QPointF visualPosition(const QPointF &base) const;
+    void updateVisualGeometry();
 
     QGraphicsScene *m_scene{};
     QGraphicsItemGroup *m_hub{};
@@ -89,13 +95,16 @@ private:
     QGraphicsPixmapItem *m_hubIcon{};
     QString m_hubText;
     QMap<QString, NodeItems> m_nodes;
-    QMap<QString, QGraphicsLineItem *> m_edges;
+    QMap<QString, QGraphicsPathItem *> m_edges;
     QMap<QString, QPointF> m_positions;
     QTimer m_animationTimer;
     QElapsedTimer m_motionClock;
     QGraphicsPathItem *m_sweep{};
     QGraphicsEllipseItem *m_radarRing{};
     bool m_detailMotion{true};
+    TopologyVisualOptions m_visual;
+    qreal m_phase{0};
+    qint64 m_lastFrame{0};
     QHostAddress m_scope;
     int m_prefix{-1};
     int m_interfaceIndex{0};

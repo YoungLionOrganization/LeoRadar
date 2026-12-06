@@ -40,6 +40,33 @@ private slots:
         QVERIFY(!sweep->isVisible());
     }
 
+    void visualStylesPreserveDeviceSelectionAndRespectClassic()
+    {
+        LiveTopologyView view;
+        view.resize(720,520); view.show();
+        Device device;device.address=QHostAddress("192.168.15.10");
+        device.reachability=DeviceReachability::Reachable;
+        view.setSnapshot({device},QHostAddress("192.168.15.0"),24,0,{},true);
+        view.selectDevice(device.address.toString());
+        for (auto style:{TopologyStyle::NeuralMesh,TopologyStyle::AuroraDepth,TopologyStyle::Classic,TopologyStyle::RadarPulse}) {
+            auto options=view.visualOptions();options.style=style;options.speed=999;options.fps=17;
+            view.setVisualOptions(options);
+            QCOMPARE(view.selectedDevice(),device.address.toString());
+            QCOMPARE(view.visualOptions().speed,200);
+            QCOMPARE(view.visualOptions().fps,60);
+            for (auto *item:view.scene()->items())
+                if (item->data(10).toString()=="radar-sweep")
+                    QCOMPARE(item->isVisible(),style==TopologyStyle::RadarPulse);
+        }
+        view.setAnimationEnabled(false);
+        QGraphicsItem *node=nullptr;
+        for (auto *item:view.scene()->items()) if(item->data(0).toString()==device.address.toString()) node=item;
+        QVERIFY(node);
+        const auto position=node->pos();
+        QTest::qWait(100);
+        QCOMPARE(node->pos(),position);
+    }
+
     void presentsUnknownGatewayWithoutInventingRouter()
     {
         LiveTopologyView view;
