@@ -55,6 +55,38 @@ constexpr qreal OrbitStep = 148.0;
 constexpr int DetailedMotionLimit = 160;
 constexpr qreal SweepRadius = 155.0;
 constexpr qint64 PulseDurationMs = 650;
+constexpr int LinkSampleCount = 33;
+constexpr int RichNeuralLimit = 48;
+
+QPointF sampledPoint(const QVector<QPointF> &samples,qreal fraction)
+{
+    if (samples.isEmpty()) return {};
+    const qreal index=qBound(qreal(0),fraction,qreal(1))*(samples.size()-1);
+    const int left=qFloor(index);
+    const int right=qMin(left+1,int(samples.size()-1));
+    return samples[left]+(samples[right]-samples[left])*(index-left);
+}
+
+// Fixed decorative lattice: computed once, independent of network edges.
+const QPainterPath &neuralLattice()
+{
+    static const QPainterPath path=[] {
+        QPainterPath p;
+        constexpr qreal radius=32;
+        const qreal height=qSqrt(qreal(3))*radius;
+        for(int x=-13;x<=13;++x) for(int y=-13;y<=13;++y) {
+            const QPointF center(x*radius*1.5,(y+(qAbs(x)%2)*0.5)*height);
+            for(int k=0;k<6;++k) {
+                const qreal angle=k*1.0471975511965976;
+                const QPointF point=center+QPointF(qCos(angle),qSin(angle))*radius;
+                if(k==0)p.moveTo(point);else p.lineTo(point);
+            }
+            p.closeSubpath();
+        }
+        return p;
+    }();
+    return path;
+}
 
 QColor mixed(const QColor &a,const QColor &b,qreal amount)
 {
@@ -642,21 +674,34 @@ void LiveTopologyView::updateEdge(const QString &ip, const QPointF &position, bo
     QPainterPath path(QPointF(0,0));
     if (m_visual.style==TopologyStyle::NeuralMesh) {
         const QPointF normal(-base.y(),base.x());
-        path.cubicTo(base*0.30+normal*0.20,base*0.70-normal*0.13,base);
+        // Two smooth bends form one continuous logical spoke, not a second link.
+        const QPointF middle=base*0.52+normal*0.15;
+        path.cubicTo(base*0.20-normal*0.08,middle-base*0.16,middle);
+        path.cubicTo(middle+base*0.16,base*0.87+normal*0.04,base);
     } else if (m_visual.style==TopologyStyle::AuroraDepth) {
         const QPointF normal(-base.y(),base.x());
         path.quadTo(base*0.52+normal*0.13,base);
     } else path.lineTo(base);
-    if (edge->path()!=path) edge->setPath(path);
+    if (edge->path()!=path) {
+        edge->setPath(path);
+        if (auto node=m_nodes.find(ip);node!=m_nodes.end()) {
+            node->linkSamples.clear();
+            // Avoid per-frame Bezier evaluation and bound memory on large graphs.
+            node->linkSamples.reserve(LinkSampleCount);
+            for (int i=0;i<LinkSampleCount;++i)
+                node->linkSamples.append(path.pointAtPercent(qreal(i)/(LinkSampleCount-1)));
+        }
+    }
     edge->setRotation(orbitAngle()*180.0/3.14159265358979323846);
     QPen pen(reachable ? topologyGold(palette())
                        : topologyMuted(palette()),
              reachable ? 2.5 : 1.5,
              reachable ? Qt::SolidLine : Qt::DashLine);
     pen.setCosmetic(true);
-    if (reachable && m_visual.style!=TopologyStyle::Classic && m_visual.animatedLinks && m_monitoringActive && m_animationEnabled && m_detailMotion)
-        pen.setDashPattern(m_visual.style==TopologyStyle::NeuralMesh?QList<qreal>{1.5,4,7,4}:QList<qreal>{5,4});
-    pen.setDashOffset(m_dashOffset);
+    if (reachable && m_visual.style!=TopologyStyle::Classic && m_visual.style!=TopologyStyle::NeuralMesh
+        && m_visual.animatedLinks && m_monitoringActive && m_animationEnabled && m_detailMotion)
+        pen.setDashPattern({5,4});
+    if (pen.style()==Qt::CustomDashLine) pen.setDashOffset(m_dashOffset);
     auto edgeColor=pen.color();
     edgeColor.setAlpha(reachable?245:155);
     pen.setColor(edgeColor);
@@ -852,14 +897,26 @@ void LiveTopologyView::drawBackground(QPainter *painter,const QRectF &rect)
             }
         }
     } else if (m_visual.style==TopologyStyle::NeuralMesh) {
-        QPen mesh(color(45),1);mesh.setCosmetic(true);painter->setPen(mesh);
-        // Bounded decorative grid, not extra device links.
-        const QRectF region=rect.intersected(QRectF(-1300,-1300,2600,2600));
+        // Keep the mesh a clearly decorative backdrop, not a network graph.
+        const auto region=rect.intersected(QRectF(-650,-720,1300,1440));
         if (!region.isEmpty()) {
-            const int left=qFloor(region.left()/48)*48, top=qFloor(region.top()/48)*48;
-            for (int x=left;x<=region.right();x+=48) painter->drawLine(QPointF(x,region.top()),QPointF(x,region.bottom()));
-            for (int y=top;y<=region.bottom();y+=48) painter->drawLine(QPointF(region.left(),y),QPointF(region.right(),y));
+            painter->save();
+            painter->setClipRect(region,Qt::IntersectClip);
+            QPen mesh(color(43),1);mesh.setCosmetic(true);
+            painter->setPen(mesh);
+            painter->drawPath(neuralLattice());
+            painter->restore();
         }
+        QPen ring(color(130),1.8);ring.setCosmetic(true);
+        painter->setPen(ring);
+        const qreal radius=HubRadius+13;
+        const QRectF hubRing(-radius,-radius,2*radius,2*radius);
+        const int offset=qRound(std::fmod(phase*22,360.0)*16);
+        for(int i=0;i<6;++i)
+            painter->drawArc(hubRing,offset+i*60*16,36*16);
+        QPen outer(color(65),1);outer.setCosmetic(true);
+        painter->setPen(outer);
+        painter->drawEllipse(QPointF(),radius+12,radius+12);
     } else {
         // Layered aurora bands rendered in scene coordinates; no raster textures or large frame buffers.
         for (int i=0;i<4;++i) {
@@ -883,24 +940,49 @@ void LiveTopologyView::drawBackground(QPainter *painter,const QRectF &rect)
             const auto node=m_nodes.constFind(it.key());
             if (node==m_nodes.cend() || !node->reachable || !it.value()->isVisible()) continue;
             if (!it.value()->sceneBoundingRect().intersects(rect)) continue;
-            const auto path=it.value()->mapToScene(it.value()->path());
-            QPen glow(color(38),8);glow.setCosmetic(true);glow.setCapStyle(Qt::RoundCap);
+            painter->save();
+            painter->setWorldTransform(it.value()->sceneTransform(),true);
+            const auto path=it.value()->path();
+            QPen glow(color(m_visual.style==TopologyStyle::NeuralMesh?64:38),m_visual.style==TopologyStyle::NeuralMesh?11:8);glow.setCosmetic(true);glow.setCapStyle(Qt::RoundCap);
             painter->setPen(glow);painter->drawPath(path);
             QPen core(color(110),1.4);core.setCosmetic(true);painter->setPen(core);painter->drawPath(path);
+            painter->restore();
         }
     }
-    if (m_detailMotion && m_animationTimer.isActive() && m_visual.particles && intensity>0) {
-        painter->setPen(Qt::NoPen);
+    const bool neural=m_visual.style==TopologyStyle::NeuralMesh;
+    const bool trails=neural && m_visual.animatedLinks;
+    if (m_detailMotion && m_animationTimer.isActive() && (m_visual.particles||trails) && intensity>0) {
+        // Limit rich secondary trails on busy graphs; all real nodes remain visible.
+        const bool rich=neural && m_nodes.size()<=RichNeuralLimit && m_pacer.target()>=45;
         int index=0;
         for (auto it=m_edges.cbegin();it!=m_edges.cend();++it) {
             const auto node=m_nodes.constFind(it.key());
             if (node==m_nodes.cend() || !node->reachable || !it.value()->isVisible()) continue;
-            const auto path=it.value()->path();
-            const qreal progress=0.12+0.76*std::fmod(phase*0.26+index++*0.137,1.0);
-            const QPointF position=it.value()->mapToScene(path.pointAtPercent(progress));
-            if (!rect.contains(position)) continue;
-            if (m_visual.glow) {painter->setBrush(color(95));painter->drawEllipse(position,9,9);}
-            painter->setBrush(color(255));painter->drawEllipse(position,4,4);
+            const qreal seed=std::fmod(index++*0.137,1.0);
+            if (node->linkSamples.isEmpty() || !it.value()->sceneBoundingRect().intersects(rect)) continue;
+            for (int pulse=0;pulse<(rich?2:1);++pulse) {
+                const qreal travel=std::fmod(phase*(neural?0.34:0.26)+seed+pulse*0.5,1.0);
+                const qreal progress=0.12+0.76*travel;
+                const QPointF position=it.value()->mapToScene(sampledPoint(node->linkSamples,progress));
+                if (trails) {
+                    const qreal tail=qMax(qreal(0.12),progress-0.13);
+                    QPainterPath trail(it.value()->mapToScene(sampledPoint(node->linkSamples,tail)));
+                    for (int step=1;step<=5;++step)
+                        trail.lineTo(it.value()->mapToScene(sampledPoint(node->linkSamples,tail+(progress-tail)*step/5)));
+                    if (m_visual.glow && rich) {
+                        QPen haze(color(68),9);haze.setCosmetic(true);haze.setCapStyle(Qt::RoundCap);
+                        painter->setPen(haze);painter->setBrush(Qt::NoBrush);painter->drawPath(trail);
+                    }
+                    QPen light(color(245),3);light.setCosmetic(true);light.setCapStyle(Qt::RoundCap);
+                    painter->setPen(light);painter->setBrush(Qt::NoBrush);painter->drawPath(trail);
+                }
+                if (!m_visual.particles || !rect.adjusted(-10,-10,10,10).contains(position)) continue;
+                painter->setPen(Qt::NoPen);
+                if (m_visual.glow && (!neural||rich)) {
+                    painter->setBrush(color(95));painter->drawEllipse(position,9,9);
+                }
+                painter->setBrush(color(255));painter->drawEllipse(position,4,4);
+            }
         }
     }
     painter->restore();

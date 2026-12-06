@@ -10,6 +10,8 @@
 #include <QPointF>
 #include <QTimer>
 #include <QElapsedTimer>
+#include <QPalette>
+#include <QVector>
 
 class QGraphicsEllipseItem;
 class QGraphicsItemGroup;
@@ -79,6 +81,7 @@ private:
         QString hostname;
         QString vendor;
         QString description;
+        QVector<QPointF> linkSamples;
         bool styled{false};
         bool selectedStyle{false};
         bool reachable{false};

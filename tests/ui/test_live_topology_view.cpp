@@ -154,6 +154,30 @@ private slots:
         QVERIFY(QLineF(edge->mapToScene(path.currentPosition()),node->scenePos()).length()<0.01);
     }
 
+    void neuralMeshUsesOneContinuousSpokePerDevice()
+    {
+        LiveTopologyView view;
+        Device first;first.address=QHostAddress("192.168.70.10");
+        first.reachability=DeviceReachability::Reachable;
+        Device second;second.address=QHostAddress("192.168.70.11");
+        auto options=view.visualOptions();options.style=TopologyStyle::NeuralMesh;
+        view.setVisualOptions(options);
+        view.setSnapshot({first,second},QHostAddress("192.168.70.0"),24,0,{},false);
+        int links=0;
+        for (auto *item:view.scene()->items()) {
+            if(item->parentItem() || item->zValue()!=-1)continue;
+            auto *edge=qgraphicsitem_cast<QGraphicsPathItem *>(item);
+            if (!edge) continue;
+            ++links;
+            QCOMPARE(edge->path().elementCount(),7);
+            QVERIFY(edge->path().elementAt(0).isMoveTo());
+            QVERIFY(QLineF(QPointF(),edge->path().currentPosition()).length()>100);
+        }
+        QCOMPARE(links,2);
+        view.setAnimationEnabled(false);
+        QCOMPARE(view.animationTargetFps(),0);
+    }
+
     void presentsUnknownGatewayWithoutInventingRouter()
     {
         LiveTopologyView view;
