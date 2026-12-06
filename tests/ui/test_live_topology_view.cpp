@@ -1,6 +1,7 @@
 #include "live_topology_view.h"
 
 #include <QNetworkInterface>
+#include <QGuiApplication>
 #include <QGraphicsScene>
 #include <QGraphicsItem>
 #include <QTest>
@@ -65,6 +66,22 @@ private slots:
         const auto position=node->pos();
         QTest::qWait(100);
         QCOMPARE(node->pos(),position);
+    }
+
+    void cpuRendererRemainsUsableWhenGpuIsUnavailable()
+    {
+        LiveTopologyView view;
+        view.resize(600,500); view.show();
+        auto options=view.visualOptions();
+        options.renderer=TopologyRenderer::OpenGL;
+        view.setVisualOptions(options);
+        if (QGuiApplication::platformName().startsWith("offscreen")) {
+            QVERIFY(!view.gpuViewportActive());
+            QVERIFY(view.rendererStatus().contains("CPU"));
+        }
+        options.renderer=TopologyRenderer::Cpu;
+        view.setVisualOptions(options);
+        QVERIFY(!view.gpuViewportActive());
     }
 
     void presentsUnknownGatewayWithoutInventingRouter()

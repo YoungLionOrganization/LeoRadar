@@ -540,5 +540,14 @@
   "Efekt yoğunluğu": "Effektintensität",
   "FPS sınırı": "FPS-Limit",
   "Uygula": "Anwenden",
-  "İptal": "Abbrechen"
+  "İptal": "Abbrechen",
+  "Otomatik (CPU)": "Automatisch (CPU)",
+  "CPU — QPainter": "CPU — QPainter",
+  "OpenGL — Deneysel": "OpenGL — Experimentell",
+  "Çizim motoru": "Render-Engine",
+  "OpenGL yalnızca desteklenen oturumlarda denenir; başarısız olursa CPU çizimine dönülür.": "OpenGL wird nur in unterstützten Sitzungen versucht; bei Fehlern wird CPU-Rendering verwendet.",
+  "OpenGL etkin": "OpenGL aktiv",
+  "OpenGL hazırlanıyor": "OpenGL wird initialisiert",
+  "OpenGL kullanılamıyor · CPU": "OpenGL nicht verfügbar · CPU",
+  "CPU çizimi": "CPU-Rendering"
 }

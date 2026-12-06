@@ -4,6 +4,14 @@
 #include <QGraphicsPixmapItem>
 #include <QFontMetricsF>
 #include <QRadialGradient>
+#include <QGuiApplication>
+#ifdef LEORADAR_HAS_OPENGL_VIEWPORT
+#include <QOpenGLWidget>
+#include <QOpenGLContext>
+#include <QOffscreenSurface>
+#include <QSurfaceFormat>
+#include <QPointer>
+#endif
 
 #include <QGraphicsEllipseItem>
 #include <QGraphicsItemGroup>
@@ -294,10 +302,12 @@ void LiveTopologyView::setAnimationEnabled(bool enabled)
 void LiveTopologyView::setVisualOptions(TopologyVisualOptions options)
 {
     options.normalize();
+    if (options.renderer!=m_visual.renderer) m_gpuFailed=false;
     m_visual=options;
     m_detailMotion=m_nodes.size()<=(m_visual.adaptive?DetailedMotionLimit:320);
     refreshPalette();
     updateVisualGeometry();
+    updateRenderer();
     updateAnimationState();
     viewport()->update();
 }
@@ -372,6 +382,8 @@ void LiveTopologyView::keyPressEvent(QKeyEvent *event)
 void LiveTopologyView::showEvent(QShowEvent *event)
 {
     QGraphicsView::showEvent(event);
+    // Delay viewport replacement until the show event has completed.
+    QTimer::singleShot(0,this,[this] { updateRenderer(); });
     updateAnimationState();
 }
 
@@ -785,4 +797,64 @@ void LiveTopologyView::drawBackground(QPainter *painter,const QRectF &rect)
         }
     }
     painter->restore();
+}
+
+QString LiveTopologyView::rendererStatus() const
+{
+    if (m_gpuActive) return trTopology("OpenGL etkin");
+    if (m_gpuPending) return trTopology("OpenGL hazırlanıyor");
+    if (m_visual.renderer==TopologyRenderer::OpenGL && m_gpuFailed)
+        return trTopology("OpenGL kullanılamıyor · CPU");
+    return trTopology("CPU çizimi");
+}
+
+void LiveTopologyView::useCpuViewport()
+{
+    ++m_rendererGeneration;
+    if (m_gpuPending || m_gpuActive) {
+        m_gpuPending=false;
+        m_gpuActive=false;
+        setViewport(new QWidget);
+        setViewportUpdateMode(QGraphicsView::BoundingRectViewportUpdate);
+    }
+}
+
+void LiveTopologyView::updateRenderer()
+{
+    // Automatic is intentionally conservative until real desktop GPU
+    // compatibility is measured. Only explicit OpenGL selection probes it.
+    if (m_visual.renderer!=TopologyRenderer::OpenGL) {
+        useCpuViewport();
+        return;
+    }
+    if (!isVisible() || m_gpuActive || m_gpuPending || m_gpuFailed) return;
+#ifdef LEORADAR_HAS_OPENGL_VIEWPORT
+    const QString platform=QGuiApplication::platformName();
+    if (platform.startsWith("offscreen") || platform.startsWith("minimal") || platform=="vnc") {
+        m_gpuFailed=true;return;
+    }
+    QOpenGLContext probe;
+    if (!probe.create()) {m_gpuFailed=true;return;}
+    QOffscreenSurface surface;
+    surface.setFormat(probe.format());
+    surface.create();
+    if (!surface.isValid() || !probe.makeCurrent(&surface)) {m_gpuFailed=true;return;}
+    probe.doneCurrent();
+    const auto format=probe.format();
+    auto *gl=new QOpenGLWidget;
+    gl->setFormat(format);
+    m_gpuPending=true;
+    const quint64 generation=++m_rendererGeneration;
+    setViewport(gl);
+    setViewportUpdateMode(QGraphicsView::FullViewportUpdate);
+    const QPointer<QOpenGLWidget> guard(gl);
+    QTimer::singleShot(500,this,[this,guard,generation] {
+        if (generation!=m_rendererGeneration || !guard || viewport()!=guard.data()) return;
+        if (!isVisible()) {useCpuViewport();return;}
+        if (!guard->isValid()) {m_gpuFailed=true;useCpuViewport();return;}
+        m_gpuPending=false;m_gpuActive=true;
+    });
+#else
+    m_gpuFailed=true;
+#endif
 }

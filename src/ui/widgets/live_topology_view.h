@@ -38,6 +38,8 @@ public:
     void setAnimationEnabled(bool enabled);
     void setVisualOptions(TopologyVisualOptions options);
     TopologyVisualOptions visualOptions() const { return m_visual; }
+    QString rendererStatus() const;
+    bool gpuViewportActive() const { return m_gpuActive; }
     void setShowUnverified(bool enabled);
     void selectDevice(const QString &ip);
     QString selectedDevice() const;
@@ -87,6 +89,8 @@ private:
     void stopMotion();
     QPointF visualPosition(const QPointF &base) const;
     void updateVisualGeometry();
+    void updateRenderer();
+    void useCpuViewport();
 
     QGraphicsScene *m_scene{};
     QGraphicsItemGroup *m_hub{};
@@ -105,6 +109,10 @@ private:
     TopologyVisualOptions m_visual;
     qreal m_phase{0};
     qint64 m_lastFrame{0};
+    bool m_gpuActive{false};
+    bool m_gpuPending{false};
+    bool m_gpuFailed{false};
+    quint64 m_rendererGeneration{0};
     QHostAddress m_scope;
     int m_prefix{-1};
     int m_interfaceIndex{0};

@@ -540,5 +540,14 @@
   "Efekt yoğunluğu": "Интенсивность эффектов",
   "FPS sınırı": "Ограничение FPS",
   "Uygula": "Применить",
-  "İptal": "Отмена"
+  "İptal": "Отмена",
+  "Otomatik (CPU)": "Автоматически (CPU)",
+  "CPU — QPainter": "CPU — QPainter",
+  "OpenGL — Deneysel": "OpenGL — Экспериментально",
+  "Çizim motoru": "Движок отрисовки",
+  "OpenGL yalnızca desteklenen oturumlarda denenir; başarısız olursa CPU çizimine dönülür.": "OpenGL проверяется только в поддерживаемых сеансах; при сбое используется CPU.",
+  "OpenGL etkin": "OpenGL активен",
+  "OpenGL hazırlanıyor": "Инициализация OpenGL",
+  "OpenGL kullanılamıyor · CPU": "OpenGL недоступен · CPU",
+  "CPU çizimi": "Отрисовка CPU"
 }

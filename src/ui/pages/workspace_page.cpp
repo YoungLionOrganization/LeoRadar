@@ -191,6 +191,8 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     auto *visualButton=new QPushButton(trWorkspace("Görselleştirme"),viewBar);
     visualButton->setObjectName("WorkspaceVisualization");
     visualButton->setIcon(youngLionIcon("interface/settings"));
+    visualButton->setFixedWidth(34);
+    if (!visualButton->icon().isNull()) visualButton->setText(QString());
     m_viewOptionsLayout->addWidget(visualButton);
     connect(visualButton,&QPushButton::clicked,this,&WorkspacePage::openTopologySettings);
 
@@ -440,7 +442,8 @@ void WorkspacePage::retranslate()
     m_showUnverified->setText(trWorkspace("Bilinmeyenler"));
     m_showUnverified->setToolTip(trWorkspace("Doğrulanamayan cihazları göster"));
     if (auto *visual=findChild<QPushButton *>(QStringLiteral("WorkspaceVisualization"))) {
-        visual->setText(trWorkspace("Görselleştirme"));
+        visual->setText(visual->icon().isNull()?trWorkspace("Görselleştirme"):QString());
+        visual->setAccessibleName(trWorkspace("Görselleştirme"));
         visual->setToolTip(trWorkspace("Topoloji görünümünü ve efektlerini düzenle"));
     }
     m_animateConnections->setText(trWorkspace("Animasyon"));
@@ -618,6 +621,7 @@ void WorkspacePage::updateControls()
         m_toggleButton->setProperty("iconKey", iconKey);
     }
     m_toggleButton->setAccessibleName(m_toggleButton->text());
+    m_toggleButton->setMinimumWidth(qMax(130,m_toggleButton->sizeHint().width()));
     m_toggleButton->setEnabled((m_active || m_startEnabled) && m_sessionState != SessionDisplayState::Stopping);
     m_interval->setEnabled(!m_active && m_startEnabled);
     m_recordHistory->setEnabled(!m_active && m_startEnabled);
@@ -718,6 +722,17 @@ void WorkspacePage::openTopologySettings()
     for (int value:{30,60,120,144}) fps->addItem(QString::number(value),value);
     fps->setCurrentIndex(fps->findData(options.fps));
     form->addRow(trWorkspace("FPS sınırı"),fps);
+    auto *renderer=new QComboBox(&dialog);
+    renderer->setObjectName("TopologyRenderer");
+    renderer->addItem(trWorkspace("Otomatik (CPU)"),int(TopologyRenderer::Automatic));
+    renderer->addItem(trWorkspace("CPU — QPainter"),int(TopologyRenderer::Cpu));
+    renderer->addItem(trWorkspace("OpenGL — Deneysel"),int(TopologyRenderer::OpenGL));
+    renderer->setCurrentIndex(renderer->findData(int(options.renderer)));
+    form->addRow(trWorkspace("Çizim motoru"),renderer);
+    auto *rendererHint=new QLabel(m_topology->rendererStatus(),&dialog);
+    rendererHint->setWordWrap(true);layout->addWidget(rendererHint);
+    auto *gpuHint=new QLabel(trWorkspace("OpenGL yalnızca desteklenen oturumlarda denenir; başarısız olursa CPU çizimine dönülür."),&dialog);
+    gpuHint->setWordWrap(true);layout->addWidget(gpuHint);
     auto *buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);
     buttons->button(QDialogButtonBox::Ok)->setText(trWorkspace("Uygula"));
     buttons->button(QDialogButtonBox::Cancel)->setText(trWorkspace("İptal"));
@@ -736,6 +751,7 @@ void WorkspacePage::openTopologySettings()
     updateEnabled();
     if(dialog.exec()!=QDialog::Accepted) return;
     options.style=TopologyStyle(mode->currentData().toInt());
+    options.renderer=TopologyRenderer(renderer->currentData().toInt());
     options.orbit=orbit->isChecked();options.particles=particles->isChecked();
     options.glow=glow->isChecked();options.animatedLinks=links->isChecked();
     options.adaptive=adaptive->isChecked();options.speed=speed->value();

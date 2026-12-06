@@ -3,9 +3,11 @@
 #include <QSettings>
 
 enum class TopologyStyle { Classic=0, RadarPulse=1, NeuralMesh=2, AuroraDepth=3 };
+enum class TopologyRenderer { Automatic=0, Cpu=1, OpenGL=2 };
 
 struct TopologyVisualOptions {
     TopologyStyle style{TopologyStyle::RadarPulse};
+    TopologyRenderer renderer{TopologyRenderer::Automatic};
     bool orbit{true};
     bool particles{true};
     bool glow{true};
@@ -17,6 +19,7 @@ struct TopologyVisualOptions {
     static TopologyVisualOptions load() {
         QSettings s; TopologyVisualOptions v;
         v.style=TopologyStyle(s.value("topology/style",0).toInt());
+        v.renderer=TopologyRenderer(s.value("topology/renderer",0).toInt());
         v.orbit=s.value("topology/orbit",true).toBool();
         v.particles=s.value("topology/particles",true).toBool();
         v.glow=s.value("topology/glow",true).toBool();
@@ -29,6 +32,7 @@ struct TopologyVisualOptions {
     }
     void save() const {
         QSettings s;s.setValue("topology/style",int(style));
+        s.setValue("topology/renderer",int(renderer));
         s.setValue("topology/orbit",orbit);s.setValue("topology/particles",particles);
         s.setValue("topology/glow",glow);s.setValue("topology/animatedLinks",animatedLinks);
         s.setValue("topology/adaptive",adaptive);s.setValue("topology/speed",speed);
@@ -36,6 +40,7 @@ struct TopologyVisualOptions {
     }
     void normalize() {
         if (int(style)<0 || int(style)>3) style=TopologyStyle::Classic;
+        if (int(renderer)<0 || int(renderer)>2) renderer=TopologyRenderer::Automatic;
         speed=qBound(25,speed,200);
         intensity=qBound(0,intensity,100);
         if (fps!=30 && fps!=60 && fps!=120 && fps!=144) fps=60;

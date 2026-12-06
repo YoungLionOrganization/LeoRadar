@@ -8,7 +8,14 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network Concurrent Svg)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network Concurrent Svg OPTIONAL_COMPONENTS OpenGLWidgets)
+option(LEORADAR_OPENGL_VIEWPORT "Enable optional OpenGL topology viewport" ON)
+function(leoradar_enable_topology_gpu target)
+    if(LEORADAR_OPENGL_VIEWPORT AND TARGET Qt6::OpenGLWidgets)
+        target_link_libraries(${target} PRIVATE Qt6::OpenGLWidgets)
+        target_compile_definitions(${target} PRIVATE LEORADAR_HAS_OPENGL_VIEWPORT=1)
+    endif()
+endfunction()
 include(GNUInstallDirs)
 option(LEORADAR_DEPLOY_QT "Bundle Qt runtime for Windows/macOS release archives" OFF)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/releases/release.json" LEORADAR_RELEASE_METADATA)
@@ -130,6 +137,7 @@ target_include_directories(leoradar PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/theme
 )
 target_link_libraries(leoradar PRIVATE leoradar_core Qt6::Widgets Qt6::Concurrent Qt6::Svg)
+leoradar_enable_topology_gpu(leoradar)
 leoradar_enable_warnings(leoradar)
 
 target_compile_definitions(leoradar PRIVATE LEORADAR_VERSION="${LEORADAR_DISPLAY_VERSION}")
@@ -393,6 +401,7 @@ if(BUILD_TESTING)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/widgets
     )
     target_link_libraries(leoradar-workspace-page-tests PRIVATE leoradar_core Qt6::Widgets Qt6::Test Qt6::Svg)
+    leoradar_enable_topology_gpu(leoradar-workspace-page-tests)
     leoradar_enable_warnings(leoradar-workspace-page-tests)
     add_test(NAME ui-workspace-page-tests COMMAND leoradar-workspace-page-tests)
     set_tests_properties(ui-workspace-page-tests PROPERTIES
@@ -410,6 +419,7 @@ if(BUILD_TESTING)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/widgets
     )
     target_link_libraries(leoradar-live-topology-view-tests PRIVATE leoradar_core Qt6::Widgets Qt6::Test Qt6::Svg)
+    leoradar_enable_topology_gpu(leoradar-live-topology-view-tests)
     leoradar_enable_warnings(leoradar-live-topology-view-tests)
     add_test(NAME ui-live-topology-view-tests COMMAND leoradar-live-topology-view-tests)
     set_tests_properties(ui-live-topology-view-tests PROPERTIES
