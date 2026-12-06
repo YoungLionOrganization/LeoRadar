@@ -2,6 +2,7 @@
 #include "../widgets/live_topology_view.h"
 #include "../widgets/live_device_list_view.h"
 #include "../widgets/younglion_icons.h"
+#include "../widgets/motion.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -200,7 +201,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     surfaceLayout->setContentsMargins(0, 0, 0, 0);
     surfaceLayout->setSpacing(0);
 
-    m_viewStack = new QStackedWidget(topologySurface);
+    m_viewStack = new Motion::Stack(topologySurface);
     m_viewStack->setObjectName("WorkspaceLiveViewStack");
     m_topology = new LiveTopologyView(m_viewStack);
     m_deviceList = new LiveDeviceListView(m_viewStack);
@@ -271,12 +272,12 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     });
     connect(m_animateConnections, &QCheckBox::toggled, this, [this](bool enabled) {
         QSettings().setValue("monitor/animateConnections", enabled);
-        m_topology->setAnimationEnabled(enabled);
+        m_topology->setAnimationEnabled(enabled && !m_reducedMotion);
     });
     connect(fitButton, &QPushButton::clicked, m_topology, &LiveTopologyView::fitTopology);
     connect(m_viewSwitcher, qOverload<int>(&QComboBox::currentIndexChanged),
             this, [this, fitButton](int index) {
-        m_viewStack->setCurrentIndex(index);
+        m_viewStack->switchTo(index);
         fitButton->setVisible(index == 0);
         m_animateConnections->setVisible(index == 0);
         updateResponsiveLayout();
@@ -294,7 +295,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
         emit fullscreenToggled(!m_fullscreen);
     });
 
-    m_topology->setAnimationEnabled(m_animateConnections->isChecked());
+    m_topology->setAnimationEnabled(m_animateConnections->isChecked() && !m_reducedMotion);
     m_topology->setShowUnverified(m_showUnverified->isChecked());
 
     connect(m_toggleButton, &QPushButton::clicked, this, [this] {
@@ -622,4 +623,12 @@ void WorkspacePage::updateResponsiveLayout()
     const auto viewDirection = width() >= 1050 && horizontalFits(m_viewControlsLayout)
         ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom;
     if (m_viewControlsLayout->direction() != viewDirection) m_viewControlsLayout->setDirection(viewDirection);
+}
+
+void WorkspacePage::setReducedMotion(bool enabled)
+{
+    m_reducedMotion = enabled;
+    if (enabled) m_viewStack->cancelTransition();
+    m_animateConnections->setEnabled(!enabled);
+    m_topology->setAnimationEnabled(m_animateConnections->isChecked() && !enabled);
 }

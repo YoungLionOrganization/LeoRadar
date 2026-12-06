@@ -518,5 +518,7 @@
   "Bu kapsamda birden fazla kullanılabilir ağ geçidi rotası var. Merkez tek bir fiziksel yönlendiriciyi değil izleme kapsamını temsil eder.": "Für diesen Bereich existieren mehrere verwendbare Gateway-Routen. Das Zentrum stellt den Überwachungsbereich dar, keinen einzelnen physischen Router.",
   "%1 cihaz · %2 erişilebilir · %3 doğrulanmadı": "%1 Geräte · %2 erreichbar · %3 ungeprüft",
   "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Logische Überwachungsbeziehung · keine physische Verbindung",
-  "Son tur: %1": "Letzte Runde: %1"
+  "Son tur: %1": "Letzte Runde: %1",
+  "Hareketi azalt": "Bewegung reduzieren",
+  "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Seitenübergänge, Interaktionseffekte und Live-Topologie-Animationen reduzieren."
 }

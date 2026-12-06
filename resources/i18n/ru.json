@@ -518,5 +518,7 @@
   "Bu kapsamda birden fazla kullanılabilir ağ geçidi rotası var. Merkez tek bir fiziksel yönlendiriciyi değil izleme kapsamını temsil eder.": "Для этой области существует несколько доступных маршрутов через шлюзы. Центр обозначает область мониторинга, а не один физический маршрутизатор.",
   "%1 cihaz · %2 erişilebilir · %3 doğrulanmadı": "%1 устройств · %2 доступны · %3 не проверены",
   "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Логическая связь мониторинга · не физическое соединение",
-  "Son tur: %1": "Последний цикл: %1"
+  "Son tur: %1": "Последний цикл: %1",
+  "Hareketi azalt": "Уменьшить движение",
+  "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Уменьшает анимации переходов, взаимодействий и живой топологии."
 }

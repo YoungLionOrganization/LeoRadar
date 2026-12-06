@@ -122,6 +122,7 @@ qt_add_executable(leoradar
     resources/leoradar.qrc
     resources/younglion.qrc
     src/ui/widgets/younglion_icons.h
+    src/ui/widgets/motion.h
 )
 target_include_directories(leoradar PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -367,6 +368,12 @@ if(BUILD_TESTING)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 20
     )
+
+    add_executable(leoradar-motion-tests tests/ui/test_motion.cpp)
+    target_link_libraries(leoradar-motion-tests PRIVATE Qt6::Widgets Qt6::Test)
+    leoradar_enable_warnings(leoradar-motion-tests)
+    add_test(NAME ui-motion-tests COMMAND leoradar-motion-tests)
+    set_tests_properties(ui-motion-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 20)
 
     add_executable(leoradar-workspace-page-tests
         resources/younglion.qrc

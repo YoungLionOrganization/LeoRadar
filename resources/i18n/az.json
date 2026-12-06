@@ -518,5 +518,7 @@
   "Bu kapsamda birden fazla kullanılabilir ağ geçidi rotası var. Merkez tek bir fiziksel yönlendiriciyi değil izleme kapsamını temsil eder.": "Bu əhatə üçün birdən çox yararlı şlüz marşrutu mövcuddur. Mərkəz bir fiziki marşrutlaşdırıcını deyil, monitorinq əhatəsini göstərir.",
   "%1 cihaz · %2 erişilebilir · %3 doğrulanmadı": "%1 cihaz · %2 əlçatan · %3 yoxlanılmamış",
   "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Məntiqi monitorinq əlaqəsi · fiziki bağlantı deyil",
-  "Son tur: %1": "Son dövr: %1"
+  "Son tur: %1": "Son dövr: %1",
+  "Hareketi azalt": "Hərəkəti azalt",
+  "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Səhifə keçidlərini, qarşılıqlı təsir effektlərini və canlı topologiya animasiyalarını azaldır."
 }

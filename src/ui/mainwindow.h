@@ -17,7 +17,7 @@ class QComboBox;
 class QLabel;
 class QPushButton;
 class QProgressBar;
-class QStackedWidget;
+namespace Motion { class Stack; }
 class NavigationRail;
 class OverviewPage;
 class ScannerPage;
@@ -85,7 +85,7 @@ private:
     QPushButton *m_refreshButton{};
     QLabel *m_statusLabel{};
     QProgressBar *m_progress{};
-    QStackedWidget *m_pages{};
+    Motion::Stack *m_pages{};
     OverviewPage *m_overviewPage{};
     ScannerPage *m_scannerPage{};
     DevicesPage *m_devicesPage{};

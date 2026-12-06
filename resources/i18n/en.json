@@ -518,5 +518,7 @@
   "Bu kapsamda birden fazla kullanılabilir ağ geçidi rotası var. Merkez tek bir fiziksel yönlendiriciyi değil izleme kapsamını temsil eder.": "More than one usable gateway route exists for this scope. The center represents the monitoring scope, not one physical router.",
   "%1 cihaz · %2 erişilebilir · %3 doğrulanmadı": "%1 devices · %2 reachable · %3 unverified",
   "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Logical monitoring association · not a physical connection",
-  "Son tur: %1": "Last round: %1"
+  "Son tur: %1": "Last round: %1",
+  "Hareketi azalt": "Reduce motion",
+  "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Reduce page transitions, interaction effects and live topology animations."
 }

@@ -5,6 +5,7 @@
 #include "application/live_monitoring_controller.h"
 #include "shell/navigation_rail.h"
 #include "widgets/placeholder_page.h"
+#include "widgets/motion.h"
 #include "shell/status_footer.h"
 #include "shell/network_toolbar.h"
 #include "pages/overview_page.h"
@@ -90,7 +91,8 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     connect(m_liveController, &LiveMonitoringController::countdownChanged,
             this, [this] { updateLiveControls(); publishDesktopStatus(); });
 
-    m_pages = new QStackedWidget;
+    qApp->setProperty("leoradarReduceMotion", QSettings().value("appearance/reduceMotion", false).toBool());
+    m_pages = new Motion::Stack;
     m_workspaceLayout->addWidget(m_pages, 1);
 
     m_overviewPage = new OverviewPage;
@@ -204,6 +206,25 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     appearanceLayout->addStretch();
     appearanceLayout->addWidget(themeCombo);
     settingsLayout->addWidget(appearance);
+    auto *motionPanel = new QFrame(settings);
+    motionPanel->setObjectName("Panel");
+    auto *motionLayout = new QVBoxLayout(motionPanel);
+    motionLayout->setContentsMargins(16, 12, 16, 12);
+    auto *reduceMotion = new QCheckBox(QCoreApplication::translate("LeoRadar", "Hareketi azalt"), motionPanel);
+    reduceMotion->setObjectName("ReduceMotion");
+    reduceMotion->setChecked(Motion::reduced());
+    auto *motionHint = new QLabel(QCoreApplication::translate("LeoRadar", "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır."), motionPanel);
+    motionHint->setObjectName("MetricHint");
+    motionHint->setWordWrap(true);
+    motionLayout->addWidget(reduceMotion);
+    motionLayout->addWidget(motionHint);
+    settingsLayout->addWidget(motionPanel);
+    connect(reduceMotion, &QCheckBox::toggled, this, [this](bool enabled) {
+        qApp->setProperty("leoradarReduceMotion", enabled);
+        QSettings().setValue("appearance/reduceMotion", enabled);
+        if (enabled) { m_pages->cancelTransition(); Motion::cancel(this); }
+        if (m_workspacePage) m_workspacePage->setReducedMotion(enabled);
+    });
     auto *language = new QFrame(settings);
     language->setObjectName("Panel");
     auto *languageLayout = new QVBoxLayout(language);
@@ -289,6 +310,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     m_pages->addWidget(settings);
 
     m_workspacePage = new WorkspacePage;
+    m_workspacePage->setReducedMotion(Motion::reduced());
     m_workspaceTopologyTimer = new QTimer(this);
     m_workspaceTopologyTimer->setSingleShot(true);
     m_workspaceTopologyTimer->setInterval(80);
@@ -327,6 +349,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     m_workspaceLayout->addWidget(footer);
     root->addWidget(workspace, 1);
     setCentralWidget(central);
+    Motion::attachFeedback(central);
 
     connect(m_navigation, &NavigationRail::pageSelected, this, &MainWindow::navigateTo);
     auto *leaveLiveFullscreen = new QShortcut(QKeySequence(Qt::Key_Escape), this);
@@ -429,7 +452,7 @@ void MainWindow::navigateTo(int page)
         setLiveMonitoringFullscreen(false);
 
     const bool liveMonitoringPage = page == m_pages->indexOf(m_workspacePage);
-    m_pages->setCurrentIndex(page);
+    m_pages->switchTo(page);
     m_networkToolbar->setVisible(!liveMonitoringPage);
     m_statusFooter->setVisible(!liveMonitoringPage);
     m_workspaceLayout->setContentsMargins(

@@ -14,7 +14,7 @@ class QComboBox;
 class QLabel;
 class QPushButton;
 class QSpinBox;
-class QStackedWidget;
+namespace Motion { class Stack; }
 class QFrame;
 class QBoxLayout;
 class QResizeEvent;
@@ -48,6 +48,7 @@ public:
     int activeViewIndex() const;
     void setSelectedDeviceDetails(const Device *device);
     void setFullscreenMode(bool enabled);
+    void setReducedMotion(bool enabled);
     void setNetworkInterfaces(const QStringList &labels, const QStringList &cidrs, int currentIndex);
     void setSelectedInterfaceIndex(int index);
 
@@ -88,7 +89,8 @@ private:
     bool m_startEnabled{false};
     LiveTopologyView *m_topology{};
     LiveDeviceListView *m_deviceList{};
-    QStackedWidget *m_viewStack{};
+    Motion::Stack *m_viewStack{};
+    bool m_reducedMotion{false};
     QComboBox *m_viewSwitcher{};
     QString m_selectedDeviceIp;
     QLabel *m_topologySummary{};
