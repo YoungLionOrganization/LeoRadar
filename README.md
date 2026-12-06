@@ -304,7 +304,7 @@ Install a C++ compiler, CMake, Ninja or Make, the Qt 6 development packages for 
 ### Linux (CachyOS / Arch Linux)
 
 ```bash
-sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-svg iputils
+sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-svg iputils vulkan-headers
 
 git clone https://github.com/YoungLionOrganization/LeoRadar.git
 cd LeoRadar

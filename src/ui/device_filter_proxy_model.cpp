@@ -15,16 +15,28 @@ void DeviceFilterProxyModel::setSearchText(const QString &text)
     const QString normalized = text.trimmed();
     if (m_searchText == normalized)
         return;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    beginFilterChange();
+    m_searchText = normalized;
+    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+#else
     m_searchText = normalized;
     invalidateFilter();
+#endif
 }
 
 void DeviceFilterProxyModel::setStatusFilter(const QString &status)
 {
     if (m_statusFilter == status)
         return;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    beginFilterChange();
+    m_statusFilter = status;
+    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+#else
     m_statusFilter = status;
     invalidateFilter();
+#endif
 }
 
 bool DeviceFilterProxyModel::filterAcceptsRow(

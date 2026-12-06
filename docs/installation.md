@@ -25,3 +25,7 @@ YoungLionAssets icons use Qt SVG; source builds require the distribution Qt SVG 
 ## Build or update from a checkout (Linux/macOS)
 
 Install CMake, a C++ compiler, Ninja (optional), Qt Base and Qt SVG development packages. From the repository root, use `bash build.sh` for configure/build/test/run, or `bash build.sh --no-run` for CI. To update: `git pull --ff-only origin main && bash build.sh`. The script fails immediately on a configure/build/test failure and does not remove existing build files. If a cache is incompatible, use a new directory with `env LEORADAR_BUILD_DIR="$PWD/build-clean" bash build.sh`.
+
+### Qt development diagnostics
+
+The filter proxy uses beginFilterChange/endFilterChange on Qt 6.10 and later and the compatible legacy API on Qt 6.4–6.9. On CachyOS/Arch, `sudo pacman -S --needed vulkan-headers` resolves the optional Qt WrapVulkanHeaders discovery message. These are development headers, not a required LeoRadar runtime dependency. The OpenGL viewport does not use Vulkan; do not suppress missing dependency diagnostics globally.
