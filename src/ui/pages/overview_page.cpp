@@ -2,6 +2,7 @@
 #include <QCoreApplication>
 
 #include "widgets/metric_card.h"
+#include "widgets/motion.h"
 
 #include <QFrame>
 #include <QGridLayout>
@@ -141,9 +142,15 @@ void OverviewPage::setTargetSummary(const QString &target)
 
 void OverviewPage::setDeviceMetrics(int discovered, int online, int unknown)
 {
-    m_discoveredValue->setText(QString::number(discovered));
-    m_onlineValue->setText(QString::number(online));
-    m_unknownValue->setText(QString::number(unknown));
+    const auto update=[](QLabel *label,int value) {
+        const auto next=QString::number(value);
+        if (label->text()==next) return;
+        label->setText(next);
+        Motion::flash(label);
+    };
+    update(m_discoveredValue,discovered);
+    update(m_onlineValue,online);
+    update(m_unknownValue,unknown);
 }
 
 void OverviewPage::resetOpenPorts()

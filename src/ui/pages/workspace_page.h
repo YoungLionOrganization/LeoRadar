@@ -14,7 +14,7 @@ class QComboBox;
 class QLabel;
 class QPushButton;
 class QSpinBox;
-namespace Motion { class Stack; }
+namespace Motion { class Stack; class ProgressStrip; }
 class QFrame;
 class QBoxLayout;
 class QResizeEvent;
@@ -49,6 +49,7 @@ public:
     void setSelectedDeviceDetails(const Device *device);
     void setFullscreenMode(bool enabled);
     void setReducedMotion(bool enabled);
+    void setScanProgress(quint32 completed, quint32 total);
     void setNetworkInterfaces(const QStringList &labels, const QStringList &cidrs, int currentIndex);
     void setSelectedInterfaceIndex(int index);
 
@@ -75,6 +76,9 @@ private:
     int m_remainingSeconds{0};
     quint64 m_cycleCount{0};
     QDateTime m_lastCycleUtc;
+    quint32 m_scanCompleted{0};
+    quint32 m_scanTotal{0};
+    Motion::ProgressStrip *m_progressStrip{};
     void handleTopologySelection(const QString &ip);
     void handleListSelection(const QString &ip);
 

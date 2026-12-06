@@ -136,6 +136,9 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     m_lastCompleted->setWordWrap(true);
     statusRow->addWidget(m_lastCompleted, 1);
     sessionLayout->addLayout(statusRow);
+    m_progressStrip = new Motion::ProgressStrip(sessionBar);
+    m_progressStrip->setAccessibleName(trWorkspace("Canlı tarama ilerlemesi"));
+    sessionLayout->addWidget(m_progressStrip);
     layout->addWidget(sessionBar);
 
     // The graph controls stay on a slim second line so the topology keeps the available height.
@@ -334,12 +337,17 @@ void WorkspacePage::setSessionState(SessionDisplayState state, bool active, bool
 {
     m_active = active;
     m_startEnabled = startEnabled;
+    if (state == SessionDisplayState::Starting && m_sessionState != state) {
+        m_scanCompleted=0; m_scanTotal=0;
+    }
+    const bool completedRound = completedCycles > m_cycleCount;
     m_sessionState = state;
     m_sessionScope = scope;
     m_remainingSeconds = remainingSeconds;
     m_cycleCount = completedCycles;
     m_lastCycleUtc = lastCompletedUtc;
     renderSession();
+    if (completedRound && !m_reducedMotion) Motion::flash(m_completedCycles);
     updateControls();
 }
 
@@ -358,7 +366,7 @@ void WorkspacePage::renderSession()
         m_status->setText(trWorkspace("Başlatılıyor…"));
         break;
     case SessionDisplayState::Scanning:
-        m_status->setText(trWorkspace("Tarama sürüyor"));
+        m_status->setText(m_scanTotal ? trWorkspace("Tarama sürüyor · %1/%2").arg(locale.toString(m_scanCompleted),locale.toString(m_scanTotal)) : trWorkspace("Tarama sürüyor"));
         break;
     case SessionDisplayState::Waiting:
         m_status->setText(trWorkspace("Sonraki tarama %1 s").arg(locale.toString(m_remainingSeconds)));
@@ -368,6 +376,13 @@ void WorkspacePage::renderSession()
         break;
     }
 
+    if (m_sessionState == SessionDisplayState::Starting || m_sessionState == SessionDisplayState::Scanning) {
+        m_progressStrip->setProgress(m_scanTotal ? qreal(m_scanCompleted)/m_scanTotal : 0, m_scanTotal == 0);
+    } else if (m_sessionState == SessionDisplayState::Waiting) {
+        m_progressStrip->setProgress(1.0-qreal(qMax(0,m_remainingSeconds))/qMax(1,m_interval->value()), false);
+    } else {
+        m_progressStrip->setProgress(0,false);
+    }
     const QString lastText = m_lastCycleUtc.isValid()
         ? locale.toString(m_lastCycleUtc.toLocalTime(), QLocale::ShortFormat)
         : QStringLiteral("—");
@@ -400,6 +415,7 @@ void WorkspacePage::retranslate()
         ? trWorkspace("Canlı izlemeyi durdur") : trWorkspace("Canlı izlemeyi başlat"));
     m_recordHistory->setText(trWorkspace("Geçmiş"));
     m_recordHistory->setToolTip(trWorkspace("Etkin olduğunda tamamlanan her tur tarama geçmişine eklenir."));
+    m_progressStrip->setAccessibleName(trWorkspace("Canlı tarama ilerlemesi"));
     m_interval->setLocale(QLocale());
     m_interval->setSuffix(trWorkspace(" s"));
     m_interval->setToolTip(trWorkspace("Tarama bittikten sonra beklenecek süre"));
@@ -519,6 +535,7 @@ void WorkspacePage::setSelectedDeviceDetails(const Device *device)
         m_inspector->hide();
         return;
     }
+    const bool revealing = !m_inspector->isVisible();
     m_selectedDevice = *device;
     m_selectedDeviceDetails->setProperty("hasDevice", true);
     const auto status = device->notObservedInLatestScan ? trWorkspace("Son tamamlanan taramada gözlemlenmedi")
@@ -530,6 +547,7 @@ void WorkspacePage::setSelectedDeviceDetails(const Device *device)
     m_selectedDeviceDetails->setText(lines.join(QLatin1Char('\n')));
     m_inspector->show();
     m_inspector->raise();
+    if (revealing && !m_reducedMotion) Motion::flash(m_inspector);
 }
 
 void WorkspacePage::setFullscreenMode(bool enabled)
@@ -631,4 +649,13 @@ void WorkspacePage::setReducedMotion(bool enabled)
     if (enabled) m_viewStack->cancelTransition();
     m_animateConnections->setEnabled(!enabled);
     m_topology->setAnimationEnabled(m_animateConnections->isChecked() && !enabled);
+    m_progressStrip->refreshMotion();
+}
+
+void WorkspacePage::setScanProgress(quint32 completed, quint32 total)
+{
+    if (m_sessionState != SessionDisplayState::Starting && m_sessionState != SessionDisplayState::Scanning) return;
+    m_scanTotal=total;
+    m_scanCompleted=qMin(completed,total);
+    renderSession();
 }

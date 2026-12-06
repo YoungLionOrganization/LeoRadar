@@ -1,4 +1,5 @@
 #include "workspace_page.h"
+#include "../../src/ui/widgets/motion.h"
 #include "../../src/ui/language_manager.h"
 #include <QSettings>
 #include <QTemporaryDir>
@@ -69,6 +70,26 @@ private slots:
         QVERIFY(manager.applyPreference("tr"));
         page.retranslate();
         qApp->removeTranslator(&manager);
+    }
+
+    void displaysRealScanProgressAndResetsNextRound()
+    {
+        WorkspacePage page;
+        page.setSessionState(WorkspacePage::SessionDisplayState::Starting,true,false,{},0,0,{});
+        auto *strip=page.findChild<QWidget *>("WorkspaceProgressStrip");
+        QVERIFY(strip);
+        auto *progress=static_cast<Motion::ProgressStrip *>(strip);
+        QVERIFY(progress->indeterminate());
+        page.setSessionState(WorkspacePage::SessionDisplayState::Scanning,true,false,{},0,0,{});
+        page.setScanProgress(25,100);
+        QCOMPARE(progress->targetFraction(),0.25);
+        QVERIFY(!progress->indeterminate());
+        QVERIFY(page.findChild<QLabel *>("WorkspaceStatus")->text().contains("25/100"));
+        page.setSessionState(WorkspacePage::SessionDisplayState::Waiting,true,false,{},2,1,{});
+        QVERIFY(!progress->indeterminate());
+        page.setSessionState(WorkspacePage::SessionDisplayState::Starting,true,false,{},0,1,{});
+        QVERIFY(progress->indeterminate());
+        QCOMPARE(progress->targetFraction(),0.0);
     }
 
     void exposesSessionConfiguration()

@@ -21,6 +21,16 @@ private slots:
         QCOMPARE(stack.currentIndex(),0);
         QTRY_VERIFY(stack.findChildren<QWidget *>("MotionOverlay").isEmpty());
     }
+    void coalescesRepeatedFeedback() {
+        QWidget target;
+        target.resize(200,80);
+        target.show();
+        qApp->setProperty("leoradarReduceMotion",false);
+        Motion::flash(&target);
+        Motion::flash(&target);
+        QCOMPARE(target.findChildren<QWidget *>("MotionOverlay").size(),1);
+        QTRY_VERIFY(target.findChildren<QWidget *>("MotionOverlay").isEmpty());
+    }
     void reducedMotionSkipsTransition() {
         Motion::Stack stack;
         stack.addWidget(new QLabel("First"));

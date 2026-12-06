@@ -399,6 +399,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             [this](quint32 completed, quint32 total) {
         m_progress->setRange(0, static_cast<int>(total));
         m_progress->setValue(static_cast<int>(completed));
+        if (m_liveController->isActive()) m_workspacePage->setScanProgress(completed,total);
         setStatusMessage([this, completed, total] {
             return QString(QCoreApplication::translate("LeoRadar", "Tarama sürüyor · %1/%2 hedef kontrol edildi · %3 cihaz bulundu"))
                 .arg(completed).arg(total).arg(m_liveCycle?m_liveCycle->size():m_deviceInventory->size());

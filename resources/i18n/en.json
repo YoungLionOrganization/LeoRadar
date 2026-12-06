@@ -521,5 +521,7 @@
   "Son tur: %1": "Last round: %1",
   "Hareketi azalt": "Reduce motion",
   "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Reduce page transitions, interaction effects and live topology animations.",
-  "Radar, cihaz ve bağlantı animasyonlarını göster. Efektler gerçek paket trafiğini göstermez.": "Show radar, device and connection animations. Effects do not represent actual packet traffic."
+  "Radar, cihaz ve bağlantı animasyonlarını göster. Efektler gerçek paket trafiğini göstermez.": "Show radar, device and connection animations. Effects do not represent actual packet traffic.",
+  "Canlı tarama ilerlemesi": "Live scan progress",
+  "Tarama sürüyor · %1/%2": "Scanning · %1/%2"
 }

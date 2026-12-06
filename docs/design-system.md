@@ -159,3 +159,5 @@ The session toolbar keeps target selection and start/stop together, with a separ
 ## Motion system
 
 Page and workspace view switches use short paint-only slide/fade transitions with a bounded outgoing snapshot; button presses receive a short highlight. Live topology uses a decorative rotating radar sweep, a breathing ring, transient device discovery/reachability halos and moving connection dashes. Effects are not packet measurements. Detailed edge/node motion is limited to 160 nodes; larger graphs retain only the 10 FPS central radar. Hidden or stopped views stop their timer. Settings → Reduce motion disables transitions, interaction effects and topology motion.
+
+The live session shows a slim animated progress track. The scan fraction uses actual completed/total targets, indeterminate motion is used only before a total is available, and waiting mode uses the configured interval and controller countdown. The exact counts remain visible as text. Overview metric changes, completed rounds and newly opened inspectors receive coalesced short feedback; repeated inventory updates do not restart an effect on every event.

@@ -521,5 +521,7 @@
   "Son tur: %1": "Son dövr: %1",
   "Hareketi azalt": "Hərəkəti azalt",
   "Sayfa geçişlerini, etkileşim efektlerini ve canlı topoloji animasyonlarını azaltır.": "Səhifə keçidlərini, qarşılıqlı təsir effektlərini və canlı topologiya animasiyalarını azaldır.",
-  "Radar, cihaz ve bağlantı animasyonlarını göster. Efektler gerçek paket trafiğini göstermez.": "Radar, cihaz və bağlantı animasiyalarını göstər. Effektlər həqiqi paket trafikini göstərmir."
+  "Radar, cihaz ve bağlantı animasyonlarını göster. Efektler gerçek paket trafiğini göstermez.": "Radar, cihaz və bağlantı animasiyalarını göstər. Effektlər həqiqi paket trafikini göstərmir.",
+  "Canlı tarama ilerlemesi": "Canlı skan irəliləyişi",
+  "Tarama sürüyor · %1/%2": "Skan davam edir · %1/%2"
 }
