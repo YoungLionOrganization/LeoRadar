@@ -1,4 +1,9 @@
 #include "live_topology_view.h"
+#include "younglion_icons.h"
+#include "network_map.h"
+#include <QGraphicsPixmapItem>
+#include <QFontMetricsF>
+#include <QRadialGradient>
 
 #include <QGraphicsEllipseItem>
 #include <QGraphicsItemGroup>
@@ -31,14 +36,35 @@
 namespace {
 QString trTopology(const char *text) { return QCoreApplication::translate("LeoRadar", text); }
 
-constexpr qreal HubRadius = 54.0;
-constexpr qreal NodeRadius = 34.0;
-constexpr qreal BaseOrbit = 190.0;
-constexpr qreal OrbitStep = 112.0;
-constexpr qreal GoldenAngle = 2.399963229728653;
+constexpr qreal HubRadius = 78.0;
+constexpr qreal NodeRadius = 54.0;
+constexpr qreal BaseOrbit = 220.0;
+constexpr qreal OrbitStep = 148.0;
 constexpr int DetailedMotionLimit = 160;
-constexpr qreal SweepRadius = 132.0;
+constexpr qreal SweepRadius = 155.0;
 constexpr qint64 PulseDurationMs = 650;
+
+QColor mixed(const QColor &a,const QColor &b,qreal amount)
+{
+    return QColor::fromRgbF(a.redF()*(1-amount)+b.redF()*amount,
+        a.greenF()*(1-amount)+b.greenF()*amount,a.blueF()*(1-amount)+b.blueF()*amount);
+}
+
+QString deviceIcon(const Device &device)
+{
+    using K=MapDeviceKind;
+    switch (NetworkSecurityModel::classify(device).kind) {
+    case K::Router: case K::Switch: case K::AccessPoint: return "network/router";
+    case K::Phone: return "devices/smartphone";
+    case K::Tablet: return "devices/tablet";
+    case K::Printer: return "devices/printer";
+    case K::Camera: return "devices/camera";
+    case K::IoT: return "devices/plug";
+    case K::Computer: case K::Television: case K::Server: case K::Nas: case K::VirtualMachine: return "devices/desktop";
+    case K::Unknown: return "network/signal";
+    }
+    return "network/signal";
+}
 
 QString deviceDescription(const Device &device)
 {
@@ -77,6 +103,8 @@ LiveTopologyView::LiveTopologyView(QWidget *parent)
     m_hubLabel = new QGraphicsSimpleTextItem;
     m_hub->addToGroup(m_hubCircle);
     m_hub->addToGroup(m_hubLabel);
+    m_hubIcon=new QGraphicsPixmapItem;
+    m_hub->addToGroup(m_hubIcon);
     m_hub->setPos(0, 0);
     m_hub->setZValue(2);
     m_scene->addItem(m_hub);
@@ -391,23 +419,40 @@ void LiveTopologyView::changeEvent(QEvent *event)
 QPointF LiveTopologyView::allocatePosition(const QString &ip)
 {
     Q_UNUSED(ip);
-    const quint64 slot = m_nextSlot++;
-    const qreal ring = qFloor(qSqrt(static_cast<qreal>(slot) / 8.0));
-    const qreal radius = BaseOrbit + ring * OrbitStep;
-    const qreal angle = static_cast<qreal>(slot) * GoldenAngle;
-    return {qCos(angle) * radius, qSin(angle) * radius};
+    quint64 slot=m_nextSlot++;
+    for (int ring=0;;++ring) {
+        const qreal radius=BaseOrbit+ring*OrbitStep;
+        const int capacity=qMax(1,qFloor(2*3.14159265358979323846*radius/138.0));
+        if (slot<quint64(capacity)) {
+            const qreal angle=2*3.14159265358979323846*(qreal(slot)/capacity+0.5*(ring%2)/capacity)-3.14159265358979323846/2;
+            return {qCos(angle)*radius,qSin(angle)*radius};
+        }
+        slot-=quint64(capacity);
+    }
 }
 
 void LiveTopologyView::updateHub(const QString &label, const QString &tooltip)
 {
-    m_hubLabel->setText(label);
-    const auto bounds = m_hubLabel->boundingRect();
-    m_hubLabel->setPos(-bounds.width() / 2.0, -bounds.height() / 2.0);
+    m_hubText=label;
+    QFont hubFont=font();hubFont.setPointSizeF(9);
+    m_hubLabel->setFont(hubFont);
+    QStringList lines=label.split(QLatin1Char('\n'));
+    for (auto &line:lines) line=QFontMetricsF(hubFont).elidedText(line,Qt::ElideRight,126);
+    m_hubLabel->setText(lines.join(QLatin1Char('\n')));
+    const auto bounds=m_hubLabel->boundingRect();
+    m_hubLabel->setPos(-bounds.width()/2,1);
     m_hub->setToolTip(tooltip);
-    const auto p = palette();
-    m_hubCircle->setBrush(p.color(QPalette::Highlight));
-    m_hubCircle->setPen(QPen(p.color(QPalette::HighlightedText), 2.0));
-    m_hubLabel->setBrush(p.color(QPalette::HighlightedText));
+    const auto p=palette();
+    const auto accent=p.color(QPalette::Highlight);
+    QRadialGradient fill(QPointF(-20,-24),HubRadius*1.6);
+    fill.setColorAt(0,mixed(p.color(QPalette::Base),accent,0.27));
+    fill.setColorAt(1,mixed(p.color(QPalette::Base),accent,0.08));
+    m_hubCircle->setBrush(fill);
+    m_hubCircle->setPen(QPen(accent,2.4));
+    m_hubLabel->setBrush(p.color(QPalette::Text));
+    const auto icon=youngLionIcon("network/router",accent).pixmap(24,24);
+    m_hubIcon->setPixmap(icon);
+    m_hubIcon->setPos(-12,-34);
 }
 
 void LiveTopologyView::updateNode(const Device &device, const QPointF &position)
@@ -421,11 +466,18 @@ void LiveTopologyView::updateNode(const Device &device, const QPointF &position)
         node.circle = new QGraphicsEllipseItem(-NodeRadius, -NodeRadius,
                                                 NodeRadius * 2, NodeRadius * 2);
         node.label = new QGraphicsSimpleTextItem;
+        node.name = new QGraphicsSimpleTextItem;
+        node.icon = new QGraphicsPixmapItem;
+        node.statusDot = new QGraphicsEllipseItem(30,-38,12,12);
         QFont nodeFont = font();
         nodeFont.setPointSizeF(8.5);
         node.label->setFont(nodeFont);
         node.group->addToGroup(node.circle);
         node.group->addToGroup(node.label);
+        node.group->addToGroup(node.name);
+        node.group->addToGroup(node.icon);
+        node.group->addToGroup(node.statusDot);
+        QFont nameFont=font();nameFont.setPointSizeF(7.5);node.name->setFont(nameFont);
         node.group->setFlag(QGraphicsItem::ItemIsSelectable, true);
         node.group->setFlag(QGraphicsItem::ItemIsFocusable, true);
         node.group->setData(0, ip);
@@ -457,17 +509,46 @@ void LiveTopologyView::updateNode(const Device &device, const QPointF &position)
     }
     it->group->setPos(position);
     it->group->setToolTip(deviceDescription(device));
-    it->circle->setBrush(online ? palette().color(QPalette::Highlight)
-                                : palette().color(QPalette::Mid));
-    it->circle->setPen(QPen(online ? palette().color(QPalette::HighlightedText)
-                                   : palette().color(QPalette::Text),
-                            it->group->isSelected() ? 3.0 : 1.4));
+    it->iconId=deviceIcon(device);
     it->label->setText(ip);
-    const auto bounds = it->label->boundingRect();
-    it->label->setPos(-bounds.width() / 2.0, -bounds.height() / 2.0);
-    it->label->setBrush(online ? palette().color(QPalette::HighlightedText)
-                               : palette().color(QPalette::WindowText));
+    // Preserve the entire IPv4 address inside the shared circle, even at large font scales.
+    it->label->setScale(1);
+    const auto bounds=it->label->boundingRect();
+    const qreal scale=qMin(qreal(1),qreal(98)/qMax(qreal(1),bounds.width()));
+    it->label->setScale(scale);
+    it->label->setPos(-bounds.width()*scale/2,3);
+    const auto displayName=device.hostname.section(QLatin1Char('.'),0,0);
+    it->name->setText(QFontMetricsF(it->name->font()).elidedText(displayName,Qt::ElideRight,82));
+    it->name->setPos(-it->name->boundingRect().width()/2,20);
+    it->name->setVisible(!displayName.isEmpty());
+    styleNode(it.value());
     updateEdge(ip, position, online);
+}
+
+void LiveTopologyView::styleNode(NodeItems &node)
+{
+    const auto p=palette();
+    const auto accent=node.reachable?p.color(QPalette::Highlight):p.color(QPalette::Mid);
+    const auto base=p.color(QPalette::Base);
+    QRadialGradient fill(QPointF(-18,-20),NodeRadius*1.5);
+    fill.setColorAt(0,mixed(base,accent,node.reachable?0.23:0.12));
+    fill.setColorAt(1,mixed(base,accent,0.04));
+    node.circle->setBrush(fill);
+    QPen border(node.group->isSelected()?p.color(QPalette::Text):accent,node.group->isSelected()?3:1.7,
+        node.reachable?Qt::SolidLine:Qt::DashLine);
+    border.setCosmetic(true);
+    node.circle->setPen(border);
+    node.label->setBrush(p.color(QPalette::Text));
+    node.name->setBrush(mixed(p.color(QPalette::Text),base,0.25));
+    node.statusDot->setPen(QPen(base,1.5));
+    node.statusDot->setBrush(node.reachable?accent:base);
+    if (!node.reachable) node.statusDot->setPen(QPen(accent,1.5));
+    const QString key=node.iconId+accent.name();
+    if (key!=node.iconColor) {
+        node.icon->setPixmap(youngLionIcon(node.iconId,accent).pixmap(24,24));
+        node.icon->setPos(-12,-30);
+        node.iconColor=key;
+    }
 }
 
 void LiveTopologyView::updateEdge(const QString &ip, const QPointF &position, bool reachable)
@@ -493,7 +574,7 @@ void LiveTopologyView::updateEdge(const QString &ip, const QPointF &position, bo
 
 void LiveTopologyView::refreshPalette()
 {
-    updateHub(m_hubLabel->text(), m_hub->toolTip());
+    updateHub(m_hubText, m_hub->toolTip());
     auto color = palette().color(QPalette::Highlight);
     QConicalGradient gradient(QPointF(0,0),0);
     auto strong=color; strong.setAlpha(64);
@@ -504,17 +585,9 @@ void LiveTopologyView::refreshPalette()
     QPen ringPen(color,1); ringPen.setCosmetic(true);
     m_radarRing->setPen(ringPen);
     m_radarRing->setBrush(Qt::NoBrush);
-    for (auto it = m_nodes.cbegin(); it != m_nodes.cend(); ++it) {
-        const auto p = it->group->pos();
-        const bool online = it->reachable;
-        it->circle->setBrush(online ? palette().color(QPalette::Highlight)
-                                    : palette().color(QPalette::Mid));
-        it->circle->setPen(QPen(online ? palette().color(QPalette::HighlightedText)
-                                       : palette().color(QPalette::Text),
-                                it->group->isSelected() ? 3.0 : 1.4));
-        it->label->setBrush(online ? palette().color(QPalette::HighlightedText)
-                                   : palette().color(QPalette::WindowText));
-        updateEdge(it.key(), p, online);
+    for (auto it=m_nodes.begin();it!=m_nodes.end();++it) {
+        styleNode(it.value());
+        updateEdge(it.key(),it->group->pos(),it->reachable);
     }
 }
 

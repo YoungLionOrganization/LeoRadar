@@ -12,6 +12,7 @@
 class QGraphicsEllipseItem;
 class QGraphicsItemGroup;
 class QGraphicsLineItem;
+class QGraphicsPixmapItem;
 class QGraphicsPathItem;
 class QGraphicsScene;
 class QGraphicsSimpleTextItem;
@@ -60,11 +61,17 @@ private:
         QGraphicsItemGroup *group{};
         QGraphicsEllipseItem *circle{};
         QGraphicsSimpleTextItem *label{};
+        QGraphicsSimpleTextItem *name{};
+        QGraphicsPixmapItem *icon{};
+        QGraphicsEllipseItem *statusDot{};
+        QString iconId;
+        QString iconColor;
         bool reachable{false};
         QGraphicsEllipseItem *halo{};
         qint64 pulseStarted{-1};
     };
 
+    void styleNode(NodeItems &node);
     void updateHub(const QString &label, const QString &tooltip);
     void updateNode(const Device &device, const QPointF &position);
     void updateEdge(const QString &ip, const QPointF &position, bool reachable);
@@ -79,6 +86,8 @@ private:
     QGraphicsItemGroup *m_hub{};
     QGraphicsEllipseItem *m_hubCircle{};
     QGraphicsSimpleTextItem *m_hubLabel{};
+    QGraphicsPixmapItem *m_hubIcon{};
+    QString m_hubText;
     QMap<QString, NodeItems> m_nodes;
     QMap<QString, QGraphicsLineItem *> m_edges;
     QMap<QString, QPointF> m_positions;

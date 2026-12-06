@@ -401,6 +401,7 @@ if(BUILD_TESTING)
     )
 
     add_executable(leoradar-live-topology-view-tests
+        resources/younglion.qrc
         tests/ui/test_live_topology_view.cpp
         src/ui/widgets/live_topology_view.cpp
         src/ui/widgets/live_topology_view.h
@@ -408,7 +409,7 @@ if(BUILD_TESTING)
     target_include_directories(leoradar-live-topology-view-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/widgets
     )
-    target_link_libraries(leoradar-live-topology-view-tests PRIVATE leoradar_core Qt6::Widgets Qt6::Test)
+    target_link_libraries(leoradar-live-topology-view-tests PRIVATE leoradar_core Qt6::Widgets Qt6::Test Qt6::Svg)
     leoradar_enable_warnings(leoradar-live-topology-view-tests)
     add_test(NAME ui-live-topology-view-tests COMMAND leoradar-live-topology-view-tests)
     set_tests_properties(ui-live-topology-view-tests PROPERTIES

@@ -12,6 +12,11 @@
     <file alias="interface/close.svg">younglion/interface/close.svg</file>
     <file alias="network/router.svg">younglion/network/router.svg</file>
     <file alias="interface/list.svg">younglion/interface/list.svg</file>
+    <file alias="devices/smartphone.svg">younglion/devices/smartphone.svg</file>
+    <file alias="devices/tablet.svg">younglion/devices/tablet.svg</file>
+    <file alias="devices/printer.svg">younglion/devices/printer.svg</file>
+    <file alias="devices/camera.svg">younglion/devices/camera.svg</file>
+    <file alias="devices/plug.svg">younglion/devices/plug.svg</file>
     <file alias="LICENSE">younglion/LICENSE</file>
   </qresource>
 </RCC>

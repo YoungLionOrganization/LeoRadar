@@ -16,3 +16,10 @@ Vendored subset from [YoungLionOrganization/YoungLionAssets](https://github.com/
 - assets/svg/interface/list.svg
 
 No runtime network access or full asset repository dependency is needed.
+
+Additional live topology device icons from the same upstream commit:
+- assets/svg/devices/smartphone.svg
+- assets/svg/devices/tablet.svg
+- assets/svg/devices/printer.svg
+- assets/svg/devices/camera.svg
+- assets/svg/devices/plug.svg
