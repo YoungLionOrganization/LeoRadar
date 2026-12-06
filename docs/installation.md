@@ -21,3 +21,7 @@ The release candidate builds DEB packages using Debian 13 and RPM packages using
 Linux packages include widget files and status helper. See [desktop-widgets.md](desktop-widgets.md) for installation and compatibility.
 
 YoungLionAssets icons use Qt SVG; source builds require the distribution Qt SVG development module (`qt6-svg-dev` on Debian, `qt6-qtsvg-devel` on Fedora, `qt6-svg` on Arch). Their MIT notice is installed alongside the LeoRadar license.
+
+## Build or update from a checkout (Linux/macOS)
+
+Install CMake, a C++ compiler, Ninja (optional), Qt Base and Qt SVG development packages. From the repository root, use `bash build.sh` for configure/build/test/run, or `bash build.sh --no-run` for CI. To update: `git pull --ff-only origin main && bash build.sh`. The script fails immediately on a configure/build/test failure and does not remove existing build files. If a cache is incompatible, use a new directory with `env LEORADAR_BUILD_DIR="$PWD/build-clean" bash build.sh`.

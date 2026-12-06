@@ -293,41 +293,52 @@ The initial scanner automatically uses the selected adapter's IPv4 subnet. Suppo
 ## Technology
 
 - C++20
-- Qt 6 (Widgets, Network, Concurrent)
+- Qt 6 (Widgets, Network, Concurrent, SVG)
 - CMake 3.21+
 - CTest
 
 ## Build
 
-Install a C++ compiler, CMake, Ninja or Make, the Qt 6 development packages for Widgets, Network, and Concurrent, plus the platform ping utility. Linux builds use iputils.
+Install a C++ compiler, CMake, Ninja or Make, the Qt 6 development packages for Widgets, Network, Concurrent, and SVG, plus the platform ping utility. Linux builds use iputils.
 
 ### Linux (CachyOS / Arch Linux)
 
 ```bash
-sudo pacman -S --needed base-devel cmake ninja qt6-base iputils
+sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-svg iputils
 
 git clone https://github.com/YoungLionOrganization/LeoRadar.git
 cd LeoRadar
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-./build/leoradar
+bash build.sh
 ```
 
 ### Ubuntu / Debian
 
 ```bash
-sudo apt install build-essential cmake ninja-build qt6-base-dev iputils-ping
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-svg-dev iputils-ping
 git clone https://github.com/YoungLionOrganization/LeoRadar.git
 cd LeoRadar
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-./build/leoradar
+bash build.sh
 ```
 
-### Run tests
+### Update, build and run an existing checkout
 
 ```bash
-ctest --test-dir build --output-on-failure
+git pull --ff-only origin main && bash build.sh
+```
+
+The script configures CMake even if `build/CMakeCache.txt` is missing, builds with two parallel jobs by default, runs tests, then launches the application. It preserves an existing build generator and never deletes the build directory. To configure/build/test without starting the UI:
+
+```bash
+bash build.sh --no-run
+```
+
+If your existing cache refers to an old source directory or incompatible toolchain, use a separate build directory: `LEORADAR_BUILD_DIR="$PWD/build-clean" bash build.sh` (in fish, use `env LEORADAR_BUILD_DIR="$PWD/build-clean" bash build.sh`). For manual builds, always configure first:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON &&
+cmake --build build --parallel 2 &&
+ctest --test-dir build --output-on-failure --no-tests=error &&
+./build/leoradar
 ```
 
 ## Project layout

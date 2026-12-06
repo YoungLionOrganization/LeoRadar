@@ -34,11 +34,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
             build-essential cmake ninja-build qt6-base-dev qt6-svg-dev iputils-ping
-      - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-      - name: Build
-        run: cmake --build build --parallel 2
-      - name: Test
-        run: ctest --test-dir build --output-on-failure
+      - name: Configure, build and test using the documented helper
+        run: bash build.sh --no-run
   test:
     uses: ./.github/workflows/platform-build.yml
