@@ -76,12 +76,17 @@ private:
         QGraphicsEllipseItem *statusDot{};
         QString iconId;
         QString iconColor;
+        QString hostname;
+        QString vendor;
+        QString description;
+        bool styled{false};
+        bool selectedStyle{false};
         bool reachable{false};
         QGraphicsEllipseItem *halo{};
         qint64 pulseStarted{-1};
     };
 
-    void styleNode(NodeItems &node);
+    void styleNode(NodeItems &node, bool force=false);
     void updateHub(const QString &label, const QString &tooltip);
     void updateNode(const Device &device, const QPointF &position);
     void updateEdge(const QString &ip, const QPointF &position, bool reachable);
@@ -95,7 +100,9 @@ private:
     void stopMotion();
     QPointF visualPosition(const QPointF &base) const;
     void updateVisualGeometry();
-    qreal radarExtent() const;
+    qreal radarExtent() const { return m_radarExtent; }
+    void updateRadarGeometry();
+    qreal orbitAngle() const;
     void updateRenderer();
     void useCpuViewport();
 
@@ -115,6 +122,11 @@ private:
     bool m_detailMotion{true};
     TopologyVisualOptions m_visual;
     qreal m_phase{0};
+    qreal m_radarExtent{288};
+    QVector<qreal> m_orbitRadii;
+    QString m_hubIconColor;
+    QPalette m_hubPalette;
+    bool m_hubStyled{false};
     qint64 m_lastFrame{0};
     TopologyFramePacer m_pacer;
     qint64 m_sampleStart{0};

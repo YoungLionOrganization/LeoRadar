@@ -5,6 +5,7 @@
 #include <QLineF>
 #include <QGraphicsScene>
 #include <QGraphicsItem>
+#include <QGraphicsPathItem>
 #include <QTest>
 #include <algorithm>
 #include <QSignalSpy>
@@ -122,6 +123,35 @@ private slots:
         QVERIFY(sweep&&node);
         QVERIFY(sweep->scale()>1.0);
         QVERIFY(sweep->scale()*155.0>QLineF(QPointF(),node->pos()).length());
+    }
+
+    void orbitalMotionKeepsCachedPathAndEndpointAligned()
+    {
+        LiveTopologyView view;
+        view.resize(720,520); view.show();
+        Device device;device.address=QHostAddress("192.168.15.10");
+        device.reachability=DeviceReachability::Reachable;
+        auto options=view.visualOptions();
+        options.style=TopologyStyle::NeuralMesh;
+        options.orbit=true;
+        view.setVisualOptions(options);
+        view.setSnapshot({device},QHostAddress("192.168.15.0"),24,0,{},true);
+        QGraphicsItem *node=nullptr;
+        QGraphicsPathItem *edge=nullptr;
+        for (auto *item:view.scene()->items()) {
+            if (item->data(0).toString()==device.address.toString()) node=item;
+            if (item->zValue()==-1 && item->parentItem()==nullptr)
+                edge=qgraphicsitem_cast<QGraphicsPathItem *>(item);
+        }
+        QVERIFY(node&&edge);
+        const auto path=edge->path();
+        const auto original=node->pos();
+        QTRY_VERIFY(node->pos()!=original);
+        QCOMPARE(edge->path(),path);
+        QVERIFY(QLineF(edge->mapToScene(path.currentPosition()),node->scenePos()).length()<0.01);
+        view.setAnimationEnabled(false);
+        QCOMPARE(edge->rotation(),0.0);
+        QVERIFY(QLineF(edge->mapToScene(path.currentPosition()),node->scenePos()).length()<0.01);
     }
 
     void presentsUnknownGatewayWithoutInventingRouter()
