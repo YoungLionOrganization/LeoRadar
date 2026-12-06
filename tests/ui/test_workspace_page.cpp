@@ -96,12 +96,23 @@ private slots:
     void normalizesTopologyVisualOptions()
     {
         TopologyVisualOptions options;
-        options.style=TopologyStyle(99); options.speed=500; options.intensity=-1; options.fps=24;
+        options.style=TopologyStyle(99); options.speed=500; options.intensity=-1; options.fps=23;
         options.normalize();
         QCOMPARE(int(options.style),int(TopologyStyle::Classic));
         QCOMPARE(options.speed,200);
         QCOMPARE(options.intensity,0);
         QCOMPARE(options.fps,0);
+        // Zero selects automatic pacing. Manual limits include both endpoints.
+        for (int value : {0, 24, 30, 60, 144, 200, 240}) {
+            options.fps=value;
+            options.normalize();
+            QCOMPARE(options.fps,value);
+        }
+        for (int value : {-1, 1, 23, 241, 1000}) {
+            options.fps=value;
+            options.normalize();
+            QCOMPARE(options.fps,0);
+        }
         WorkspacePage page;
         QVERIFY(page.findChild<QPushButton *>("WorkspaceVisualization"));
     }
