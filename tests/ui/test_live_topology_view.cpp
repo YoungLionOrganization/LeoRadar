@@ -160,7 +160,7 @@ private slots:
         const auto items = view.scene()->items();
         const bool selectedGatewayEvidence = std::any_of(items.cbegin(), items.cend(),
             [](QGraphicsItem *item) {
-                return item->toolTip().contains(QStringLiteral("Gateway identified from the seçili arayüz"));
+                return item->toolTip().contains(QStringLiteral("Ağ geçidi seçili arayüz"));
             });
         const bool multipleGatewayEvidence = std::any_of(items.cbegin(), items.cend(),
             [](QGraphicsItem *item) {

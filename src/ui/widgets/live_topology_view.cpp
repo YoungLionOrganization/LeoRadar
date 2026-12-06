@@ -11,6 +11,7 @@
 #include <QStringList>
 #include <QEvent>
 #include <QCoreApplication>
+#include <QLocale>
 #include <QScrollBar>
 #include <QLineF>
 #include <cmath>
@@ -161,7 +162,7 @@ void LiveTopologyView::setSnapshot(const QVector<Device> &devices, const QHostAd
         hubLabel = trTopology("Yönlendirici / ağ geçidi\n%1").arg(gateways.first());
         hubTip = trTopology("Ağ geçidi seçili arayüzün varsayılan rotasından belirlendi. Çizgiler fiziksel bağlantı kanıtı değil, mantıksal izleme ilişkileridir.");
     } else if (gateways.size() > 1) {
-        hubLabel = trTopology("Birden fazla ağ geçidi\n%1 rota").arg(gateways.size());
+        hubLabel = trTopology("Birden fazla ağ geçidi\n%1 rota").arg(QLocale().toString(qlonglong(gateways.size())));
         hubTip = trTopology("Bu kapsamda birden fazla kullanılabilir ağ geçidi rotası var. Merkez tek bir fiziksel yönlendiriciyi değil izleme kapsamını temsil eder.");
     } else {
         hubLabel = trTopology("Ağ geçidi bulunamadı\nKapsam merkezi");

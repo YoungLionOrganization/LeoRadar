@@ -286,7 +286,10 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     connect(m_deviceList, &LiveDeviceListView::deviceSelected,
             this, &WorkspacePage::handleListSelection);
     connect(m_interfaceSelector, qOverload<int>(&QComboBox::currentIndexChanged),
-            this, &WorkspacePage::interfaceSelectionChanged);
+            this, [this](int index) {
+        m_interfaceSelector->setToolTip(index >= 0 ? m_interfaceSelector->currentText() : trWorkspace("Etkin IPv4 ağ arayüzü bulunamadı"));
+        emit interfaceSelectionChanged(index);
+    });
     connect(m_fullscreenButton, &QPushButton::clicked, this, [this] {
         emit fullscreenToggled(!m_fullscreen);
     });
@@ -401,7 +404,7 @@ void WorkspacePage::retranslate()
     m_interval->setToolTip(trWorkspace("Tarama bittikten sonra beklenecek süre"));
     m_interval->setAccessibleName(trWorkspace("ARALIK"));
     m_interfaceSelector->setAccessibleName(trWorkspace("Canlı izleme için kullanılacak ağ arayüzü"));
-    m_interfaceSelector->setToolTip(m_interfaceSelector->count() ? m_interfaceSelector->currentData().toString() : trWorkspace("Etkin IPv4 ağ arayüzü bulunamadı"));
+    m_interfaceSelector->setToolTip(m_interfaceSelector->count() ? m_interfaceSelector->currentText() : trWorkspace("Etkin IPv4 ağ arayüzü bulunamadı"));
     if (auto *fit = findChild<QPushButton *>(QStringLiteral("WorkspaceFitTopology"))) {
         fit->setText(trWorkspace("Sığdır"));
         fit->setToolTip(trWorkspace("Bütün topolojiyi görünüme sığdır"));
@@ -537,6 +540,7 @@ void WorkspacePage::setFullscreenMode(bool enabled)
         ? trWorkspace("Pencere moduna dön") : trWorkspace("Tam ekran"));
     m_fullscreenButton->setToolTip(enabled
         ? trWorkspace("Tam ekrandan çık") : trWorkspace("Canlı izlemeyi tam ekranda görüntüle"));
+    updateResponsiveLayout();
 }
 
 void WorkspacePage::setNetworkInterfaces(const QStringList &labels, const QStringList &cidrs,
@@ -554,7 +558,7 @@ void WorkspacePage::setNetworkInterfaces(const QStringList &labels, const QStrin
         m_interfaceSelector->setCurrentIndex(qBound(0, currentIndex, count - 1));
     m_interfaceSelector->setEnabled(!m_active && count > 1);
     m_interfaceSelector->setToolTip(count > 0
-        ? m_interfaceSelector->currentData().toString()
+        ? m_interfaceSelector->currentText()
         : trWorkspace("Etkin IPv4 ağ arayüzü bulunamadı"));
 }
 
@@ -565,7 +569,7 @@ void WorkspacePage::setSelectedInterfaceIndex(int index)
         return;
     const QSignalBlocker blocker(m_interfaceSelector);
     m_interfaceSelector->setCurrentIndex(index);
-    m_interfaceSelector->setToolTip(m_interfaceSelector->currentData().toString());
+    m_interfaceSelector->setToolTip(m_interfaceSelector->currentText());
 }
 
 void WorkspacePage::updateControls()

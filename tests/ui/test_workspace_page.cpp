@@ -67,6 +67,7 @@ private slots:
         page.setSessionState(WorkspacePage::SessionDisplayState::Stopping, true, false, {}, 0, 3, {});
         QVERIFY(!button->isEnabled());
         QVERIFY(manager.applyPreference("tr"));
+        page.retranslate();
         qApp->removeTranslator(&manager);
     }
 
