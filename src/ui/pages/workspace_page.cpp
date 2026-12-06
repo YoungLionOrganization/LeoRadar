@@ -192,8 +192,10 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     auto *visualButton=new QPushButton(trWorkspace("Görselleştirme"),viewBar);
     visualButton->setObjectName("WorkspaceVisualization");
     visualButton->setIcon(youngLionIcon("interface/settings"));
-    visualButton->setFixedWidth(34);
-    if (!visualButton->icon().isNull()) visualButton->setText(QString());
+    if (!visualButton->icon().isNull()) {
+        visualButton->setFixedWidth(34);
+        visualButton->setText(QString());
+    }
     m_viewOptionsLayout->addWidget(visualButton);
     connect(visualButton,&QPushButton::clicked,this,&WorkspacePage::openTopologySettings);
 
@@ -393,7 +395,7 @@ void WorkspacePage::renderSession()
     if (m_sessionState == SessionDisplayState::Starting || m_sessionState == SessionDisplayState::Scanning) {
         m_progressStrip->setProgress(m_scanTotal ? qreal(m_scanCompleted)/m_scanTotal : 0, m_scanTotal == 0);
     } else if (m_sessionState == SessionDisplayState::Waiting) {
-        m_progressStrip->setProgress(1.0-qreal(qMax(0,m_remainingSeconds))/qMax(1,m_interval->value()), false);
+        m_progressStrip->setProgress(qBound(0.0, 1.0-qreal(qMax(0,m_remainingSeconds))/qMax(1,m_interval->value()), 1.0), false);
     } else {
         m_progressStrip->setProgress(0,false);
     }
@@ -443,7 +445,10 @@ void WorkspacePage::retranslate()
     m_showUnverified->setText(trWorkspace("Bilinmeyenler"));
     m_showUnverified->setToolTip(trWorkspace("Doğrulanamayan cihazları göster"));
     if (auto *visual=findChild<QPushButton *>(QStringLiteral("WorkspaceVisualization"))) {
-        visual->setText(visual->icon().isNull()?trWorkspace("Görselleştirme"):QString());
+        const bool iconOnly = !visual->icon().isNull();
+        visual->setText(iconOnly ? QString() : trWorkspace("Görselleştirme"));
+        visual->setMinimumWidth(iconOnly ? 34 : 0);
+        visual->setMaximumWidth(iconOnly ? 34 : QWIDGETSIZE_MAX);
         visual->setAccessibleName(trWorkspace("Görselleştirme"));
         visual->setToolTip(trWorkspace("Topoloji görünümünü ve efektlerini düzenle"));
     }
@@ -495,6 +500,12 @@ void WorkspacePage::setTopologySnapshot(const QVector<Device> &devices, const QH
             m_topology->selectDevice({});
             setSelectedDeviceDetails(nullptr);
         }
+    }
+    if (!m_selectedDeviceIp.isEmpty()) {
+        const auto selected = std::find_if(devices.cbegin(), devices.cend(), [this](const Device &device) {
+            return device.address.toString() == m_selectedDeviceIp;
+        });
+        if (selected != devices.cend()) setSelectedDeviceDetails(&*selected);
     }
     const QString summary = m_topology->summary();
     m_topologySummary->setToolTip(summary);
