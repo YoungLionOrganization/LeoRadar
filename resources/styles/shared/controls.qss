@@ -109,3 +109,8 @@ QWidget#NetworkMapPage QLineEdit:focus { padding: 3px 7px; }
 
 QWidget#NetworkMapPage QPushButton#Primary { font-weight: bold; }
 QWidget#NetworkMapPage QPushButton#Primary:focus { border-color: @ON_PRIMARY@; }
+
+/* Live workspace: compact secondary buttons without fixed translated widths. */
+QWidget#LiveMonitoringViewBar QPushButton { min-height: 24px; padding: 4px 9px; font-weight: normal; }
+QWidget#LiveMonitoringViewBar QPushButton:focus { padding: 3px 8px; }
+QWidget#LiveMonitoringViewBar QCheckBox { spacing: 6px; }

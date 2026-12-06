@@ -47,6 +47,29 @@ private slots:
         qApp->removeTranslator(&manager);
     }
 
+    void fitsTranslatedControlsAtCompactWidth()
+    {
+        WorkspacePage page;
+        LanguageManager manager;
+        QVERIFY(manager.applyPreference("de"));
+        page.retranslate();
+        page.resize(660, 620);
+        page.show();
+        QCoreApplication::processEvents();
+        auto *button = page.findChild<QPushButton *>("Primary");
+        auto *selector = page.findChild<QComboBox *>("WorkspaceViewSwitcher");
+        auto *summary = page.findChild<QLabel *>("WorkspaceTopologySummary");
+        QVERIFY(button->width() >= button->sizeHint().width());
+        QVERIFY(selector->width() >= selector->minimumSizeHint().width());
+        QVERIFY(summary->wordWrap());
+        QVERIFY(page.findChild<QLabel *>("WorkspaceCompletedCycles")->isVisible());
+        QVERIFY(page.findChild<QLabel *>("WorkspaceLastCompleted")->isVisible());
+        page.setSessionState(WorkspacePage::SessionDisplayState::Stopping, true, false, {}, 0, 3, {});
+        QVERIFY(!button->isEnabled());
+        QVERIFY(manager.applyPreference("tr"));
+        qApp->removeTranslator(&manager);
+    }
+
     void exposesSessionConfiguration()
     {
         WorkspacePage page;

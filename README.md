@@ -379,3 +379,5 @@ Use **Start live monitoring** in the global control strip. It repeats the chosen
 ## Desktop widgets (experimental)
 
 Opt-in monitoring summaries for native Plasma 6 and GNOME panel widgets, Xfce Generic Monitor, Conky and a portable window. See [desktop widget installation](docs/desktop-widgets.md). Widgets do not scan independently or expose device identifiers.
+
+The live monitoring workspace supports immediate Turkish, English, Azerbaijani, German and Russian updates, with responsive controls and embedded [YoungLionAssets icons](docs/younglion-assets.md). Source builds require Qt SVG in addition to Qt Base.

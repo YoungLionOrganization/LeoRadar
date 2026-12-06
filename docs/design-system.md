@@ -151,3 +151,7 @@ A page is complete only when:
 #### Map workspace refinement
 
 Default to the canvas with one primary scan action, inline search and measured layer selector. Advanced filters and historical playback are disclosed on demand; closed history returns to live. Active filters remain visibly counted. Secondary export/reset/help actions belong in the overflow menu. Keep the legend conditional on active measurements; hide unimplemented layers. Compact cards show identity, status and metric, with a scrollable selection inspector for full details. Reflow into two to four columns based on map width; preserve selection and zoom on ordinary observation updates.
+
+## Live monitoring workspace
+
+The session toolbar keeps target selection and start/stop together, with a separate visible session status, round count and completion time. At narrower widths, configuration and view controls wrap into separate layout rows based on actual translated size hints. The device summary wraps rather than eliding; list mode hides topology-only animation/fit controls. The inspector scrolls long device metadata. YoungLionAssets icons are embedded as DPI-aware SVG-derived pixmaps; see [asset provenance](younglion-assets.md).

@@ -16,6 +16,9 @@ class QPushButton;
 class QSpinBox;
 class QStackedWidget;
 class QFrame;
+class QBoxLayout;
+class QResizeEvent;
+class QEvent;
 class LiveDeviceListView;
 class LiveTopologyView;
 
@@ -48,6 +51,10 @@ public:
     void setNetworkInterfaces(const QStringList &labels, const QStringList &cidrs, int currentIndex);
     void setSelectedInterfaceIndex(int index);
 
+protected:
+    void resizeEvent(QResizeEvent *event) override;
+    void changeEvent(QEvent *event) override;
+
 signals:
     void startRequested();
     void stopRequested();
@@ -58,6 +65,10 @@ signals:
 private:
     void updateControls();
     void renderSession();
+    void updateResponsiveLayout();
+    QBoxLayout *m_sessionActionsLayout{};
+    QBoxLayout *m_viewControlsLayout{};
+    QBoxLayout *m_viewOptionsLayout{};
     SessionDisplayState m_sessionState{SessionDisplayState::Stopped};
     QString m_sessionScope;
     int m_remainingSeconds{0};

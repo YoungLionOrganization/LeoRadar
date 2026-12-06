@@ -62,3 +62,9 @@ QPushButton#WorkspaceInspectorClose:hover { background-color: @HOVER@; }
 QFrame#SidebarDivider, QFrame#MetricAccent { background-color: @BORDER@; border: none; }
 QSplitter::handle:horizontal { background-color: @CONTROL_BORDER@; width: 5px; margin: 8px 0; }
 QSplitter::handle:horizontal:hover, QSplitter::handle:horizontal:pressed { background-color: @FOCUS@; }
+
+QLabel#WorkspaceStatus { font-weight: bold; color: @SECONDARY_TEXT@; }
+QLabel#WorkspaceStatus[sessionState="active"] { color: @ACCENT_TEXT@; }
+QLabel#WorkspaceStatus[sessionState="stopping"] { color: @SECONDARY_TEXT@; }
+QLabel#WorkspaceTopologyTitle, QLabel#WorkspaceInspectorTitle { color: @SECONDARY_TEXT@; font-weight: bold; }
+QFrame#WorkspaceInspector QScrollArea { background: transparent; border: none; }

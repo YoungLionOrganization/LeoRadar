@@ -517,5 +517,6 @@
   "Birden fazla ağ geçidi\n%1 rota": "Multiple gateways\n%1 routes",
   "Bu kapsamda birden fazla kullanılabilir ağ geçidi rotası var. Merkez tek bir fiziksel yönlendiriciyi değil izleme kapsamını temsil eder.": "More than one usable gateway route exists for this scope. The center represents the monitoring scope, not one physical router.",
   "%1 cihaz · %2 erişilebilir · %3 doğrulanmadı": "%1 devices · %2 reachable · %3 unverified",
-  "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Logical monitoring association · not a physical connection"
+  "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Logical monitoring association · not a physical connection",
+  "Son tur: %1": "Last round: %1"
 }

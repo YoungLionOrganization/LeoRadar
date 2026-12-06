@@ -517,5 +517,6 @@
   "Birden fazla ağ geçidi\n%1 rota": "Mehrere Gateways\n%1 Routen",
   "Bu kapsamda birden fazla kullanılabilir ağ geçidi rotası var. Merkez tek bir fiziksel yönlendiriciyi değil izleme kapsamını temsil eder.": "Für diesen Bereich existieren mehrere verwendbare Gateway-Routen. Das Zentrum stellt den Überwachungsbereich dar, keinen einzelnen physischen Router.",
   "%1 cihaz · %2 erişilebilir · %3 doğrulanmadı": "%1 Geräte · %2 erreichbar · %3 ungeprüft",
-  "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Logische Überwachungsbeziehung · keine physische Verbindung"
+  "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Logische Überwachungsbeziehung · keine physische Verbindung",
+  "Son tur: %1": "Letzte Runde: %1"
 }

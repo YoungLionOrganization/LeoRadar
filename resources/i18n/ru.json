@@ -517,5 +517,6 @@
   "Birden fazla ağ geçidi\n%1 rota": "Несколько шлюзов\n%1 маршрутов",
   "Bu kapsamda birden fazla kullanılabilir ağ geçidi rotası var. Merkez tek bir fiziksel yönlendiriciyi değil izleme kapsamını temsil eder.": "Для этой области существует несколько доступных маршрутов через шлюзы. Центр обозначает область мониторинга, а не один физический маршрутизатор.",
   "%1 cihaz · %2 erişilebilir · %3 doğrulanmadı": "%1 устройств · %2 доступны · %3 не проверены",
-  "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Логическая связь мониторинга · не физическое соединение"
+  "Mantıksal izleme ilişkisi · Fiziksel bağlantı değil": "Логическая связь мониторинга · не физическое соединение",
+  "Son tur: %1": "Последний цикл: %1"
 }

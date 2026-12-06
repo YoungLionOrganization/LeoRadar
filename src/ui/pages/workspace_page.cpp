@@ -9,6 +9,12 @@
 #include <QSignalBlocker>
 #include <QCoreApplication>
 #include <QFrame>
+#include <QResizeEvent>
+#include <QEvent>
+#include <QStyle>
+#include <QSizePolicy>
+#include <QScrollArea>
+#include <QTimer>
 #include <QFontMetrics>
 #include <QLocale>
 #include <QGridLayout>
@@ -51,30 +57,41 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(8);
 
-    // One compact session bar replaces the old title, description and two large cards.
+    // Separate session configuration from the changing status so translations never steal graph width.
     auto *sessionBar = new QFrame(this);
     sessionBar->setObjectName("LiveMonitoringToolbar");
-    auto *sessionLayout = new QHBoxLayout(sessionBar);
-    sessionLayout->setContentsMargins(10, 7, 10, 7);
-    sessionLayout->setSpacing(10);
+    auto *sessionLayout = new QVBoxLayout(sessionBar);
+    sessionLayout->setContentsMargins(12, 9, 12, 9);
+    sessionLayout->setSpacing(7);
+    m_sessionActionsLayout = new QBoxLayout(QBoxLayout::TopToBottom);
+    m_sessionActionsLayout->setSpacing(7);
+    auto *targetLayout = new QHBoxLayout;
+    targetLayout->setSpacing(8);
+    auto *optionLayout = new QHBoxLayout;
+    optionLayout->setSpacing(8);
+    m_sessionActionsLayout->addLayout(targetLayout, 1);
+    m_sessionActionsLayout->addLayout(optionLayout);
+    sessionLayout->addLayout(m_sessionActionsLayout);
 
     auto *adapterLabel = makeCaption(trWorkspace("AĞ"), sessionBar);
     adapterLabel->setObjectName("WorkspaceAdapterLabel");
     m_interfaceSelector = new QComboBox(sessionBar);
     m_interfaceSelector->setObjectName("WorkspaceInterfaceSelector");
     m_interfaceSelector->setMinimumWidth(125);
-    m_interfaceSelector->setMaximumWidth(150);
+    m_interfaceSelector->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_interfaceSelector->setMinimumContentsLength(12);
+    m_interfaceSelector->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     m_interfaceSelector->setToolTip(trWorkspace("Canlı izleme için kullanılacak ağ arayüzü"));
     adapterLabel->setBuddy(m_interfaceSelector);
-    sessionLayout->addWidget(adapterLabel);
-    sessionLayout->addWidget(m_interfaceSelector);
+    targetLayout->addWidget(adapterLabel);
+    targetLayout->addWidget(m_interfaceSelector, 1);
 
     m_toggleButton = new QPushButton(trWorkspace("Canlı izlemeyi başlat"), sessionBar);
     m_toggleButton->setObjectName("Primary");
     m_toggleButton->setIconSize(QSize(20, 20));
     m_toggleButton->setMinimumWidth(130);
     m_toggleButton->setMinimumHeight(34);
-    sessionLayout->addWidget(m_toggleButton);
+    targetLayout->addWidget(m_toggleButton);
 
     auto *intervalLabel = makeCaption(trWorkspace("ARALIK"), sessionBar);
     intervalLabel->setObjectName("WorkspaceIntervalLabel");
@@ -83,44 +100,55 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     m_interval->setRange(1, 300);
     m_interval->setValue(5);
     m_interval->setSuffix(trWorkspace(" s"));
-    m_interval->setFixedWidth(72);
+    m_interval->setMinimumWidth(88);
+    m_interval->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     m_interval->setToolTip(trWorkspace("Tarama bittikten sonra beklenecek süre"));
     intervalLabel->setBuddy(m_interval);
-    sessionLayout->addWidget(intervalLabel);
-    sessionLayout->addWidget(m_interval);
+    optionLayout->addWidget(intervalLabel);
+    optionLayout->addWidget(m_interval);
 
     m_recordHistory = new QCheckBox(trWorkspace("Geçmiş"), sessionBar);
     m_recordHistory->setObjectName("WorkspaceRecordHistory");
     m_recordHistory->setChecked(true);
     m_recordHistory->setToolTip(
         trWorkspace("Etkin olduğunda tamamlanan her tur tarama geçmişine eklenir."));
-    sessionLayout->addWidget(m_recordHistory);
-    sessionLayout->addSpacing(6);
+    optionLayout->addWidget(m_recordHistory);
+    optionLayout->addStretch(1);
 
+    auto *statusRow = new QHBoxLayout;
+    statusRow->setSpacing(10);
     m_status = makeValue(trWorkspace("İzleme kapalı"), sessionBar);
     m_status->setObjectName("WorkspaceStatus");
-    m_status->setMinimumWidth(90);
-    sessionLayout->addWidget(m_status);
+    m_status->setWordWrap(true);
+    m_status->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    statusRow->addWidget(m_status, 2);
 
-    // Detailed session metadata remains available as a tooltip instead of consuming graph width.
     m_scope = makeCaption(QString(), sessionBar);
     m_scope->setObjectName("WorkspaceScope");
-    m_scope->hide();
+    m_scope->setTextFormat(Qt::PlainText);
+    m_scope->hide(); // The interface selector already shows the scope; full scope remains in the status tooltip.
     m_completedCycles = makeCaption(trWorkspace("%1 tur").arg(0), sessionBar);
     m_completedCycles->setObjectName("WorkspaceCompletedCycles");
-    m_completedCycles->hide();
+    statusRow->addWidget(m_completedCycles);
     m_lastCompleted = makeCaption(QStringLiteral("—"), sessionBar);
     m_lastCompleted->setObjectName("WorkspaceLastCompleted");
-    m_lastCompleted->hide();
-    sessionLayout->addStretch(1);
+    m_lastCompleted->setWordWrap(true);
+    statusRow->addWidget(m_lastCompleted, 1);
+    sessionLayout->addLayout(statusRow);
     layout->addWidget(sessionBar);
 
     // The graph controls stay on a slim second line so the topology keeps the available height.
     auto *viewBar = new QWidget(this);
     viewBar->setObjectName("LiveMonitoringViewBar");
-    auto *viewLayout = new QHBoxLayout(viewBar);
-    viewLayout->setContentsMargins(2, 0, 2, 0);
-    viewLayout->setSpacing(9);
+    m_viewControlsLayout = new QBoxLayout(QBoxLayout::TopToBottom, viewBar);
+    m_viewControlsLayout->setContentsMargins(2, 0, 2, 0);
+    m_viewControlsLayout->setSpacing(6);
+    auto *viewLayout = new QHBoxLayout;
+    viewLayout->setSpacing(8);
+    m_viewOptionsLayout = new QBoxLayout(QBoxLayout::LeftToRight);
+    m_viewOptionsLayout->setSpacing(8);
+    m_viewControlsLayout->addLayout(viewLayout, 1);
+    m_viewControlsLayout->addLayout(m_viewOptionsLayout);
 
     auto *topologyTitle = new QLabel(trWorkspace("CANLI AĞ"), viewBar);
     topologyTitle->setObjectName("WorkspaceTopologyTitle");
@@ -131,38 +159,38 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     m_viewSwitcher->addItem(youngLionIcon("network/router"), trWorkspace("Topoloji"), 0);
     m_viewSwitcher->addItem(youngLionIcon("interface/list"), trWorkspace("Cihaz listesi"), 1);
     m_viewSwitcher->setAccessibleName(trWorkspace("Canlı ağ görünümü"));
-    m_viewSwitcher->setMaximumWidth(105);
+    m_viewSwitcher->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_viewSwitcher->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     viewLayout->addWidget(m_viewSwitcher);
 
     m_topologySummary = makeCaption(trWorkspace("%1 cihaz · %2 erişilebilir · %3 doğrulanmadı").arg(0).arg(0).arg(0), viewBar);
-    m_topologySummary->setMaximumWidth(120);
+    m_topologySummary->setWordWrap(true);
+    m_topologySummary->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     m_topologySummary->setObjectName("WorkspaceTopologySummary");
-    viewLayout->addWidget(m_topologySummary);
-    viewLayout->addStretch(1);
+    viewLayout->addWidget(m_topologySummary, 1);
 
     m_showUnverified = new QCheckBox(trWorkspace("Bilinmeyenler"), viewBar);
     m_showUnverified->setToolTip(trWorkspace("Doğrulanamayan cihazları göster"));
     m_showUnverified->setObjectName("WorkspaceShowUnverified");
     m_showUnverified->setChecked(true);
-    viewLayout->addWidget(m_showUnverified);
+    m_viewOptionsLayout->addWidget(m_showUnverified);
 
     m_animateConnections = new QCheckBox(trWorkspace("Animasyon"), viewBar);
     m_animateConnections->setToolTip(trWorkspace("Bağlantı animasyonunu etkinleştir"));
     m_animateConnections->setObjectName("WorkspaceAnimateConnections");
     m_animateConnections->setChecked(QSettings().value("monitor/animateConnections", true).toBool());
-    viewLayout->addWidget(m_animateConnections);
+    m_viewOptionsLayout->addWidget(m_animateConnections);
 
     auto *fitButton = new QPushButton(trWorkspace("Sığdır"), viewBar);
-    fitButton->setMaximumWidth(60);
     fitButton->setObjectName("WorkspaceFitTopology");
     fitButton->setToolTip(trWorkspace("Bütün topolojiyi görünüme sığdır"));
-    viewLayout->addWidget(fitButton);
+    m_viewOptionsLayout->addWidget(fitButton);
 
     m_fullscreenButton = new QPushButton(trWorkspace("Tam ekran"), viewBar);
-    m_fullscreenButton->setMaximumWidth(82);
     m_fullscreenButton->setObjectName("WorkspaceFullscreen");
     m_fullscreenButton->setToolTip(trWorkspace("Canlı izlemeyi tam ekranda görüntüle"));
-    viewLayout->addWidget(m_fullscreenButton);
+    m_viewOptionsLayout->addWidget(m_fullscreenButton);
+    m_viewOptionsLayout->addStretch(1);
     layout->addWidget(viewBar);
 
     // The inspector is an overlay: selecting a device never permanently steals graph width.
@@ -207,7 +235,13 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     m_selectedDeviceDetails->setTextFormat(Qt::PlainText);
     m_selectedDeviceDetails->setWordWrap(true);
     m_selectedDeviceDetails->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    inspectorLayout->addWidget(m_selectedDeviceDetails, 1);
+    auto *inspectorScroll = new QScrollArea(m_inspector);
+    inspectorScroll->setWidgetResizable(true);
+    inspectorScroll->setFrameShape(QFrame::NoFrame);
+    inspectorScroll->setMaximumHeight(190);
+    inspectorScroll->setMinimumHeight(85);
+    inspectorScroll->setWidget(m_selectedDeviceDetails);
+    inspectorLayout->addWidget(inspectorScroll, 1);
     m_inspector->hide();
     surfaceLayout->addWidget(m_inspector, 0, 0, Qt::AlignRight | Qt::AlignTop);
     layout->addWidget(topologySurface, 1);
@@ -244,6 +278,8 @@ WorkspacePage::WorkspacePage(QWidget *parent)
             this, [this, fitButton](int index) {
         m_viewStack->setCurrentIndex(index);
         fitButton->setVisible(index == 0);
+        m_animateConnections->setVisible(index == 0);
+        updateResponsiveLayout();
     });
     connect(m_topology, &LiveTopologyView::deviceSelected,
             this, &WorkspacePage::handleTopologySelection);
@@ -264,7 +300,8 @@ WorkspacePage::WorkspacePage(QWidget *parent)
         else
             emit startRequested();
     });
-    updateControls();
+    retranslate();
+    updateResponsiveLayout();
 }
 
 int WorkspacePage::intervalSeconds() const
@@ -330,9 +367,16 @@ void WorkspacePage::renderSession()
     const QString lastText = m_lastCycleUtc.isValid()
         ? locale.toString(m_lastCycleUtc.toLocalTime(), QLocale::ShortFormat)
         : QStringLiteral("—");
-    m_lastCompleted->setText(lastText);
+    m_lastCompleted->setText(trWorkspace("Son tur: %1").arg(lastText));
     m_lastCompleted->setToolTip(m_lastCycleUtc.isValid()
         ? locale.toString(m_lastCycleUtc.toLocalTime(), QLocale::LongFormat) : QString());
+    const QString state = m_sessionState == SessionDisplayState::Stopped ? QStringLiteral("idle") :
+        m_sessionState == SessionDisplayState::Stopping ? QStringLiteral("stopping") : QStringLiteral("active");
+    if (m_status->property("sessionState").toString() != state) {
+        m_status->setProperty("sessionState", state);
+        m_status->style()->unpolish(m_status);
+        m_status->style()->polish(m_status);
+    }
     m_status->setToolTip(QStringLiteral("%1 · %2 · %3")
         .arg(m_sessionScope.isEmpty() ? trWorkspace("Ağ kapsamı yok") : m_sessionScope,
              m_completedCycles->text(), lastText));
@@ -383,9 +427,9 @@ void WorkspacePage::retranslate()
     setSelectedDeviceDetails(m_selectedDevice ? &*m_selectedDevice : nullptr);
     const QString summary = m_topology->summary();
     m_topologySummary->setToolTip(summary);
-    m_topologySummary->setText(QFontMetrics(m_topologySummary->font())
-        .elidedText(summary, Qt::ElideRight, m_topologySummary->maximumWidth()));
+    m_topologySummary->setText(summary);
     updateControls();
+    updateResponsiveLayout();
 }
 
 void WorkspacePage::setStartEnabled(bool enabled)
@@ -415,8 +459,7 @@ void WorkspacePage::setTopologySnapshot(const QVector<Device> &devices, const QH
     }
     const QString summary = m_topology->summary();
     m_topologySummary->setToolTip(summary);
-    m_topologySummary->setText(QFontMetrics(m_topologySummary->font())
-        .elidedText(summary, Qt::ElideRight, m_topologySummary->maximumWidth()));
+    m_topologySummary->setText(summary);
 }
 
 void WorkspacePage::selectDevice(const QString &ip)
@@ -503,10 +546,13 @@ void WorkspacePage::setNetworkInterfaces(const QStringList &labels, const QStrin
     m_interfaceSelector->clear();
     const int count = static_cast<int>(qMin(labels.size(), cidrs.size()));
     for (int i = 0; i < count; ++i)
-        m_interfaceSelector->addItem(labels.at(i), cidrs.at(i));
+        {
+            m_interfaceSelector->addItem(labels.at(i), cidrs.at(i));
+            m_interfaceSelector->setItemData(i, labels.at(i), Qt::ToolTipRole);
+        }
     if (count > 0)
         m_interfaceSelector->setCurrentIndex(qBound(0, currentIndex, count - 1));
-    m_interfaceSelector->setEnabled(count > 1);
+    m_interfaceSelector->setEnabled(!m_active && count > 1);
     m_interfaceSelector->setToolTip(count > 0
         ? m_interfaceSelector->currentData().toString()
         : trWorkspace("Etkin IPv4 ağ arayüzü bulunamadı"));
@@ -527,12 +573,49 @@ void WorkspacePage::updateControls()
     m_toggleButton->setText(m_active
         ? trWorkspace("Canlı izlemeyi durdur")
         : trWorkspace("Canlı izlemeyi başlat"));
-    if (m_toggleButton->property("iconActive").isNull() || m_toggleButton->property("iconActive").toBool() != m_active) {
-        m_toggleButton->setIcon(youngLionIcon(m_active ? "media/stop" : "media/play", QColor("#171410")));
-        m_toggleButton->setProperty("iconActive", m_active);
+    const QColor iconColor = m_toggleButton->palette().color(QPalette::ButtonText);
+    const QString iconKey = QString::number(m_active) + iconColor.name();
+    if (m_toggleButton->property("iconKey").toString() != iconKey) {
+        m_toggleButton->setIcon(youngLionIcon(m_active ? "media/stop" : "media/play", iconColor));
+        m_toggleButton->setProperty("iconKey", iconKey);
     }
-    m_toggleButton->setEnabled(m_active || m_startEnabled);
+    m_toggleButton->setAccessibleName(m_toggleButton->text());
+    m_toggleButton->setEnabled((m_active || m_startEnabled) && m_sessionState != SessionDisplayState::Stopping);
     m_interval->setEnabled(!m_active && m_startEnabled);
     m_recordHistory->setEnabled(!m_active && m_startEnabled);
     m_interfaceSelector->setEnabled(!m_active && m_interfaceSelector->count() > 1);
+}
+
+void WorkspacePage::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    updateResponsiveLayout();
+}
+
+void WorkspacePage::changeEvent(QEvent *event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange
+        || event->type() == QEvent::FontChange) {
+        QTimer::singleShot(0, this, [this] { updateControls(); updateResponsiveLayout(); });
+    }
+}
+
+void WorkspacePage::updateResponsiveLayout()
+{
+    if (!m_sessionActionsLayout || !m_viewControlsLayout || !m_viewOptionsLayout) return;
+    // Measure the actual translated controls, rather than assuming English widths.
+    const int available = qMax(0, width() - 26);
+    const auto horizontalFits = [available](QBoxLayout *layout) {
+        int required = 0;
+        for (int i=0; i<layout->count(); ++i) required += layout->itemAt(i)->sizeHint().width();
+        required += qMax(0, layout->count()-1)*layout->spacing();
+        return required <= available;
+    };
+    const auto sessionDirection = horizontalFits(m_sessionActionsLayout) ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom;
+    if (m_sessionActionsLayout->direction() != sessionDirection) m_sessionActionsLayout->setDirection(sessionDirection);
+    // The summary can wrap; keep its line separate when the controls need the width.
+    const auto viewDirection = width() >= 1050 && horizontalFits(m_viewControlsLayout)
+        ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom;
+    if (m_viewControlsLayout->direction() != viewDirection) m_viewControlsLayout->setDirection(viewDirection);
 }
