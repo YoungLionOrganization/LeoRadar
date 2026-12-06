@@ -1,4 +1,5 @@
 #include "navigation_rail.h"
+#include "../widgets/younglion_icons.h"
 #include <QCoreApplication>
 
 #include <QHBoxLayout>
@@ -56,6 +57,8 @@ NavigationRail::NavigationRail(QWidget *parent)
         QStyle::SP_FileDialogContentsView, QStyle::SP_FileDialogInfoView,
         QStyle::SP_ComputerIcon
     };
+    const QStringList assetIds = {"analytics/dashboard", "devices/desktop", "navigation/map",
+        "network/signal", "time/history", "interface/settings", "network/live"};
     const QStringList sections = {
         QCoreApplication::translate("LeoRadar", "Genel Bakış"),
         QCoreApplication::translate("LeoRadar", "Cihazlar"),
@@ -67,8 +70,8 @@ NavigationRail::NavigationRail(QWidget *parent)
     };
 
     for (qsizetype i = 0; i < sections.size(); ++i) {
-        auto *item = new QListWidgetItem(
-            style()->standardIcon(navIcons.at(i)), sections.at(i));
+        const auto icon = youngLionIcon(assetIds.at(i));
+        auto *item = new QListWidgetItem(icon.isNull() ? style()->standardIcon(navIcons.at(i)) : icon, sections.at(i));
         item->setToolTip(sections.at(i));
         m_navigation->addItem(item);
     }

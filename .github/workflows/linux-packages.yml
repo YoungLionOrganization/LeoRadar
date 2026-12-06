@@ -28,10 +28,10 @@ jobs:
         if: matrix.generator == 'DEB'
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git cmake ninja-build g++ dpkg-dev file qt6-base-dev iputils-ping
+          apt-get install -y --no-install-recommends ca-certificates git cmake ninja-build g++ dpkg-dev file qt6-base-dev qt6-svg-dev iputils-ping
       - name: Install Fedora build tools
         if: matrix.generator == 'RPM'
-        run: dnf -y --setopt=install_weak_deps=False install ca-certificates git cmake ninja-build gcc-c++ rpm-build file qt6-qtbase-devel iputils
+        run: dnf -y --setopt=install_weak_deps=False install ca-certificates git cmake ninja-build gcc-c++ rpm-build file qt6-qtbase-devel qt6-qtsvg-devel iputils
       - uses: actions/checkout@v6
         with:
           persist-credentials: false

@@ -1,6 +1,7 @@
 #include "workspace_page.h"
 #include "../widgets/live_topology_view.h"
 #include "../widgets/live_device_list_view.h"
+#include "../widgets/younglion_icons.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -71,6 +72,7 @@ WorkspacePage::WorkspacePage(QWidget *parent)
 
     m_toggleButton = new QPushButton(trWorkspace("Canlı izlemeyi başlat"), sessionBar);
     m_toggleButton->setObjectName("Primary");
+    m_toggleButton->setIconSize(QSize(20, 20));
     m_toggleButton->setMinimumWidth(130);
     m_toggleButton->setMinimumHeight(34);
     sessionLayout->addWidget(m_toggleButton);
@@ -127,8 +129,8 @@ WorkspacePage::WorkspacePage(QWidget *parent)
 
     m_viewSwitcher = new QComboBox(viewBar);
     m_viewSwitcher->setObjectName("WorkspaceViewSwitcher");
-    m_viewSwitcher->addItem(trWorkspace("Topoloji"), 0);
-    m_viewSwitcher->addItem(trWorkspace("Cihaz listesi"), 1);
+    m_viewSwitcher->addItem(youngLionIcon("network/router"), trWorkspace("Topoloji"), 0);
+    m_viewSwitcher->addItem(youngLionIcon("interface/list"), trWorkspace("Cihaz listesi"), 1);
     m_viewSwitcher->setAccessibleName(trWorkspace("Canlı ağ görünümü"));
     m_viewSwitcher->setMaximumWidth(105);
     viewLayout->addWidget(m_viewSwitcher);
@@ -193,6 +195,8 @@ WorkspacePage::WorkspacePage(QWidget *parent)
     inspectorHeader->addStretch(1);
     auto *closeInspector = new QPushButton(QStringLiteral("×"), m_inspector);
     closeInspector->setObjectName("WorkspaceInspectorClose");
+    closeInspector->setIcon(youngLionIcon("interface/close"));
+    if (!closeInspector->icon().isNull()) closeInspector->setText(QString());
     closeInspector->setFixedSize(26, 26);
     closeInspector->setToolTip(trWorkspace("Cihaz ayrıntılarını kapat"));
     closeInspector->setAccessibleName(trWorkspace("Cihaz ayrıntılarını kapat"));
@@ -501,6 +505,10 @@ void WorkspacePage::updateControls()
     m_toggleButton->setText(m_active
         ? trWorkspace("Canlı izlemeyi durdur")
         : trWorkspace("Canlı izlemeyi başlat"));
+    if (m_toggleButton->property("iconActive").isNull() || m_toggleButton->property("iconActive").toBool() != m_active) {
+        m_toggleButton->setIcon(youngLionIcon(m_active ? "media/stop" : "media/play", QColor("#171410")));
+        m_toggleButton->setProperty("iconActive", m_active);
+    }
     m_toggleButton->setEnabled(m_active || m_startEnabled);
     m_interval->setEnabled(!m_active && m_startEnabled);
     m_recordHistory->setEnabled(!m_active && m_startEnabled);

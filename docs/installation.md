@@ -2,7 +2,7 @@
 
 Extract the ZIP matching your operating system and processor architecture. The source archive is provided separately.
 
-- **Linux:** install your distribution's Qt 6 Widgets/Network runtime (Qt 6.8 or newer recommended for the official Qt 6.8.3 build), platform plugins, and iputils. The ZIP is not an AppImage. Its binary is built on Ubuntu 24.04 and may not run on older distributions with incompatible glibc. On Arch/CachyOS install `qt6-base iputils`; on Ubuntu 24.04 install `libqt6widgets6 libqt6network6 qt6-qpa-plugins iputils-ping` and use a compatible Qt build; building from source is recommended if the distro Qt is older. Run `bin/leoradar` from the extracted directory.
+- **Linux:** install your distribution's Qt 6 Widgets/Network runtime (Qt 6.8 or newer recommended for the official Qt 6.8.3 build), platform plugins, and iputils. The ZIP is not an AppImage. Its binary is built on Ubuntu 24.04 and may not run on older distributions with incompatible glibc. On Arch/CachyOS install `qt6-base qt6-svg iputils`; on Ubuntu 24.04 install `libqt6widgets6 libqt6network6 libqt6svg6 qt6-qpa-plugins iputils-ping` and use a compatible Qt build; building from source is recommended if the distro Qt is older. Run `bin/leoradar` from the extracted directory.
 - **Windows:** extract the complete archive and run `bin/leoradar.exe`. Install the official Microsoft Visual C++ redistributable matching the architecture if required. Do not separate the executable from its Qt DLLs/plugins.
 - **macOS:** extract and open `leoradar.app`. v0.1.0 builds are not notarized or Developer ID signed; use only trusted builds and verify the published digest. If macOS blocks the app, consult its normal security prompts rather than disabling system-wide protections.
 
@@ -19,3 +19,5 @@ The release candidate builds DEB packages using Debian 13 and RPM packages using
 ## Optional desktop widgets
 
 Linux packages include widget files and status helper. See [desktop-widgets.md](desktop-widgets.md) for installation and compatibility.
+
+YoungLionAssets icons use Qt SVG; source builds require the distribution Qt SVG development module (`qt6-svg-dev` on Debian, `qt6-qtsvg-devel` on Fedora, `qt6-svg` on Arch). Their MIT notice is installed alongside the LeoRadar license.

@@ -8,7 +8,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network Concurrent)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network Concurrent Svg)
 include(GNUInstallDirs)
 option(LEORADAR_DEPLOY_QT "Bundle Qt runtime for Windows/macOS release archives" OFF)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/releases/release.json" LEORADAR_RELEASE_METADATA)
@@ -120,13 +120,15 @@ qt_add_executable(leoradar
     src/ui/theme/theme_manager.cpp
     src/ui/theme/theme_manager.h
     resources/leoradar.qrc
+    resources/younglion.qrc
+    src/ui/widgets/younglion_icons.h
 )
 target_include_directories(leoradar PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ui
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/theme
 )
-target_link_libraries(leoradar PRIVATE leoradar_core Qt6::Widgets Qt6::Concurrent)
+target_link_libraries(leoradar PRIVATE leoradar_core Qt6::Widgets Qt6::Concurrent Qt6::Svg)
 leoradar_enable_warnings(leoradar)
 
 target_compile_definitions(leoradar PRIVATE LEORADAR_VERSION="${LEORADAR_DISPLAY_VERSION}")
@@ -141,8 +143,10 @@ install(TARGETS leoradar BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTAL
 option(LEORADAR_NATIVE_PACKAGES "Use distribution package install layout" OFF)
 if(LEORADAR_NATIVE_PACKAGES)
     install(FILES LICENSE docs/installation.md DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/leoradar)
+    install(FILES resources/younglion/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/leoradar RENAME LICENSE-YoungLionAssets)
 else()
     install(FILES LICENSE docs/installation.md DESTINATION .)
+    install(FILES resources/younglion/LICENSE DESTINATION . RENAME LICENSE-YoungLionAssets)
 endif()
 install(FILES tools/location_collect.py DESTINATION share/leoradar/tools)
 if(UNIX AND NOT APPLE)
@@ -303,6 +307,7 @@ if(BUILD_TESTING)
     )
 
     add_executable(leoradar-navigation-tests
+        resources/younglion.qrc
         tests/ui/test_navigation_rail.cpp
         src/ui/shell/navigation_rail.cpp
         src/ui/shell/navigation_rail.h
@@ -310,7 +315,7 @@ if(BUILD_TESTING)
     target_include_directories(leoradar-navigation-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/shell
     )
-    target_link_libraries(leoradar-navigation-tests PRIVATE Qt6::Widgets Qt6::Test)
+    target_link_libraries(leoradar-navigation-tests PRIVATE Qt6::Widgets Qt6::Test Qt6::Svg)
     leoradar_enable_warnings(leoradar-navigation-tests)
 
     add_test(NAME ui-navigation-tests COMMAND leoradar-navigation-tests)
@@ -364,6 +369,7 @@ if(BUILD_TESTING)
     )
 
     add_executable(leoradar-workspace-page-tests
+        resources/younglion.qrc
         tests/ui/test_workspace_page.cpp
         src/ui/pages/workspace_page.cpp
         src/ui/pages/workspace_page.h
@@ -376,7 +382,7 @@ if(BUILD_TESTING)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/pages
         ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/widgets
     )
-    target_link_libraries(leoradar-workspace-page-tests PRIVATE leoradar_core Qt6::Widgets Qt6::Test)
+    target_link_libraries(leoradar-workspace-page-tests PRIVATE leoradar_core Qt6::Widgets Qt6::Test Qt6::Svg)
     leoradar_enable_warnings(leoradar-workspace-page-tests)
     add_test(NAME ui-workspace-page-tests COMMAND leoradar-workspace-page-tests)
     set_tests_properties(ui-workspace-page-tests PROPERTIES
@@ -578,10 +584,10 @@ if(LEORADAR_NATIVE_PACKAGES)
     set(CPACK_DEBIAN_PACKAGE_MAINTAINER "${CPACK_PACKAGE_CONTACT}")
     set(CPACK_DEBIAN_PACKAGE_SECTION net)
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
-    set(CPACK_DEBIAN_PACKAGE_DEPENDS "iputils-ping, qt6-qpa-plugins")
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS "iputils-ping, qt6-qpa-plugins, libqt6svg6")
     set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0-only")
     set(CPACK_RPM_PACKAGE_GROUP "Applications/Internet")
-    set(CPACK_RPM_PACKAGE_REQUIRES "iputils, qt6-qtbase-gui")
+    set(CPACK_RPM_PACKAGE_REQUIRES "iputils, qt6-qtbase-gui, qt6-qtsvg")
     set(CPACK_RPM_PACKAGE_VERSION "${PROJECT_VERSION}")
     # RPM release orders alpha before a later stable package.
     if(LEORADAR_DISPLAY_VERSION MATCHES "-([A-Za-z0-9.]+)$")

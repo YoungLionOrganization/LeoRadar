@@ -6,7 +6,7 @@ pkgdesc='Local IPv4 network discovery and analysis'
 arch=('x86_64' 'aarch64')
 url='https://github.com/YoungLionOrganization/LeoRadar'
 license=('GPL-3.0-only')
-depends=('qt6-base' 'iputils')
+depends=('qt6-base' 'qt6-svg' 'iputils')
 makedepends=('cmake' 'ninja' 'gcc')
 optdepends=('iw: wireless telemetry' 'openssh: authorized router telemetry' 'lldpd: LLDP/CDP discovery' 'qt6-wayland: Wayland integration')
 # Source archive must be generated from the reviewed release SHA; no SKIP checksum.

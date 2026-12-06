@@ -1,4 +1,5 @@
 #include "navigation_rail.h"
+#include "../../src/ui/widgets/younglion_icons.h"
 
 #include <QListWidget>
 #include <QSignalSpy>
@@ -9,6 +10,14 @@ class NavigationRailTests final : public QObject
     Q_OBJECT
 
 private slots:
+    void rendersVendoredIcons()
+    {
+        const auto icon = youngLionIcon("network/live");
+        QVERIFY(!icon.isNull());
+        QVERIFY(!icon.pixmap(24, 24).isNull());
+        QVERIFY(youngLionIcon("missing").isNull());
+    }
+
     void exposesAllApplicationSections()
     {
         NavigationRail rail;
