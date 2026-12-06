@@ -101,7 +101,7 @@ private slots:
         QCOMPARE(int(options.style),int(TopologyStyle::Classic));
         QCOMPARE(options.speed,200);
         QCOMPARE(options.intensity,0);
-        QCOMPARE(options.fps,60);
+        QCOMPARE(options.fps,0);
         WorkspacePage page;
         QVERIFY(page.findChild<QPushButton *>("WorkspaceVisualization"));
     }

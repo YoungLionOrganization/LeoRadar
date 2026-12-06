@@ -15,7 +15,7 @@ struct TopologyVisualOptions {
     bool adaptive{true};
     int speed{100};
     int intensity{70};
-    int fps{60};
+    int fps{0}; // 0 = screen-aware automatic
     static TopologyVisualOptions load() {
         QSettings s; TopologyVisualOptions v;
         v.style=TopologyStyle(s.value("topology/style",0).toInt());
@@ -27,7 +27,10 @@ struct TopologyVisualOptions {
         v.adaptive=s.value("topology/adaptive",true).toBool();
         v.speed=s.value("topology/speed",100).toInt();
         v.intensity=s.value("topology/intensity",70).toInt();
-        v.fps=s.value("topology/fps",60).toInt();
+        v.fps=s.value("topology/fps",0).toInt();
+        // The previous default was indistinguishable from an explicit 60 FPS choice.
+        // Migrate it to automatic once; new manual choices remain intact.
+        if (!s.value("topology/fpsPolicyV2",false).toBool() && v.fps==60) v.fps=0;
         v.normalize();return v;
     }
     void save() const {
@@ -37,12 +40,13 @@ struct TopologyVisualOptions {
         s.setValue("topology/glow",glow);s.setValue("topology/animatedLinks",animatedLinks);
         s.setValue("topology/adaptive",adaptive);s.setValue("topology/speed",speed);
         s.setValue("topology/intensity",intensity);s.setValue("topology/fps",fps);
+        s.setValue("topology/fpsPolicyV2",true);
     }
     void normalize() {
         if (int(style)<0 || int(style)>3) style=TopologyStyle::Classic;
         if (int(renderer)<0 || int(renderer)>2) renderer=TopologyRenderer::Automatic;
         speed=qBound(25,speed,200);
         intensity=qBound(0,intensity,100);
-        if (fps!=30 && fps!=60 && fps!=120 && fps!=144) fps=60;
+        if (fps!=0 && (fps<24 || fps>240)) fps=0;
     }
 };

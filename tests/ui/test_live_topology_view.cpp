@@ -54,7 +54,7 @@ private slots:
             view.setVisualOptions(options);
             QCOMPARE(view.selectedDevice(),device.address.toString());
             QCOMPARE(view.visualOptions().speed,200);
-            QCOMPARE(view.visualOptions().fps,60);
+            QCOMPARE(view.visualOptions().fps,0);
             for (auto *item:view.scene()->items())
                 if (item->data(10).toString()=="radar-sweep")
                     QCOMPARE(item->isVisible(),style==TopologyStyle::RadarPulse);
@@ -82,6 +82,28 @@ private slots:
         options.renderer=TopologyRenderer::Cpu;
         view.setVisualOptions(options);
         QVERIFY(!view.gpuViewportActive());
+    }
+
+    void framePacingRespectsScreenAndLoad()
+    {
+        QCOMPARE(TopologyFramePacer::ceiling(60,144,true),60);
+        QCOMPARE(TopologyFramePacer::ceiling(200,0,true),200);
+        QCOMPARE(TopologyFramePacer::ceiling(200,0,false),10);
+        QCOMPARE(TopologyFramePacer::interval(200),5);
+        QCOMPARE(TopologyFramePacer::interval(144),7);
+        TopologyFramePacer p;
+        p.configure(200,true);
+        QCOMPARE(p.target(),60);
+        for (int i=0;i<3;++i) p.sample(1,17,true);
+        QCOMPARE(p.target(),75);
+        for (int i=0;i<2;++i) p.sample(20,24,true);
+        QCOMPARE(p.target(),60);
+        p.configure(30,false);
+        QCOMPARE(p.target(),30);
+        p.sample(100,100,true);
+        QCOMPARE(p.target(),30);
+        p.configure(10,true);
+        QCOMPARE(p.target(),10);
     }
 
     void presentsUnknownGatewayWithoutInventingRouter()

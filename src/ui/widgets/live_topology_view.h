@@ -3,6 +3,7 @@
 #include "device.h"
 #include "network_topology.h"
 #include "topology_visual_options.h"
+#include "topology_frame_pacer.h"
 
 #include <QGraphicsView>
 #include <QMap>
@@ -40,6 +41,8 @@ public:
     TopologyVisualOptions visualOptions() const { return m_visual; }
     QString rendererStatus() const;
     bool gpuViewportActive() const { return m_gpuActive; }
+    int animationTargetFps() const { return m_animationTimer.isActive()?m_pacer.target():0; }
+    double displayRefreshRate() const;
     void setShowUnverified(bool enabled);
     void selectDevice(const QString &ip);
     QString selectedDevice() const;
@@ -52,6 +55,7 @@ signals:
 
 protected:
     void drawBackground(QPainter *painter, const QRectF &rect) override;
+    void paintEvent(QPaintEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
     void changeEvent(QEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
@@ -86,6 +90,8 @@ private:
     void refreshVisibility();
     void advanceAnimation();
     void updateAnimationState();
+    void updateFrameBudget();
+    void sampleFrameBudget(qint64 now);
     void stopMotion();
     QPointF visualPosition(const QPointF &base) const;
     void updateVisualGeometry();
@@ -109,6 +115,10 @@ private:
     TopologyVisualOptions m_visual;
     qreal m_phase{0};
     qint64 m_lastFrame{0};
+    TopologyFramePacer m_pacer;
+    qint64 m_sampleStart{0};
+    int m_ticks{0},m_paints{0};
+    double m_tickCost{0},m_paintCost{0};
     bool m_gpuActive{false};
     bool m_gpuPending{false};
     bool m_gpuFailed{false};

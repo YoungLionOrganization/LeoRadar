@@ -5,6 +5,9 @@
 #include <QFontMetricsF>
 #include <QRadialGradient>
 #include <QGuiApplication>
+#include <QScreen>
+#include <QWindow>
+#include <QPaintEvent>
 #ifdef LEORADAR_HAS_OPENGL_VIEWPORT
 #include <QOpenGLWidget>
 #include <QOpenGLContext>
@@ -664,12 +667,14 @@ void LiveTopologyView::updateAnimationState()
         stopMotion();
         return;
     }
-    const int interval=m_detailMotion?qMax(7,qRound(1000.0/m_visual.fps)):100;
-    if (m_animationTimer.interval()!=interval) m_animationTimer.setInterval(interval);
+    updateFrameBudget();
     m_sweep->setVisible(m_visual.style==TopologyStyle::RadarPulse && m_visual.intensity>0);
     m_radarRing->setVisible(m_visual.style==TopologyStyle::RadarPulse && m_visual.glow && m_visual.intensity>0);
     if (!m_animationTimer.isActive()) {
         m_lastFrame=m_motionClock.elapsed();
+        m_sampleStart=m_lastFrame;
+        m_ticks=m_paints=0;m_tickCost=m_paintCost=0;
+        m_pacer.reset();updateFrameBudget();
         m_animationTimer.start();
     }
 }
@@ -695,6 +700,7 @@ void LiveTopologyView::advanceAnimation()
 {
     if (!m_animationEnabled || !m_monitoringActive || !isVisible()
         || m_visual.style==TopologyStyle::Classic) { stopMotion(); return; }
+    QElapsedTimer work;work.start();
     const qint64 now=m_motionClock.elapsed();
     const qreal dt=qBound(qreal(0),qreal(now-m_lastFrame)/1000,qreal(0.1));
     m_lastFrame=now;
@@ -725,6 +731,8 @@ void LiveTopologyView::advanceAnimation()
         }
     }
     viewport()->update();
+    ++m_ticks;m_tickCost+=work.nsecsElapsed()/1000000.0;
+    sampleFrameBudget(now);
 }
 
 void LiveTopologyView::drawBackground(QPainter *painter,const QRectF &rect)
@@ -857,4 +865,40 @@ void LiveTopologyView::updateRenderer()
 #else
     m_gpuFailed=true;
 #endif
+}
+
+double LiveTopologyView::displayRefreshRate() const
+{
+    const auto *display=window() && window()->windowHandle()?window()->windowHandle()->screen():screen();
+    const double rate=display?display->refreshRate():60.0;
+    return std::isfinite(rate)&&rate>=20&&rate<=1000?rate:60.0;
+}
+
+void LiveTopologyView::updateFrameBudget()
+{
+    m_pacer.configure(TopologyFramePacer::ceiling(displayRefreshRate(),m_visual.fps,m_detailMotion),
+                      m_visual.fps==0||m_visual.adaptive);
+    const int interval=TopologyFramePacer::interval(m_pacer.target());
+    if (m_animationTimer.interval()!=interval) m_animationTimer.setInterval(interval);
+}
+
+void LiveTopologyView::sampleFrameBudget(qint64 now)
+{
+    const auto elapsed=now-m_sampleStart;
+    if (elapsed<1000) return;
+    // Also detects dragging between monitors / refresh-rate changes without
+    // trusting a stale screen pointer. Work time includes scene updates and
+    // paint submission, not GPU execution or measured presentation FPS.
+    updateFrameBudget();
+    if(m_ticks>0) m_pacer.sample(m_tickCost/m_ticks+(m_paints?m_paintCost/m_paints:0),
+        double(elapsed)/m_ticks,m_paints>0);
+    updateFrameBudget();
+    m_ticks=m_paints=0;m_tickCost=m_paintCost=0;m_sampleStart=now;
+}
+
+void LiveTopologyView::paintEvent(QPaintEvent *event)
+{
+    QElapsedTimer timer;timer.start();
+    QGraphicsView::paintEvent(event);
+    if(m_animationTimer.isActive()) {++m_paints;m_paintCost+=timer.nsecsElapsed()/1000000.0;}
 }

@@ -29,6 +29,7 @@
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QSlider>
+#include <algorithm>
 #include <QStringList>
 
 namespace {
@@ -719,9 +720,21 @@ void WorkspacePage::openTopologySettings()
     intensity->setRange(0,100);intensity->setSuffix(" %");intensity->setValue(options.intensity);
     form->addRow(trWorkspace("Efekt yoğunluğu"),intensity);
     auto *fps=new QComboBox(&dialog);
-    for (int value:{30,60,120,144}) fps->addItem(QString::number(value),value);
+    fps->addItem(trWorkspace("Otomatik (ekran ve yük)"),0);
+    QVector<int> limits{30,60,90,120,144,165,200,240};
+    const int refresh=qBound(24,qRound(m_topology->displayRefreshRate()),240);
+    if (!limits.contains(refresh)) limits.append(refresh);
+    if (options.fps>0 && !limits.contains(options.fps)) limits.append(options.fps);
+    std::sort(limits.begin(),limits.end());
+    for (int value:limits) fps->addItem(QString::number(value),value);
     fps->setCurrentIndex(fps->findData(options.fps));
     form->addRow(trWorkspace("FPS sınırı"),fps);
+    auto *fpsHint=new QLabel(trWorkspace("Ekran: %1 Hz · Animasyon hedefi: %2 FPS").arg(QLocale().toString(m_topology->displayRefreshRate(),'f',1),QLocale().toString(m_topology->animationTargetFps())),&dialog);
+    fpsHint->setWordWrap(true);layout->addWidget(fpsHint);
+    auto *fpsTimer=new QTimer(&dialog);fpsTimer->setInterval(1000);
+    connect(fpsTimer,&QTimer::timeout,&dialog,[this,fpsHint] {
+        fpsHint->setText(trWorkspace("Ekran: %1 Hz · Animasyon hedefi: %2 FPS").arg(QLocale().toString(m_topology->displayRefreshRate(),'f',1),QLocale().toString(m_topology->animationTargetFps())));
+    });fpsTimer->start();
     auto *renderer=new QComboBox(&dialog);
     renderer->setObjectName("TopologyRenderer");
     renderer->addItem(trWorkspace("Otomatik (CPU)"),int(TopologyRenderer::Automatic));

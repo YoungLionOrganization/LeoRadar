@@ -549,5 +549,7 @@
   "OpenGL etkin": "OpenGL active",
   "OpenGL hazırlanıyor": "Initializing OpenGL",
   "OpenGL kullanılamıyor · CPU": "OpenGL unavailable · CPU",
-  "CPU çizimi": "CPU rendering"
+  "CPU çizimi": "CPU rendering",
+  "Otomatik (ekran ve yük)": "Automatic (display and load)",
+  "Ekran: %1 Hz · Animasyon hedefi: %2 FPS": "Display: %1 Hz · Animation target: %2 FPS"
 }
