@@ -2,6 +2,14 @@
 
 #include <QSortFilterProxyModel>
 
+// Shared model roles: never sort or filter using translated display text.
+namespace DeviceModelRole {
+constexpr int DeviceOnlineRole = Qt::UserRole + 1;
+constexpr int DeviceMissedRole = Qt::UserRole + 2;
+constexpr int DeviceObservedRole = Qt::UserRole + 3;
+constexpr int DeviceLatencyRole = Qt::UserRole + 4;
+}
+
 class DeviceFilterProxyModel final : public QSortFilterProxyModel
 {
 public:

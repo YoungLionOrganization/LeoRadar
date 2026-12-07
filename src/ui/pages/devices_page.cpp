@@ -34,9 +34,7 @@
 #include <QHBoxLayout>
 
 namespace {
-constexpr int DeviceOnlineRole = Qt::UserRole + 1;
-constexpr int DeviceMissedRole = Qt::UserRole + 2;
-constexpr int DeviceObservedRole = Qt::UserRole + 3;
+using namespace DeviceModelRole;
 
 class DeviceStatusDelegate final : public QStyledItemDelegate
 {
@@ -47,7 +45,7 @@ protected:
     void initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const override
     {
         QStyledItemDelegate::initStyleOption(option, index);
-        if (!index.data(DeviceOnlineRole).toBool())
+        if (!index.data(DeviceOnlineRole).toBool() || index.data(DeviceMissedRole).toBool())
             return;
 
         // The table's QSS base is light in Light Gold and dark in Dark Gold.
@@ -115,6 +113,7 @@ DevicesPage::DevicesPage(QWidget *parent) : QWidget(parent)
     m_statusFilter->addItem(QCoreApplication::translate("LeoRadar", "Tüm durumlar"), "");
     m_statusFilter->addItem(QCoreApplication::translate("LeoRadar", "Çevrimiçi"), QStringLiteral("Çevrimiçi"));
     m_statusFilter->addItem(QCoreApplication::translate("LeoRadar", "Bilinmiyor"), QStringLiteral("Bilinmiyor"));
+    m_statusFilter->addItem(QCoreApplication::translate("LeoRadar", "Son turda görülmedi"), QStringLiteral("Son turda görülmedi"));
     m_statusFilter->setMinimumHeight(40);
     m_statusFilter->setMinimumWidth(150);
     m_statusFilter->setAccessibleName(QCoreApplication::translate("LeoRadar", "Cihaz durumuna göre filtrele"));
@@ -274,12 +273,14 @@ void DevicesPage::upsertDevice(const Device &d)
     const QString mac=d.macAddress.isEmpty()?"—":d.macAddress;
     const QString vendor=d.vendor.isEmpty()?"—":d.vendor;
     const QString latency=d.latencyMs?QString("%1 ms").arg(*d.latencyMs,0,'f',1):"—";
+    const QVariant latencyValue = d.latencyMs ? QVariant(*d.latencyMs) : QVariant();
     const auto found=m_model->findItems(ip,Qt::MatchExactly,1);
     if(!found.isEmpty()){
         const int row=found.constFirst()->row();
         m_model->item(row,0)->setText(status);m_model->item(row,2)->setText(host);
         m_model->item(row,3)->setText(mac);m_model->item(row,4)->setText(vendor);
         m_model->item(row,5)->setText(latency);
+        m_model->item(row,5)->setData(latencyValue, DeviceLatencyRole);
         applyStatus(m_model->item(row,0));
         const QModelIndex current = m_table->currentIndex();
         if (current.isValid() && m_proxy->mapToSource(current).row() == row)
@@ -289,7 +290,9 @@ void DevicesPage::upsertDevice(const Device &d)
     auto *statusItem=new QStandardItem(status);
     applyStatus(statusItem);
     auto *ipItem=new QStandardItem(ip);ipItem->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    m_model->appendRow({statusItem,ipItem,new QStandardItem(host),new QStandardItem(mac),new QStandardItem(vendor),new QStandardItem(latency),new QStandardItem("—"),new QStandardItem("—")});
+    auto *latencyItem = new QStandardItem(latency);
+    latencyItem->setData(latencyValue, DeviceLatencyRole);
+    m_model->appendRow({statusItem,ipItem,new QStandardItem(host),new QStandardItem(mac),new QStandardItem(vendor),latencyItem,new QStandardItem("—"),new QStandardItem("—")});
     if(!m_table->currentIndex().isValid()&&m_proxy->rowCount()>0){const auto first=m_proxy->index(0,0);m_table->setCurrentIndex(first);m_table->selectRow(first.row());}
 }
 void DevicesPage::updateCount()

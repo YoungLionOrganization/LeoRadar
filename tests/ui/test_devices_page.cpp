@@ -32,6 +32,34 @@ private slots:
         QCOMPARE(page.proxyModel()->rowCount(),0);
         QCOMPARE(page.countLabel()->text(),"0 / 2 cihaz");
     }
+    void filtersMissedAndSortsNumericLatency() {
+        DevicesPage page;
+        Device d;
+        d.reachability = DeviceReachability::Reachable;
+        d.address = QHostAddress("192.168.1.2"); d.latencyMs = 2.0; page.upsertDevice(d);
+        d.address = QHostAddress("192.168.1.10"); d.latencyMs = 10.0; page.upsertDevice(d);
+        d.address = QHostAddress("192.168.1.100"); d.latencyMs = 100.0;
+        d.notObservedInLatestScan = true; page.upsertDevice(d);
+        d.address = QHostAddress("192.168.1.3"); d.latencyMs.reset();
+        d.notObservedInLatestScan = false; d.reachability = DeviceReachability::Unknown; page.upsertDevice(d);
+        auto *proxy = page.proxyModel();
+        proxy->sort(5, Qt::AscendingOrder);
+        QCOMPARE(proxy->index(0,1).data().toString(), "192.168.1.2");
+        QCOMPARE(proxy->index(1,1).data().toString(), "192.168.1.10");
+        QCOMPARE(proxy->index(2,1).data().toString(), "192.168.1.100");
+        QCOMPARE(proxy->index(3,1).data().toString(), "192.168.1.3");
+        proxy->sort(5, Qt::DescendingOrder);
+        QCOMPARE(proxy->index(0,1).data().toString(), "192.168.1.100");
+        QCOMPARE(proxy->index(3,1).data().toString(), "192.168.1.3");
+        page.statusFilter()->setCurrentIndex(3);
+        QCOMPARE(proxy->rowCount(), 1);
+        QCOMPARE(proxy->index(0,1).data().toString(), "192.168.1.100");
+        page.statusFilter()->setCurrentIndex(1);
+        QCOMPARE(proxy->rowCount(), 2);
+        page.statusFilter()->setCurrentIndex(2);
+        QCOMPARE(proxy->rowCount(), 1);
+        QCOMPARE(proxy->index(0,1).data().toString(), "192.168.1.3");
+    }
     void emitsSelectionAndUpdatesDetails() {
         DevicesPage page;
         QSignalSpy spy(&page, &DevicesPage::deviceSelectionChanged);

@@ -3,6 +3,8 @@
 #include <QAbstractSocket>
 #include <QHostAddress>
 
+using namespace DeviceModelRole;
+
 DeviceFilterProxyModel::DeviceFilterProxyModel(QObject *parent)
     : QSortFilterProxyModel(parent)
 {
@@ -44,10 +46,13 @@ bool DeviceFilterProxyModel::filterAcceptsRow(
 {
     if (!m_statusFilter.isEmpty()) {
         const auto status = sourceModel()->index(sourceRow, 0, sourceParent);
-        const auto online = status.data(Qt::UserRole + 1);
-        const QString stableStatus = online.isValid()
-            ? (online.toBool() ? QStringLiteral("Çevrimiçi") : QStringLiteral("Bilinmiyor"))
-            : status.data().toString();
+        const auto online = status.data(DeviceOnlineRole);
+        const auto missed = status.data(DeviceMissedRole);
+        const QString stableStatus = missed.toBool()
+            ? QStringLiteral("Son turda görülmedi")
+            : online.isValid()
+                ? (online.toBool() ? QStringLiteral("Çevrimiçi") : QStringLiteral("Bilinmiyor"))
+                : status.data().toString();
         if (stableStatus != m_statusFilter)
             return false;
     }
@@ -67,6 +72,16 @@ bool DeviceFilterProxyModel::filterAcceptsRow(
 bool DeviceFilterProxyModel::lessThan(
     const QModelIndex &sourceLeft, const QModelIndex &sourceRight) const
 {
+    if (sourceLeft.column() == 5 && sourceRight.column() == 5) {
+        const auto left = sourceLeft.data(DeviceLatencyRole);
+        const auto right = sourceRight.data(DeviceLatencyRole);
+        // Missing measurements remain at the end in either sort direction.
+        if (left.isValid() != right.isValid())
+            return sortOrder() == Qt::AscendingOrder ? left.isValid() : !left.isValid();
+        if (!left.isValid())
+            return false;
+        return left.toDouble() < right.toDouble();
+    }
     if (sourceLeft.column() == 1 && sourceRight.column() == 1) {
         QHostAddress leftAddress;
         QHostAddress rightAddress;
