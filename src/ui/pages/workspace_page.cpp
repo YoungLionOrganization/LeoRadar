@@ -695,13 +695,33 @@ void WorkspacePage::openTopologySettings()
 {
     QDialog dialog(this);
     dialog.setWindowTitle(trWorkspace("Topoloji görselleştirmesi"));
-    auto *layout=new QVBoxLayout(&dialog);
+    dialog.setObjectName("TopologySettingsDialog");
+    dialog.resize(560, 540);
+    auto *outerLayout=new QVBoxLayout(&dialog);
+    outerLayout->setContentsMargins(16, 16, 16, 16);
+    outerLayout->setSpacing(12);
+    auto *scroll=new QScrollArea(&dialog);
+    scroll->setObjectName("SettingsScroll");
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    auto *content=new QWidget;
+    content->setObjectName("SettingsContent");
+    auto *layout=new QVBoxLayout(content);
+    layout->setContentsMargins(0, 0, 8, 0);
+    layout->setSpacing(12);
+    scroll->setWidget(content);
+    outerLayout->addWidget(scroll, 1);
     auto *description=new QLabel(trWorkspace("Efektler dekoratiftir; gerçek paket trafiğini veya fiziksel bağlantıları göstermez."),&dialog);
     description->setWordWrap(true);
+    description->setObjectName("MetricHint");
     layout->addWidget(description);
-    auto *form=new QFormLayout;
+    auto *formPanel=new QFrame(content);
+    formPanel->setObjectName("Panel");
+    auto *form=new QFormLayout(formPanel);
+    form->setContentsMargins(14, 12, 14, 12);
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
-    layout->addLayout(form);
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    layout->addWidget(formPanel);
     auto options=m_topology->visualOptions();
     auto *mode=new QComboBox(&dialog);
     mode->setObjectName("TopologyStyle");
@@ -714,10 +734,16 @@ void WorkspacePage::openTopologySettings()
     auto *animation=new QCheckBox(trWorkspace("Gelişmiş animasyonlar"),&dialog);
     animation->setChecked(m_animateConnections->isChecked());
     animation->setEnabled(!m_reducedMotion);
-    layout->addWidget(animation);
+    auto *effectsPanel=new QFrame(content);
+    effectsPanel->setObjectName("Panel");
+    auto *effectsLayout=new QVBoxLayout(effectsPanel);
+    effectsLayout->setContentsMargins(14, 12, 14, 12);
+    effectsLayout->setSpacing(8);
+    effectsLayout->addWidget(animation);
+    layout->addWidget(effectsPanel);
     auto makeCheck=[&](const char *label,bool value) {
-        auto *control=new QCheckBox(trWorkspace(label),&dialog);
-        control->setChecked(value);layout->addWidget(control);return control;
+        auto *control=new QCheckBox(trWorkspace(label),effectsPanel);
+        control->setChecked(value);effectsLayout->addWidget(control);return control;
     };
     auto *orbit=makeCheck("Cihazların yörünge hareketi",options.orbit);
     auto *particles=makeCheck("Dinamik parçacıklar",options.particles);
@@ -741,7 +767,7 @@ void WorkspacePage::openTopologySettings()
     fps->setCurrentIndex(fps->findData(options.fps));
     form->addRow(trWorkspace("FPS sınırı"),fps);
     auto *fpsHint=new QLabel(trWorkspace("Ekran: %1 Hz · Animasyon hedefi: %2 FPS").arg(QLocale().toString(m_topology->displayRefreshRate(),'f',1),QLocale().toString(m_topology->animationTargetFps())),&dialog);
-    fpsHint->setWordWrap(true);layout->addWidget(fpsHint);
+    fpsHint->setWordWrap(true);fpsHint->setObjectName("MetricHint");layout->addWidget(fpsHint);
     auto *fpsTimer=new QTimer(&dialog);fpsTimer->setInterval(1000);
     connect(fpsTimer,&QTimer::timeout,&dialog,[this,fpsHint] {
         fpsHint->setText(trWorkspace("Ekran: %1 Hz · Animasyon hedefi: %2 FPS").arg(QLocale().toString(m_topology->displayRefreshRate(),'f',1),QLocale().toString(m_topology->animationTargetFps())));
@@ -754,13 +780,15 @@ void WorkspacePage::openTopologySettings()
     renderer->setCurrentIndex(renderer->findData(int(options.renderer)));
     form->addRow(trWorkspace("Çizim motoru"),renderer);
     auto *rendererHint=new QLabel(m_topology->rendererStatus(),&dialog);
-    rendererHint->setWordWrap(true);layout->addWidget(rendererHint);
+    rendererHint->setWordWrap(true);rendererHint->setObjectName("MetricHint");layout->addWidget(rendererHint);
     auto *gpuHint=new QLabel(trWorkspace("OpenGL yalnızca desteklenen oturumlarda denenir; başarısız olursa CPU çizimine dönülür."),&dialog);
-    gpuHint->setWordWrap(true);layout->addWidget(gpuHint);
+    gpuHint->setWordWrap(true);gpuHint->setObjectName("MetricHint");layout->addWidget(gpuHint);
+    layout->addStretch();
     auto *buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);
     buttons->button(QDialogButtonBox::Ok)->setText(trWorkspace("Uygula"));
     buttons->button(QDialogButtonBox::Cancel)->setText(trWorkspace("İptal"));
-    layout->addWidget(buttons);
+    buttons->button(QDialogButtonBox::Ok)->setObjectName("Primary");
+    outerLayout->addWidget(buttons);
     connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
     connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
     const auto updateEnabled=[&] {
