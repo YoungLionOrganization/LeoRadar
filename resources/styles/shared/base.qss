@@ -68,3 +68,11 @@ QLabel#WorkspaceStatus[sessionState="active"] { color: @ACCENT_TEXT@; }
 QLabel#WorkspaceStatus[sessionState="stopping"] { color: @SECONDARY_TEXT@; }
 QLabel#WorkspaceTopologyTitle, QLabel#WorkspaceInspectorTitle { color: @SECONDARY_TEXT@; font-weight: bold; }
 QFrame#WorkspaceInspector QScrollArea { background: transparent; border: none; }
+
+/* Settings stays on the shell canvas, including the scroll viewport. */
+QScrollArea#SettingsScroll, QWidget#SettingsContent {
+    background-color: @CANVAS@;
+    border: none;
+}
+QWidget#SettingsPage QCheckBox { spacing: 8px; }
+QWidget#SettingsPage QLabel#ContextValue { min-width: 100px; }
