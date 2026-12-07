@@ -19,6 +19,7 @@
 #include <QHostAddress>
 #if !defined(Q_OS_WIN)
 #  include <QProcess>
+#  include <QProcessEnvironment>
 #  include <QLocale>
 #  include <QRegularExpression>
 #endif
@@ -73,7 +74,7 @@ QStringList pingArguments(const QString &ip, int timeoutMs)
 std::optional<double> parseLatency(const QByteArray &output)
 {
     static const QRegularExpression expression(
-        QStringLiteral(R"(\btime\s*=\s*([0-9]+(?:[.,][0-9]+)?)\s*ms\b)"),
+        QStringLiteral(R"(\btime\s*([=<])\s*([0-9]+(?:[.,][0-9]+)?)\s*ms\b)"),
         QRegularExpression::CaseInsensitiveOption);
     const QString text = QString::fromLocal8Bit(output);
     const auto match = expression.match(text);
@@ -81,10 +82,12 @@ std::optional<double> parseLatency(const QByteArray &output)
         return std::nullopt;
 
     bool ok = false;
-    const QString numeric = QString(match.captured(1)).replace(',', '.');
+    const QString numeric = QString(match.captured(2)).replace(',', '.');
     const double value = QLocale::c().toDouble(numeric, &ok);
     if (!ok || !std::isfinite(value) || value < 0.0)
         return std::nullopt;
+    // A censored result (time<1 ms) provides only an upper bound. Preserve
+    // that conservative bound rather than inventing a fractional measurement.
     return value;
 }
 
@@ -218,6 +221,10 @@ NetworkScanner::ProbeResult IcmpProbe::run(
     return runWindowsIcmp(ip, timeoutMs, shouldStop);
 #else
     QProcess process;
+    auto environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("LC_ALL"), QStringLiteral("C"));
+    environment.insert(QStringLiteral("LANG"), QStringLiteral("C"));
+    process.setProcessEnvironment(environment);
     process.start(executable, pingArguments(ip.trimmed(), timeoutMs));
 
     if (!process.waitForStarted(kProcessStartupTimeoutMs)) {

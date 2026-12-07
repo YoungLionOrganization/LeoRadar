@@ -680,6 +680,28 @@ private slots:
         QVERIFY(std::abs(*result.latencyMs - 12.34) < 0.001);
     }
 
+    void icmpProbeUsesDeterministicLocaleAndParsesBounds()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString executable = createExecutable(
+            directory, "ping-bound",
+            "#!/bin/sh\n[ \"$LC_ALL\" = C ] && [ \"$LANG\" = C ] || exit 99\n"
+            "echo '64 bytes from 192.0.2.1: time<1 ms'\nexit 0\n");
+        QVERIFY(!executable.isEmpty());
+        const auto bounded = IcmpProbe::run(executable, "192.0.2.1", 1000, [] { return false; });
+        QCOMPARE(bounded.outcome, NetworkScanner::ProbeOutcome::Reachable);
+        QVERIFY(bounded.latencyMs.has_value());
+        QCOMPARE(*bounded.latencyMs, 1.0);
+        const QString comma = createExecutable(directory, "ping-comma",
+            "#!/bin/sh\necho '64 bytes from 192.0.2.1: time=2,75 ms'\nexit 0\n");
+        QVERIFY(!comma.isEmpty());
+        const auto measured = IcmpProbe::run(comma, "192.0.2.1", 1000, [] { return false; });
+        QCOMPARE(measured.outcome, NetworkScanner::ProbeOutcome::Reachable);
+        QVERIFY(measured.latencyMs.has_value());
+        QCOMPARE(*measured.latencyMs, 2.75);
+    }
+
     void icmpProbeReportsStartupFailure()
     {
         const auto result = IcmpProbe::run(
