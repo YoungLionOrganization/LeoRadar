@@ -31,6 +31,9 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QSpinBox>
+#include <QScrollArea>
+#include <QFormLayout>
+#include <QSizePolicy>
 #include <QTimer>
 #include <QCheckBox>
 #include <QLocale>
@@ -177,17 +180,33 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
         }
         m_historyPage->setStorageError(error);
     });
-    auto *settings = new QWidget;
-    auto *settingsLayout = new QVBoxLayout(settings);
-    settingsLayout->setContentsMargins(4, 8, 4, 8);
-    settingsLayout->setSpacing(14);
-    auto *settingsTitle = new QLabel(QCoreApplication::translate("LeoRadar", "Ayarlar"), settings);
+    auto *settingsPage = new QWidget;
+    settingsPage->setObjectName("SettingsPage");
+    auto *settingsPageLayout = new QVBoxLayout(settingsPage);
+    settingsPageLayout->setContentsMargins(0, 0, 0, 0);
+    settingsPageLayout->setSpacing(12);
+    auto *settingsTitle = new QLabel(QCoreApplication::translate("LeoRadar", "Ayarlar"), settingsPage);
     settingsTitle->setObjectName("PageTitle");
-    settingsLayout->addWidget(settingsTitle);
+    settingsPageLayout->addWidget(settingsTitle);
+
+    // Keep the heading visible while allowing every preference to remain
+    // reachable at small window sizes, large font sizes and high DPI.
+    auto *settingsScroll = new QScrollArea(settingsPage);
+    settingsScroll->setObjectName("SettingsScroll");
+    settingsScroll->setFrameShape(QFrame::NoFrame);
+    settingsScroll->setWidgetResizable(true);
+    settingsScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    auto *settings = new QWidget;
+    settings->setObjectName("SettingsContent");
+    auto *settingsLayout = new QVBoxLayout(settings);
+    settingsLayout->setContentsMargins(0, 2, 8, 4);
+    settingsLayout->setSpacing(12);
+    settingsScroll->setWidget(settings);
+    settingsPageLayout->addWidget(settingsScroll, 1);
 
     auto *appearance = new QFrame(settings);
     appearance->setObjectName("Panel");
-    auto *appearanceLayout = new QHBoxLayout(appearance);
+    auto *appearanceLayout = new QFormLayout(appearance);
     appearanceLayout->setContentsMargins(16, 12, 16, 12);
     auto *themeLabel = new QLabel(QCoreApplication::translate("LeoRadar", "Görünüm"), appearance);
     themeLabel->setObjectName("ContextValue");
@@ -202,9 +221,11 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
         if (!ThemeManager::apply(*qApp, theme))
             themeCombo->setCurrentIndex(themeCombo->findData(static_cast<int>(ThemeManager::savedTheme())));
     });
-    appearanceLayout->addWidget(themeLabel);
-    appearanceLayout->addStretch();
-    appearanceLayout->addWidget(themeCombo);
+    appearanceLayout->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    appearanceLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    appearanceLayout->setHorizontalSpacing(20);
+    themeCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    appearanceLayout->addRow(themeLabel, themeCombo);
     settingsLayout->addWidget(appearance);
     auto *motionPanel = new QFrame(settings);
     motionPanel->setObjectName("Panel");
@@ -219,7 +240,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     motionLayout->addWidget(reduceMotion);
     motionLayout->addWidget(motionHint);
     auto *topologySettings=new QPushButton(QCoreApplication::translate("LeoRadar", "Topoloji görselleştirmesi"),motionPanel);
-    motionLayout->addWidget(topologySettings);
+    motionLayout->addWidget(topologySettings, 0, Qt::AlignLeft);
     connect(topologySettings,&QPushButton::clicked,this,[this] { if(m_workspacePage) m_workspacePage->openTopologySettings(); });
     settingsLayout->addWidget(motionPanel);
     connect(reduceMotion, &QCheckBox::toggled, this, [this](bool enabled) {
@@ -232,7 +253,7 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     language->setObjectName("Panel");
     auto *languageLayout = new QVBoxLayout(language);
     languageLayout->setContentsMargins(16, 12, 16, 12);
-    auto *languageRow = new QHBoxLayout;
+    auto *languageRow = new QFormLayout;
     auto *languageLabel = new QLabel(QCoreApplication::translate("LeoRadar", "Dil"), language);
     languageLabel->setObjectName("ContextValue");
     auto *languageCombo = new QComboBox(language);
@@ -252,9 +273,11 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
             languageCombo->setCurrentIndex(languageCombo->findData(LanguageManager::savedLanguage()));
         }
     });
-    languageRow->addWidget(languageLabel);
-    languageRow->addStretch();
-    languageRow->addWidget(languageCombo);
+    languageRow->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    languageRow->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    languageRow->setHorizontalSpacing(20);
+    languageCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    languageRow->addRow(languageLabel, languageCombo);
     languageLayout->addLayout(languageRow);
     auto *languageHint = new QLabel(QCoreApplication::translate("LeoRadar",
         "Dil değişikliği anında uygulanır."), language);
@@ -283,15 +306,17 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     auto *project = new QLabel(QStringLiteral("<a href=\"https://github.com/YoungLionOrganization/LeoRadar\">GitHub · LeoRadar</a>"),about);
     project->setOpenExternalLinks(true);
     aboutLayout->addWidget(project);
-    settingsLayout->addWidget(about);
 #ifdef Q_OS_LINUX
     auto *desktopPanel=new QFrame(settings);
     desktopPanel->setObjectName("Panel");
     auto *desktopLayout=new QVBoxLayout(desktopPanel);
+    desktopLayout->setContentsMargins(16, 12, 16, 12);
+    desktopLayout->setSpacing(8);
     m_desktopSharing=new QCheckBox(QCoreApplication::translate("LeoRadar","Masaüstü widget'larıyla özet paylaş"),desktopPanel);
     m_desktopSharing->setChecked(QSettings().value("widgets/shareSummary",false).toBool());
     desktopLayout->addWidget(m_desktopSharing);
     auto *desktopHint=new QLabel(QCoreApplication::translate("LeoRadar","Yalnızca yerel cihaz sayıları ve izleme durumu paylaşılır. IP, MAC ve cihaz adları paylaşılmaz."),desktopPanel);
+    desktopHint->setObjectName("MetricHint");
     desktopHint->setWordWrap(true);
     desktopLayout->addWidget(desktopHint);
     m_desktopShareState=new QLabel(desktopPanel);
@@ -309,8 +334,9 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
         else {m_desktopTimer->stop();m_desktopStatus->clear();publishDesktopStatus();}
     });
 #endif
+    settingsLayout->addWidget(about);
     settingsLayout->addStretch();
-    m_pages->addWidget(settings);
+    m_pages->addWidget(settingsPage);
 
     m_workspacePage = new WorkspacePage;
     m_workspacePage->setReducedMotion(Motion::reduced());
