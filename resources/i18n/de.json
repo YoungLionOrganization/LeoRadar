@@ -564,5 +564,7 @@
   "DNS zenginleştirmesi kapalı": "DNS-Anreicherung deaktiviert",
   "DNS zenginleştirmesi tamamlandı": "DNS-Anreicherung abgeschlossen",
   "DNS zenginleştirmesi eksik (%1 bekleyen sorgu)": "DNS-Anreicherung unvollständig (%1 Abfragen ausstehend)",
-  "Eski kayıtta DNS zenginleştirme durumu bilinmiyor": "DNS-Anreicherungsstatus im älteren Eintrag unbekannt"
+  "Eski kayıtta DNS zenginleştirme durumu bilinmiyor": "DNS-Anreicherungsstatus im älteren Eintrag unbekannt",
+  "Son 50 tarama bu cihazda saklanır. Sonuçlar tarama bitişindeki anlık görüntüsüdür; bekleyen DNS sorguları ayrıca kaydedilir.": "Die letzten 50 Scans werden lokal gespeichert. Ergebnisse sind Momentaufnahmen am Scanende; ausstehende DNS-Abfragen werden separat erfasst.",
+  "Kayıt anında bekleyen DNS sorgusu yok": "Zum Speicherzeitpunkt keine DNS-Abfragen ausstehend"
 }
