@@ -155,10 +155,35 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
     }
 
     IcmpInterfaceBinding icmpBinding;
-    if (!probe && !NetworkInterfaceDiscovery::resolveIcmpBinding(
-                      request.interfaceIndex, request.network, request.prefixLength,
-                      icmpBinding, report.error))
+    if (!probe && request.enforceIcmpBinding) {
+        const QNetworkInterface interface =
+            QNetworkInterface::interfaceFromIndex(request.icmpInterfaceIndex);
+        bool sourceStillAssigned = false;
+        if (interface.isValid()) {
+            for (const QNetworkAddressEntry &entry : interface.addressEntries()) {
+                if (entry.ip() == request.icmpSourceAddress) {
+                    sourceStillAssigned = true;
+                    break;
+                }
+            }
+        }
+        if (!interface.isValid()
+            || !interface.flags().testFlag(QNetworkInterface::IsUp)
+            || !interface.flags().testFlag(QNetworkInterface::IsRunning)
+            || interface.name() != request.icmpInterfaceName
+            || !sourceStillAssigned) {
+            report.error = QCoreApplication::translate(
+                "LeoRadar", "Canlı izleme için sabitlenen ağ rotası artık kullanılamıyor.");
+            return report;
+        }
+        icmpBinding.interfaceIndex = request.icmpInterfaceIndex;
+        icmpBinding.interfaceName = request.icmpInterfaceName;
+        icmpBinding.sourceAddress = request.icmpSourceAddress;
+    } else if (!probe && !NetworkInterfaceDiscovery::resolveIcmpBinding(
+                             request.interfaceIndex, request.network, request.prefixLength,
+                             icmpBinding, report.error)) {
         return report;
+    }
 
     if (!probe && !validateEnvironment(report.error))
         return report;
