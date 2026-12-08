@@ -28,7 +28,7 @@ QJsonObject HistoryEntry::toJson() const
 {
     QJsonArray items;
     for (const auto &device : devices) items.append(deviceJson(device));
-    return {{"id",id},{"startedUtc",startedUtc.toUTC().toString(Qt::ISODateWithMs)},
+    QJsonObject object{{"id",id},{"startedUtc",startedUtc.toUTC().toString(Qt::ISODateWithMs)},
         {"durationMs",double(durationMs)},{"target",target},{"adapter",adapter},
         {"network",request.network.toString()},{"prefix",request.prefixLength},
         {"timeoutMs",request.timeoutMs},{"concurrency",request.concurrency},
@@ -36,6 +36,9 @@ QJsonObject HistoryEntry::toJson() const
         {"completed",int(report.completedTargets)},{"total",int(report.totalTargets)},
         {"cancelled",report.cancelled},{"error",report.error},{"neighborError",report.neighborError},
         {"devices",items}};
+    if (pendingDnsLookupsAtSave.has_value())
+        object.insert("pendingDnsLookupsAtSave", *pendingDnsLookupsAtSave);
+    return object;
 }
 
 std::optional<HistoryEntry> HistoryEntry::fromJson(const QJsonObject &o)
@@ -55,6 +58,16 @@ std::optional<HistoryEntry> HistoryEntry::fromJson(const QJsonObject &o)
     e.request.readNeighborTable=o.value("neighbors").toBool();
     e.request.activeArp=o.value("activeArp").toBool(false);
     e.request.localServices=o.value("localServices").toBool(false);
+    if (o.contains("pendingDnsLookupsAtSave")) {
+        const double pending = o.value("pendingDnsLookupsAtSave").toDouble(-1);
+        constexpr int maximumPendingLookups = 4104;
+        if (!e.request.resolveHostnames || !std::isfinite(pending)
+            || pending < 0 || pending > maximumPendingLookups
+            || std::floor(pending) != pending) {
+            return std::nullopt;
+        }
+        e.pendingDnsLookupsAtSave = static_cast<int>(pending);
+    }
     const int completed=o.value("completed").toInt(-1), total=o.value("total").toInt(-1);
     QString error;
     if (e.id.isEmpty() || !e.startedUtc.isValid() || e.durationMs<0 || e.target.isEmpty()
