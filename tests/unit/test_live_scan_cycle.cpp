@@ -1,4 +1,6 @@
 #include "live_scan_cycle.h"
+
+#include <algorithm>
 #include <QtTest>
 class LiveScanTests final : public QObject {
     Q_OBJECT
