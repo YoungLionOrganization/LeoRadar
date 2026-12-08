@@ -257,6 +257,25 @@ DeviceFilterProxyModel *DevicesPage::proxyModel() const{return m_proxy;}
 DeviceDetailsWidget *DevicesPage::detailsWidget() const{return m_details;}
 
 void DevicesPage::clearDevices(){m_model->removeRows(0,m_model->rowCount());m_details->clear();}
+void DevicesPage::removeDevice(const QString &ip)
+{
+    const auto found = m_model->findItems(ip, Qt::MatchExactly, 1);
+    if (found.isEmpty())
+        return;
+
+    const int row = found.constFirst()->row();
+    const QModelIndex current = m_table->currentIndex();
+    const bool selected = current.isValid()
+        && m_proxy->mapToSource(current).row() == row;
+    m_model->removeRow(row);
+
+    if (m_details->ipAddress() == ip)
+        m_details->clear();
+    if (selected) {
+        m_table->selectionModel()->clearCurrentIndex();
+        emit deviceSelectionChanged({});
+    }
+}
 void DevicesPage::upsertDevice(const Device &d)
 {
     const QString ip=d.address.toString(); if(ip.isEmpty())return;
