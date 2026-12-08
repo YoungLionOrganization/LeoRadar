@@ -95,12 +95,23 @@ bool DeviceRegistry::merge(const DeviceObservation &observation, QString &error)
     }
 
     Device &device = it.value();
-    if (!observation.hostname.trimmed().isEmpty())
+    const QDateTime observedUtc = observation.observedUtc.isValid()
+        ? observation.observedUtc.toUTC() : QDateTime::currentDateTimeUtc();
+    if (!observation.hostname.trimmed().isEmpty()) {
         device.hostname = observation.hostname.trimmed();
-    if (!mac.isEmpty())
+        device.hostnameObservedUtc = observedUtc;
+        device.hostnameSource = observation.method;
+    }
+    if (!mac.isEmpty()) {
         device.macAddress = mac;
-    if (!observation.vendor.trimmed().isEmpty())
+        device.macAddressObservedUtc = observedUtc;
+        device.macAddressSource = observation.method;
+    }
+    if (!observation.vendor.trimmed().isEmpty()) {
         device.vendor = observation.vendor.trimmed();
+        device.vendorObservedUtc = observedUtc;
+        device.vendorSource = observation.method;
+    }
     if (observation.latencyMs)
         device.latencyMs = observation.latencyMs;
     if (!device.discoveryMethods.contains(observation.method))
