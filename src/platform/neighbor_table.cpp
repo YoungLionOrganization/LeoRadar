@@ -35,6 +35,44 @@
 #include <sys/time.h>
 #include <unistd.h>
 #elif defined(Q_OS_WIN)
+    PMIB_IPNET_TABLE2 table = nullptr;
+    const ULONG result = GetIpNetTable2(AF_INET, &table);
+    if (result == ERROR_NO_DATA)
+        return report;
+    if (result != NO_ERROR || !table) {
+        report.error = QCoreApplication::translate(
+            "LeoRadar", "Windows komşu tablosu okunamadı (hata %1).").arg(result);
+        if (table)
+            FreeMibTable(table);
+        return report;
+    }
+
+    for (ULONG index = 0; index < table->NumEntries; ++index) {
+        const MIB_IPNET_ROW2 &row = table->Table[index];
+        if (row.Address.si_family != AF_INET
+            || (request.interfaceIndex > 0
+                && row.InterfaceIndex != static_cast<NET_IFINDEX>(request.interfaceIndex))
+            || row.PhysicalAddressLength != 6) {
+            continue;
+        }
+
+        const quint32 address = ntohl(row.Address.Ipv4.sin_addr.s_addr);
+        if (address == 0 || !belongsToRequest(address, request))
+            continue;
+
+        const QString mac = macAddress(row.PhysicalAddress, row.PhysicalAddressLength);
+        if (mac.isEmpty()
+            || !matchesNeighborInterface(address, static_cast<int>(row.InterfaceIndex),
+                                         request, routeLookupFailed)) {
+            continue;
+        }
+
+        NeighborCacheState state = row.IsUnreachable
+            ? NeighborCacheState::Unreachable : neighborStateFromWindows(row.State);
+        report.observations.append(observationFor(address, mac, state, cacheReadUtc));
+    }
+    FreeMibTable(table);
+
 #elif defined(Q_OS_MACOS)
 #include <arpa/inet.h>
 #include <errno.h>
@@ -90,15 +128,57 @@ QString macAddress(const unsigned char *bytes, size_t length)
         .toLower();
 }
 
-DeviceObservation observationFor(quint32 address, const QString &mac, bool reachable)
+DeviceObservation observationFor(quint32 address, const QString &mac,
+                                     NeighborCacheState state,
+                                     const QDateTime &cacheReadUtc)
 {
     DeviceObservation observation;
     observation.address = QHostAddress(address);
     observation.method = DiscoveryMethod::Arp;
     observation.macAddress = mac;
-    observation.reachable = reachable;
+    observation.reachable = state == NeighborCacheState::Reachable;
+    observation.observedUtc = cacheReadUtc;
+    observation.neighborCacheReadUtc = cacheReadUtc;
+    observation.neighborState = state;
     return observation;
 }
+
+#ifdef Q_OS_LINUX
+NeighborCacheState neighborStateFromLinux(unsigned short state)
+{
+    if ((state & NUD_REACHABLE) != 0)
+        return NeighborCacheState::Reachable;
+    if ((state & NUD_INCOMPLETE) != 0)
+        return NeighborCacheState::Incomplete;
+    if ((state & NUD_FAILED) != 0)
+        return NeighborCacheState::Failed;
+    if ((state & NUD_PROBE) != 0)
+        return NeighborCacheState::Probe;
+    if ((state & NUD_DELAY) != 0)
+        return NeighborCacheState::Delay;
+    if ((state & NUD_STALE) != 0)
+        return NeighborCacheState::Stale;
+    if ((state & NUD_PERMANENT) != 0)
+        return NeighborCacheState::Permanent;
+    if ((state & NUD_NOARP) != 0)
+        return NeighborCacheState::NoArp;
+    return NeighborCacheState::Unknown;
+}
+#elif defined(Q_OS_WIN)
+NeighborCacheState neighborStateFromWindows(NL_NEIGHBOR_STATE state)
+{
+    switch (state) {
+    case NlnsReachable: return NeighborCacheState::Reachable;
+    case NlnsStale: return NeighborCacheState::Stale;
+    case NlnsDelay: return NeighborCacheState::Delay;
+    case NlnsProbe: return NeighborCacheState::Probe;
+    case NlnsUnreachable: return NeighborCacheState::Unreachable;
+    case NlnsIncomplete: return NeighborCacheState::Incomplete;
+    case NlnsPermanent: return NeighborCacheState::Permanent;
+    default: return NeighborCacheState::Unknown;
+    }
+}
+#endif
 }
 
 NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
@@ -112,6 +192,8 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
         report.error = QCoreApplication::translate("LeoRadar", "Komşu tablosu için geçerli bir IPv4 tarama isteği gerekir.");
         return report;
     }
+
+    const QDateTime cacheReadUtc = QDateTime::currentDateTimeUtc();
 
 #ifdef Q_OS_LINUX
     const int socketFd = ::socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
@@ -240,10 +322,10 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
                                              request, routeLookupFailed))
                 continue;
 
-            // Only a confirmed NUD_REACHABLE state is positive liveness evidence.
-            // DELAY/PROBE are transitional and must not be reported as online.
-            const bool reachable = (neighbor->ndm_state & NUD_REACHABLE) != 0;
-            report.observations.append(observationFor(address, mac, reachable));
+            // Only NUD_REACHABLE is positive liveness evidence. Other cache
+            // states remain useful metadata but cannot refresh last-seen.
+            report.observations.append(observationFor(
+                address, mac, neighborStateFromLinux(neighbor->ndm_state), cacheReadUtc));
         }
     }
     ::close(socketFd);
@@ -385,7 +467,8 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
             if (address != 0 && belongsToRequest(address, request) && !mac.isEmpty()
                 && matchesNeighborInterface(address, linkLayer->sdl_index,
                                              request, routeLookupFailed))
-                report.observations.append(observationFor(address, mac, false));
+                report.observations.append(observationFor(
+                    address, mac, NeighborCacheState::Unknown, cacheReadUtc));
         }
         offset += message->rtm_msglen;
     }
