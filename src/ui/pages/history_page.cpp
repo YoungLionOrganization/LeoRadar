@@ -120,10 +120,22 @@ void HistoryPage::details() {
     const auto *e=selected(); m_devices->setRowCount(0);
     m_remove->setEnabled(e);m_export->setEnabled(e);m_compare->setEnabled(false);
     if(!e){m_summary->setText(t("Henüz tarama kaydı yok."));return;}
-    m_summary->setText(QStringLiteral("%1 · %2 · %3/%4\n%5: %6 ms · %7: %8\n%9")
+    const QString scanSummary = QStringLiteral("%1 · %2 · %3/%4\n%5: %6 ms · %7: %8\n%9")
         .arg(e->target,stateText(state(*e))).arg(e->report.completedTargets).arg(e->report.totalTargets)
         .arg(t("Yanıt zaman aşımı")).arg(e->request.timeoutMs).arg(t("Eşzamanlı işçiler")).arg(e->request.concurrency)
-        .arg(e->adapter + QStringLiteral("  ") + e->report.error + QStringLiteral("  ") + e->report.neighborError));
+        .arg(e->adapter + QStringLiteral("  ") + e->report.error + QStringLiteral("  ") + e->report.neighborError);
+    QString dnsStatus;
+    if (!e->request.resolveHostnames) {
+        dnsStatus = t("DNS zenginleştirmesi kapalı");
+    } else if (!e->pendingDnsLookupsAtSave.has_value()) {
+        dnsStatus = t("Eski kayıtta DNS zenginleştirme durumu bilinmiyor");
+    } else if (*e->pendingDnsLookupsAtSave > 0) {
+        dnsStatus = t("DNS zenginleştirmesi eksik (%1 bekleyen sorgu)")
+                        .arg(*e->pendingDnsLookupsAtSave);
+    } else {
+        dnsStatus = t("DNS zenginleştirmesi tamamlandı");
+    }
+    m_summary->setText(scanSummary + QStringLiteral("\n") + dnsStatus);
     for(const auto &d:e->devices){
         const int row=m_devices->rowCount();m_devices->insertRow(row);
         const QStringList values{d.address.toString(),d.hostname,d.macAddress,d.vendor,
