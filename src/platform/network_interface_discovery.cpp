@@ -41,7 +41,7 @@ bool NetworkInterfaceDiscovery::isSupportedIpv4Address(
     return conversionOk && ipv4 != 0u && ipv4 != 0xFFFFFFFFu;
 }
 
-std::optional<int> NetworkInterfaceDiscovery::routeInterfaceIndex(
+std::optional<IcmpInterfaceBinding> NetworkInterfaceDiscovery::routeIcmpBinding(
     const QHostAddress &destination)
 {
     if (destination.protocol() != QAbstractSocket::IPv4Protocol
@@ -67,12 +67,35 @@ std::optional<int> NetworkInterfaceDiscovery::routeInterfaceIndex(
         if (interface.index() <= 0)
             continue;
         for (const QNetworkAddressEntry &entry : interface.addressEntries()) {
-            if (entry.ip() == localAddress)
-                return interface.index();
+            if (entry.ip() != localAddress)
+                continue;
+            IcmpInterfaceBinding binding;
+            binding.interfaceIndex = interface.index();
+            binding.interfaceName = interface.name();
+            binding.sourceAddress = localAddress;
+            return binding;
         }
     }
 
     return std::nullopt;
+}
+
+std::optional<int> NetworkInterfaceDiscovery::routeInterfaceIndex(
+    const QHostAddress &destination)
+{
+    const auto binding = routeIcmpBinding(destination);
+    if (!binding)
+        return std::nullopt;
+    return binding->interfaceIndex;
+}
+
+bool NetworkInterfaceDiscovery::sameRouteBinding(
+    const IcmpInterfaceBinding &left, const IcmpInterfaceBinding &right)
+{
+    return left.interfaceIndex > 0
+        && left.interfaceIndex == right.interfaceIndex
+        && !left.sourceAddress.isNull()
+        && left.sourceAddress == right.sourceAddress;
 }
 
 bool NetworkInterfaceDiscovery::resolveIcmpBinding(
@@ -142,6 +165,7 @@ bool NetworkInterfaceDiscovery::resolveIcmpBinding(
             || !address.isInSubnet(network, prefixLength))
             continue;
 
+        binding.interfaceIndex = selected->interfaceIndex;
         binding.interfaceName = selected->interfaceName;
         binding.sourceAddress = address;
         return true;
