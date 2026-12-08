@@ -71,6 +71,33 @@ private slots:
         page.setSelectedDevice(&d);
         QCOMPARE(page.detailsWidget()->ipAddress(), "192.168.1.44");
     }
+    void removesRetiredDeviceAndClearsItsSelection()
+    {
+        DevicesPage page;
+        QSignalSpy selection(&page, &DevicesPage::deviceSelectionChanged);
+        Device first;
+        first.address = QHostAddress("192.168.1.40");
+        first.hostname = "moved-device";
+        Device second;
+        second.address = QHostAddress("192.168.1.41");
+        second.hostname = "other-device";
+        page.upsertDevice(first);
+        page.upsertDevice(second);
+        QCOMPARE(page.sourceModel()->rowCount(), 2);
+        QVERIFY(page.selectAddress(first.address.toString()));
+        selection.clear();
+
+        page.removeDevice(first.address.toString());
+
+        QCOMPARE(page.sourceModel()->rowCount(), 1);
+        QCOMPARE(page.sourceModel()->item(0, 1)->text(), second.address.toString());
+        QVERIFY(page.detailsWidget()->ipAddress().isEmpty());
+        QVERIFY(!selection.isEmpty());
+        QCOMPARE(selection.last().constFirst().toString(), QString());
+        page.removeDevice(first.address.toString());
+        QCOMPARE(page.sourceModel()->rowCount(), 1);
+    }
+
     void updatesExistingAndClears() {
         DevicesPage page;
         Device d; d.address=QHostAddress("192.168.1.25"); d.reachability=DeviceReachability::Unknown;
