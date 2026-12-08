@@ -564,5 +564,7 @@
   "DNS zenginleştirmesi kapalı": "DNS zənginləşdirilməsi söndürülüb",
   "DNS zenginleştirmesi tamamlandı": "DNS zənginləşdirilməsi tamamlandı",
   "DNS zenginleştirmesi eksik (%1 bekleyen sorgu)": "DNS zənginləşdirilməsi tamamlanmayıb (%1 sorğu gözləyir)",
-  "Eski kayıtta DNS zenginleştirme durumu bilinmiyor": "Əvvəlki qeyddə DNS zənginləşdirilməsi statusu məlum deyil"
+  "Eski kayıtta DNS zenginleştirme durumu bilinmiyor": "Əvvəlki qeyddə DNS zənginləşdirilməsi statusu məlum deyil",
+  "Son 50 tarama bu cihazda saklanır. Sonuçlar tarama bitişindeki anlık görüntüsüdür; bekleyen DNS sorguları ayrıca kaydedilir.": "Son 50 skan bu cihazda saxlanılır. Nəticələr skanın sonundakı vəziyyətdir; gözləyən DNS sorğuları ayrıca qeydə alınır.",
+  "Kayıt anında bekleyen DNS sorgusu yok": "Qeyd zamanı gözləyən DNS sorğusu yoxdur"
 }
