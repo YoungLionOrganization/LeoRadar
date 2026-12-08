@@ -1,6 +1,16 @@
 #if defined(_WIN32)
-#ifndef _WIN32_WINNT
+#include <sdkddkver.h>
+#if !defined(_WIN32_WINNT) || _WIN32_WINNT < 0x0600
+#undef _WIN32_WINNT
 #define _WIN32_WINNT 0x0600
+#endif
+#if !defined(WINVER) || WINVER < 0x0600
+#undef WINVER
+#define WINVER 0x0600
+#endif
+#if !defined(NTDDI_VERSION) || NTDDI_VERSION < NTDDI_VISTA
+#undef NTDDI_VERSION
+#define NTDDI_VERSION NTDDI_VISTA
 #endif
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -11,7 +21,6 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <iphlpapi.h>
-#include <netioapi.h>
 #endif
 
 #include "neighbor_table.h"
@@ -36,7 +45,6 @@
 #include <sys/time.h>
 #include <unistd.h>
 #elif defined(Q_OS_WIN)
-#include <netioapi.h>
 #elif defined(Q_OS_MACOS)
 #include <arpa/inet.h>
 #include <errno.h>
@@ -297,7 +305,7 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
 #elif defined(Q_OS_WIN)
     PMIB_IPNET_TABLE2 table = nullptr;
     const ULONG result = GetIpNetTable2(AF_INET, &table);
-    if (result == ERROR_NO_DATA)
+    if (result == ERROR_NO_DATA || result == ERROR_NOT_FOUND)
         return report;
     if (result != NO_ERROR || !table) {
         report.error = QCoreApplication::translate(
