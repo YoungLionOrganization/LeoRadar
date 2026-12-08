@@ -713,7 +713,7 @@ private slots:
         QVERIFY(directory.isValid());
         const QString argumentsPath = directory.filePath("arguments.txt");
         const QByteArray script = QString(
-            "#!/bin/sh\nprintf '%%s\n' \"$@\" > '%1'\necho '64 bytes from 192.0.2.1: time=1.00 ms'\nexit 0\n")
+            "#!/bin/sh\nprintf '%s\n' \"$@\" > '%1'\necho '64 bytes from 192.0.2.1: time=1.00 ms'\nexit 0\n")
             .arg(argumentsPath).toUtf8();
         const QString executable = createExecutable(directory, "ping-bound", script);
         QVERIFY(!executable.isEmpty());
