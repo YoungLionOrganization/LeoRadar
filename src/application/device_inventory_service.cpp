@@ -35,6 +35,16 @@ void DeviceInventoryService::publishDevices(const QVector<Device> &devices)
     emit inventoryChanged(m_registry.size());
 }
 
+bool DeviceInventoryService::removeDevice(const QHostAddress &address)
+{
+    if (!m_registry.remove(address))
+        return false;
+
+    emit deviceRemoved(address);
+    emit inventoryChanged(m_registry.size());
+    return true;
+}
+
 std::optional<Device> DeviceInventoryService::find(const QHostAddress &address) const
 {
     const Device *device = m_registry.find(address);
