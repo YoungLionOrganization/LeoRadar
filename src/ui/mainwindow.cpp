@@ -601,6 +601,31 @@ void MainWindow::startScan()
             .arg(request.network.toString()).arg(request.prefixLength);
         customTarget = request.interfaceIndex == 0;
 
+        if (request.enforceIcmpBinding) {
+            const quint32 firstTarget = request.network.toIPv4Address() + 1u;
+            const auto currentRoute = NetworkInterfaceDiscovery::routeIcmpBinding(
+                QHostAddress(firstTarget));
+            IcmpInterfaceBinding pinnedRoute;
+            pinnedRoute.interfaceIndex = request.icmpInterfaceIndex;
+            pinnedRoute.interfaceName = request.icmpInterfaceName;
+            pinnedRoute.sourceAddress = request.icmpSourceAddress;
+            if (!currentRoute
+                || !NetworkInterfaceDiscovery::sameRouteBinding(pinnedRoute, *currentRoute)) {
+                m_liveController->scanStartFailed();
+                setStatusMessage([] {
+                    return QCoreApplication::translate(
+                        "LeoRadar", "Ağ rotası değişti · Canlı izleme durduruldu. Hedefi ve ağı kontrol edip yeniden başlatın.");
+                });
+                QMessageBox::warning(this,
+                    QCoreApplication::translate("LeoRadar", "Ağ rotası değişti"),
+                    QCoreApplication::translate("LeoRadar",
+                        "Canlı izleme güvenlik için durduruldu. Ağ rotası değişti. Yeni rotayı kullanmak için hedefi gözden geçirip canlı izlemeyi yeniden başlatın."));
+                updateLiveControls();
+                return;
+            }
+            adapterName = request.icmpInterfaceName;
+        }
+
         if (request.interfaceIndex > 0) {
             const auto iface = QNetworkInterface::interfaceFromIndex(request.interfaceIndex);
             bool same = false;
@@ -921,6 +946,24 @@ void MainWindow::toggleLiveMonitoring()
     request.localServices = m_scannerPage->localServices();
     const bool customTarget = m_targetEdit->property("customTarget").toBool();
     request.interfaceIndex = customTarget ? 0 : m_interfaceCombo->currentData(Qt::UserRole + 2).toInt();
+
+    if (customTarget) {
+        const quint32 firstTarget = request.network.toIPv4Address() + 1u;
+        const auto route = NetworkInterfaceDiscovery::routeIcmpBinding(
+            QHostAddress(firstTarget));
+        if (!route || route->interfaceIndex <= 0
+            || route->interfaceName.isEmpty() || route->sourceAddress.isNull()) {
+            QMessageBox::warning(this,
+                QCoreApplication::translate("LeoRadar", "Canlı izleme başlatılamadı"),
+                QCoreApplication::translate("LeoRadar",
+                    "Özel CIDR hedefi için kullanılabilir bir çıkış rotası belirlenemedi. Ağ bağlantınızı kontrol edin."));
+            return;
+        }
+        request.enforceIcmpBinding = true;
+        request.icmpInterfaceIndex = route->interfaceIndex;
+        request.icmpInterfaceName = route->interfaceName;
+        request.icmpSourceAddress = route->sourceAddress;
+    }
 
     if (!m_liveController->start(request, m_workspacePage->intervalSeconds(),
                                  m_workspacePage->recordHistory(), error)) {
