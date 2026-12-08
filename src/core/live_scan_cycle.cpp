@@ -1,5 +1,7 @@
 #include "live_scan_cycle.h"
 
+#include <QSet>
+
 namespace {
 QString normalizedMac(const QString &value)
 {
@@ -53,8 +55,8 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
     if (previous != m_previousIdentity.cend()) {
         const QString currentMac = normalizedMac(device.macAddress);
         const QString previousMac = normalizedMac(previous->macAddress);
-        const bool currentHasMac = !currentMac.isEmpty();
-        const bool previousHasMac = !previousMac.isEmpty();
+        const bool currentHasMac = isValidUnicastMacAddress(currentMac);
+        const bool previousHasMac = isValidUnicastMacAddress(previousMac);
 
         // A missing MAC in this round is not contradictory evidence: retain the
         // prior link-layer identity, but keep its original observation time.
@@ -102,6 +104,35 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
     return true;
 }
 
+QVector<QHostAddress> LiveScanCycle::movedAddresses(
+    const QVector<Device> &previous, const ScanReport &report) const
+{
+    QVector<QHostAddress> result;
+    if (report.cancelled || !report.error.isEmpty() || report.totalTargets == 0
+        || report.completedTargets != report.totalTargets) {
+        return result;
+    }
+
+    QSet<QString> currentMacs;
+    for (const Device &device : m_current.snapshot()) {
+        const QString mac = normalizedMac(device.macAddress);
+        if (isValidUnicastMacAddress(mac))
+            currentMacs.insert(mac);
+    }
+
+    for (const Device &device : previous) {
+        // A simultaneously observed old IP remains a current address, even if
+        // the same adapter is also observed on another address.
+        if (m_current.find(device.address))
+            continue;
+
+        const QString mac = normalizedMac(device.macAddress);
+        if (isValidUnicastMacAddress(mac) && currentMacs.contains(mac))
+            result.append(device.address);
+    }
+    return result;
+}
+
 QVector<Device> LiveScanCycle::missed(const QVector<Device> &previous,
                                       const ScanReport &report) const
 {
@@ -111,9 +142,15 @@ QVector<Device> LiveScanCycle::missed(const QVector<Device> &previous,
         return result;
     }
 
+    QSet<quint32> moved;
+    for (const QHostAddress &address : movedAddresses(previous, report))
+        moved.insert(address.toIPv4Address());
+
     for (auto device : previous) {
-        if (m_current.find(device.address))
+        if (m_current.find(device.address)
+            || moved.contains(device.address.toIPv4Address())) {
             continue;
+        }
         device.reachability = DeviceReachability::Unknown;
         device.latencyMs.reset();
         device.notObservedInLatestScan = true;
