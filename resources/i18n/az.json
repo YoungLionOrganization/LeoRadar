@@ -551,5 +551,9 @@
   "OpenGL kullanılamıyor · CPU": "OpenGL əlçatan deyil · CPU",
   "CPU çizimi": "CPU çəkilməsi",
   "Otomatik (ekran ve yük)": "Avtomatik (ekran və yük)",
-  "Ekran: %1 Hz · Animasyon hedefi: %2 FPS": "Ekran: %1 Hz · Animasiya hədəfi: %2 FPS"
+  "Ekran: %1 Hz · Animasyon hedefi: %2 FPS": "Ekran: %1 Hz · Animasiya hədəfi: %2 FPS",
+  "ICMP arayüz kapsamı geçersiz.": "ICMP interfeysinin əhatə dairəsi yanlışdır.",
+  "Seçilen ağ arayüzü artık kullanılabilir değil.": "Seçilmiş şəbəkə interfeysi artıq əlçatan deyil.",
+  "Seçilen ağ arayüzünde tarama ağıyla eşleşen IPv4 kaynak adresi bulunamadı.": "Seçilmiş şəbəkə interfeysində skan şəbəkəsinə uyğun IPv4 mənbə ünvanı tapılmadı.",
+  "ICMP arayüz ve kaynak adresi eşleşmesi geçersiz.": "ICMP interfeysi və mənbə ünvanı uyğun gəlmir."
 }

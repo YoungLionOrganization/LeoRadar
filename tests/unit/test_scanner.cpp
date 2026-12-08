@@ -728,7 +728,7 @@ private slots:
         const QStringList arguments = QString::fromUtf8(argumentsFile.readAll())
                                           .split('\n', Qt::SkipEmptyParts);
         const qsizetype interfaceOption = arguments.indexOf("-I");
-        QVERIFY(interfaceOption >= 0);
+        QVERIFY2(interfaceOption >= 0, qPrintable(arguments.join(QLatin1Char('|'))));
         QVERIFY(interfaceOption + 1 < arguments.size());
         QCOMPARE(arguments.at(interfaceOption + 1), QString("test-interface"));
     }

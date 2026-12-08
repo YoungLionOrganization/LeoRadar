@@ -551,5 +551,9 @@
   "OpenGL kullanılamıyor · CPU": "OpenGL nicht verfügbar · CPU",
   "CPU çizimi": "CPU-Rendering",
   "Otomatik (ekran ve yük)": "Automatisch (Anzeige und Last)",
-  "Ekran: %1 Hz · Animasyon hedefi: %2 FPS": "Anzeige: %1 Hz · Animationsziel: %2 FPS"
+  "Ekran: %1 Hz · Animasyon hedefi: %2 FPS": "Anzeige: %1 Hz · Animationsziel: %2 FPS",
+  "ICMP arayüz kapsamı geçersiz.": "Der ICMP-Schnittstellenbereich ist ungültig.",
+  "Seçilen ağ arayüzü artık kullanılabilir değil.": "Die ausgewählte Netzwerkschnittstelle ist nicht mehr verfügbar.",
+  "Seçilen ağ arayüzünde tarama ağıyla eşleşen IPv4 kaynak adresi bulunamadı.": "Auf der ausgewählten Netzwerkschnittstelle wurde keine IPv4-Quelladresse gefunden, die zum Scan-Netzwerk passt.",
+  "ICMP arayüz ve kaynak adresi eşleşmesi geçersiz.": "ICMP-Schnittstelle und Quelladresse stimmen nicht überein."
 }

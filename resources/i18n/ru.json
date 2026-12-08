@@ -551,5 +551,9 @@
   "OpenGL kullanılamıyor · CPU": "OpenGL недоступен · CPU",
   "CPU çizimi": "Отрисовка CPU",
   "Otomatik (ekran ve yük)": "Автоматически (экран и нагрузка)",
-  "Ekran: %1 Hz · Animasyon hedefi: %2 FPS": "Экран: %1 Гц · Цель анимации: %2 FPS"
+  "Ekran: %1 Hz · Animasyon hedefi: %2 FPS": "Экран: %1 Гц · Цель анимации: %2 FPS",
+  "ICMP arayüz kapsamı geçersiz.": "Недопустимая область действия интерфейса ICMP.",
+  "Seçilen ağ arayüzü artık kullanılabilir değil.": "Выбранный сетевой интерфейс больше недоступен.",
+  "Seçilen ağ arayüzünde tarama ağıyla eşleşen IPv4 kaynak adresi bulunamadı.": "На выбранном сетевом интерфейсе не найден IPv4-адрес источника, соответствующий сканируемой сети.",
+  "ICMP arayüz ve kaynak adresi eşleşmesi geçersiz.": "Интерфейс ICMP и исходный адрес не соответствуют друг другу."
 }
