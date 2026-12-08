@@ -200,13 +200,19 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
         device.notObservedInLatestScan = false;
     } else if (observation.method != DiscoveryMethod::ReverseDns
                && !m_currentPositiveAddresses.contains(addressKey)) {
-        // Neighbor-cache reads and other non-positive evidence are metadata,
-        // not proof that the device was alive during this round.
-        device.reachability = DeviceReachability::Unknown;
-        device.latencyMs.reset();
-        device.notObservedInLatestScan = true;
-        if (previous != m_previousIdentity.cend())
+        // Cache-only evidence must not refresh liveness. Preserve the previous
+        // state until the round is complete; missed() marks it unknown only
+        // after a complete, successful round.
+        if (previous != m_previousIdentity.cend()) {
+            device.reachability = previous->reachability;
+            device.latencyMs = previous->latencyMs;
             device.lastObservedUtc = previous->lastObservedUtc;
+            device.notObservedInLatestScan = previous->notObservedInLatestScan;
+        } else {
+            device.reachability = DeviceReachability::Unknown;
+            device.latencyMs.reset();
+            device.notObservedInLatestScan = true;
+        }
     }
 
     m_current.replace(device);
