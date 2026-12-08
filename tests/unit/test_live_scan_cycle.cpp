@@ -298,6 +298,10 @@ private slots:
         ScanReport complete;
         complete.totalTargets = 254;
         complete.completedTargets = 254;
+        ScanReport incomplete = complete;
+        incomplete.completedTargets = 253;
+        QVERIFY(cycle.missed({previous}, incomplete).isEmpty());
+        QCOMPARE(current->reachability, DeviceReachability::Reachable);
         const auto missed = cycle.missed({previous}, complete);
         QCOMPARE(missed.size(), 1);
         QCOMPARE(missed.constFirst().address, previous.address);
