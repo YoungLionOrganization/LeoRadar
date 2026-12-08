@@ -136,7 +136,7 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 - If the same MAC is observed at multiple current IPs, every currently observed address is retained. This avoids collapsing simultaneous multi-address observations into one device.
 - If an old IP is observed again with a different MAC, that address is treated as current IP reuse; the new identity replaces the old one, while the previous round remains available in scan history.
 - Cancelled, failed or incomplete rounds never retire addresses. A missing response alone is not enough to infer a move.
-- Retired addresses are removed incrementally from the live inventory, device list and network map. The prior completed scan history still records the old IP.
+- Retired addresses are removed incrementally from the live inventory, device list and network map. Previously persisted history entries are not rewritten; when history recording is enabled, the old IP remains in its earlier round.
 - MAC matching accepts validated unicast addresses, including locally administered addresses, but MACs are not cryptographic or globally reliable device identifiers. Spoofing, virtualization, privacy randomization and stale neighbor-cache entries can produce false matches or prevent a match. Automated tests validate reconciliation logic; real network behavior depends on fresh neighbor evidence and must be checked on representative networks.
 
 ## Network Map tests
