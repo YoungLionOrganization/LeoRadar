@@ -196,6 +196,25 @@ private slots:
         QVERIFY(multiAddress.observe(firstCurrent, QDateTime::currentDateTimeUtc(), error));
         QVERIFY(multiAddress.movedAddresses({previous}, complete).isEmpty());
         QCOMPARE(multiAddress.observations().size(), 2);
+
+        // The old IP may be reused by another device in the same round that
+        // the original MAC moves elsewhere. Keep the new occupant and the
+        // moved device, but transfer identity only to the matching MAC.
+        LiveScanCycle reused;
+        reused.setPreviousInventory({previous});
+        DeviceObservation newOccupant;
+        newOccupant.address = previous.address;
+        newOccupant.method = DiscoveryMethod::Arp;
+        newOccupant.macAddress = "02:aa:bb:cc:dd:ee";
+        QVERIFY(reused.observe(newOccupant, QDateTime::currentDateTimeUtc(), error));
+        DeviceObservation movedDevice = firstCurrent;
+        QVERIFY(reused.observe(movedDevice, QDateTime::currentDateTimeUtc(), error));
+        QVERIFY(reused.movedAddresses({previous}, complete).isEmpty());
+        QVERIFY(reused.missed({previous}, complete).isEmpty());
+        QCOMPARE(reused.observations().size(), 2);
+        QCOMPARE(reused.find(previous.address)->macAddress, newOccupant.macAddress);
+        QVERIFY(reused.find(previous.address)->hostname.isEmpty());
+        QCOMPARE(reused.find(movedDevice.address)->hostname, previous.hostname);
     }
 
     void inheritedMacAloneCannotRetireAnotherPreviousAddress()
