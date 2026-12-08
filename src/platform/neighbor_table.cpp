@@ -1,29 +1,3 @@
-#if defined(_WIN32)
-#include <sdkddkver.h>
-#if !defined(_WIN32_WINNT) || _WIN32_WINNT < 0x0600
-#undef _WIN32_WINNT
-#define _WIN32_WINNT 0x0600
-#endif
-#if !defined(WINVER) || WINVER < 0x0600
-#undef WINVER
-#define WINVER 0x0600
-#endif
-#if !defined(NTDDI_VERSION) || NTDDI_VERSION < NTDDI_VISTA
-#undef NTDDI_VERSION
-#define NTDDI_VERSION NTDDI_VISTA
-#endif
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <winsock2.h>
-#include <windows.h>
-#include <iphlpapi.h>
-#include <netioapi.h>
-#endif
-
 #include "neighbor_table.h"
 #include "network_interface_discovery.h"
 #include <QCoreApplication>
@@ -46,6 +20,28 @@
 #include <sys/time.h>
 #include <unistd.h>
 #elif defined(Q_OS_WIN)
+#include <sdkddkver.h>
+#if !defined(_WIN32_WINNT) || _WIN32_WINNT < 0x0600
+#undef _WIN32_WINNT
+#define _WIN32_WINNT 0x0600
+#endif
+#if !defined(WINVER) || WINVER < 0x0600
+#undef WINVER
+#define WINVER 0x0600
+#endif
+#if !defined(NTDDI_VERSION) || NTDDI_VERSION < NTDDI_VISTA
+#undef NTDDI_VERSION
+#define NTDDI_VERSION NTDDI_VISTA
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <winsock2.h>
+#include <windows.h>
+#include <iphlpapi.h>
 #elif defined(Q_OS_MACOS)
 #include <arpa/inet.h>
 #include <errno.h>
