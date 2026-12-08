@@ -805,6 +805,13 @@ void MainWindow::handleScanFinished(const ScanReport &report)
     if (m_pendingHistory) {
         m_pendingHistory->durationMs = m_scanTimer.elapsed();
         m_pendingHistory->report = report;
+        // Persist the exact number of queued/active reverse lookups at the
+        // snapshot boundary; later DNS callbacks may enrich live inventory,
+        // but must never silently rewrite this historical snapshot.
+        if (m_pendingHistory->request.resolveHostnames) {
+            m_pendingHistory->pendingDnsLookupsAtSave =
+                m_discoveryService->pendingLookupCount();
+        }
         m_pendingHistory->devices = m_deviceInventory->snapshot();
         QString error;
         if ((!liveCycle || m_liveController->recordHistory()) && m_history->append(*m_pendingHistory,error)) {
