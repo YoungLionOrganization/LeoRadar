@@ -131,6 +131,15 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 - `discovery-service-tests` covers concurrency/queue bounds, deduplication, lookup failures, generation draining, cancellation, destruction safety, and late callbacks. `scan-history-unit-tests` uses a delayed resolver to verify that saved pending counts and device data remain unchanged after a DNS result arrives or its generation is cancelled.
 - Automated tests use a deterministic resolver and do not depend on external DNS, local network response times, or OS resolver configuration. Actual reverse-DNS availability and response quality remain environment-dependent.
 
+### Discovery provider coverage and absence decisions
+
+- Every completed scan records independent status for ICMP, active ARP, the OS neighbor cache, mDNS and SSDP. Status distinguishes not requested, completed, degraded, failed, not run and cancelled; it also stores observation count, completion time, last observation time and any provider error.
+- Each device retains the last observation timestamp for every provider that has contributed evidence. A new live round may mark a prior device missed or retire its old IP only when every provider that previously observed that device completed successfully in the current round. A failed, skipped, disabled or cancelled relevant provider preserves the device's prior state instead of asserting absence.
+- ICMP completion remains independently governed by completed/total target counts and the main scan error. A local-service failure does not block absence decisions for an ICMP-only device, but it does protect a device whose only prior evidence was mDNS or SSDP. ARP and neighbor-cache evidence are tracked separately.
+- The live status and saved history expose degraded provider states. History stores provider status and per-device last-observed timestamps; history comparisons deliberately ignore timestamp-only changes.
+- live-scan-cycle-tests inject failed SSDP and ARP coverage and verify that only devices dependent on the failed provider are retained. local-service-discovery-tests verifies protocol-specific provider identity and explicit setup failure; scan-controller-unit-tests verifies that socket setup failures reach the final report.
+- CI tests provider state transitions with deterministic failures. Multicast UDP is best-effort: a successful local send and completed receive window prove only that the provider ran, not that every device received the query or was required to answer. Firewalls, IGMP snooping, Wi-Fi client isolation, VLAN boundaries, multicast filtering and device-specific response policies can still hide devices. No response is not proof that a device is offline.
+
 ### Live identity continuity
 
 - Each hostname, MAC address and vendor value carries its own UTC observation timestamp and discovery-method provenance. These identity timestamps are independent from the per-round `lastObservedUtc`, reachability and latency fields.

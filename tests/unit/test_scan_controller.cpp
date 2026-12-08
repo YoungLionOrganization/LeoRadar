@@ -228,6 +228,39 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(completedScans, 2, 2000);
     }
 
+    void localServiceFailureIsReportedPerProvider()
+    {
+        ScanController::ScanFunction fakeScan =
+            [](const ScanRequest &,
+               const NetworkScanner::CancelCheck &,
+               const NetworkScanner::ResultCallback &,
+               const NetworkScanner::ProgressCallback &) {
+                ScanReport report;
+                report.completedTargets=254;
+                report.totalTargets=254;
+                return report;
+            };
+        ScanController controller(nullptr,fakeScan,[](QString &){return true;});
+        ScanRequest request=validRequest();
+        request.readNeighborTable=false;
+        request.localServices=true;
+        bool finished=false;
+        ScanReport completed;
+        connect(&controller,&ScanController::scanFinished,this,
+                [&finished,&completed](const ScanReport &report){
+            completed=report;
+            finished=true;
+        });
+        QString error;
+        QVERIFY(controller.start(request,error));
+        QTRY_VERIFY_WITH_TIMEOUT(finished,2000);
+        QCOMPARE(completed.providerStatuses.value(DiscoveryProvider::Mdns).state,
+                 DiscoveryProviderState::Failed);
+        QCOMPARE(completed.providerStatuses.value(DiscoveryProvider::Ssdp).state,
+                 DiscoveryProviderState::Failed);
+        QVERIFY(!completed.neighborError.isEmpty());
+    }
+
     void cancellationReachesRunningScan()
     {
         ScanController::ScanFunction fakeScan =

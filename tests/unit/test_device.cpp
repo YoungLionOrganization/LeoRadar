@@ -242,6 +242,34 @@ private slots:
         }
     }
 
+    void tracksLastObservationPerProvider()
+    {
+        DeviceRegistry registry;
+        QString error;
+        const QDateTime observed=QDateTime::currentDateTimeUtc().addSecs(-12);
+        DeviceObservation observation;
+        observation.address=QHostAddress("192.0.2.25");
+        observation.method=DiscoveryMethod::Arp;
+        observation.provider=DiscoveryProvider::ActiveArp;
+        observation.observedUtc=observed;
+        observation.reachable=true;
+        QVERIFY(registry.merge(observation,error));
+        const Device *device=registry.find(observation.address);
+        QVERIFY(device);
+        QCOMPARE(device->providerLastObservedUtc.value(DiscoveryProvider::ActiveArp),observed);
+
+        DeviceObservation cache=observation;
+        cache.provider=DiscoveryProvider::NeighborCache;
+        cache.observedUtc=observed.addSecs(5);
+        cache.reachable=false;
+        cache.neighborCacheReadUtc=cache.observedUtc;
+        cache.neighborState=NeighborCacheState::Stale;
+        QVERIFY(registry.merge(cache,error));
+        device=registry.find(observation.address);
+        QCOMPARE(device->providerLastObservedUtc.value(DiscoveryProvider::ActiveArp),observed);
+        QCOMPARE(device->providerLastObservedUtc.value(DiscoveryProvider::NeighborCache),cache.observedUtc);
+    }
+
     void findAndSnapshotReturnIndependentRegistryData()
     {
         DeviceRegistry registry;

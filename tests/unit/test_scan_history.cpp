@@ -15,7 +15,15 @@ private:
         e.report.cancelled=true;
         Device d; d.address=QHostAddress("192.168.1.2"); d.hostname="nas";
         d.latencyMs=2.5; d.reachability=DeviceReachability::Reachable;
-        d.discoveryMethods={DiscoveryMethod::Icmp};e.devices.append(d);
+        d.discoveryMethods={DiscoveryMethod::Icmp};
+        d.providerLastObservedUtc.insert(DiscoveryProvider::Icmp,e.startedUtc);
+        e.devices.append(d);
+        DiscoveryProviderStatus icmp;
+        icmp.state=DiscoveryProviderState::Completed;
+        icmp.observationCount=1;
+        icmp.lastObservationUtc=e.startedUtc;
+        icmp.completedUtc=e.startedUtc;
+        e.report.providerStatuses.insert(DiscoveryProvider::Icmp,icmp);
         return e;
     }
 private slots:
@@ -30,6 +38,10 @@ private slots:
         QCOMPARE(second.entries().size(),2);
         QCOMPARE(second.entries().first().id,QStringLiteral("b"));
         QCOMPARE(second.entries().first().devices.first().hostname,QStringLiteral("nas"));
+        QCOMPARE(second.entries().first().devices.first().providerLastObservedUtc.value(
+                     DiscoveryProvider::Icmp),second.entries().first().startedUtc);
+        QCOMPARE(second.entries().first().report.providerStatuses.value(
+                     DiscoveryProvider::Icmp).state,DiscoveryProviderState::Completed);
         QVERIFY(second.entries().first().report.cancelled);
         QVERIFY(second.remove("b",error));
         QVERIFY(second.clear(error));
@@ -103,6 +115,15 @@ private slots:
         QCOMPARE(afterGenerationChange.entries().first().pendingDnsLookupsAtSave.value(), 2);
         QCOMPARE(afterGenerationChange.entries().first().devices.first().hostname,
                  QStringLiteral("nas"));
+    }
+
+    void providerTimestampsDoNotPolluteHistoryComparisons()
+    {
+        auto older=entry("provider-old");
+        auto newer=entry("provider-new");
+        newer.devices.first().providerLastObservedUtc[DiscoveryProvider::Icmp]
+            =older.startedUtc.addSecs(10);
+        QCOMPARE(ScanHistory::compare(older,newer).changed.size(),0);
     }
 
     void rejectsInvalidPendingDnsCounts()

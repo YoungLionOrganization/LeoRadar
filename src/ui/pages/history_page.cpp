@@ -135,7 +135,26 @@ void HistoryPage::details() {
     } else {
         dnsStatus = t("Kayıt anında bekleyen DNS sorgusu yok");
     }
-    m_summary->setText(scanSummary + QStringLiteral("\n") + dnsStatus);
+    QStringList providerLines;
+    for (auto it=e->report.providerStatuses.cbegin();
+         it!=e->report.providerStatuses.cend();++it) {
+        if (it->state==DiscoveryProviderState::NotRequested)
+            continue;
+        QString line=discoveryProviderName(it.key())+QStringLiteral(": ")
+            +discoveryProviderStateName(it->state)
+            +QStringLiteral(" · ")+t("Gözlem: %1").arg(it->observationCount);
+        if (it->lastObservationUtc.isValid())
+            line+=QStringLiteral(" · ")+t("Son gözlem: %1")
+                .arg(it->lastObservationUtc.toLocalTime().toString("yyyy-MM-dd HH:mm:ss"));
+        if (!it->error.isEmpty())
+            line+=QStringLiteral(" · ")+it->error;
+        providerLines.append(line);
+    }
+    QString summary=scanSummary+QStringLiteral("\n")+dnsStatus;
+    if (!providerLines.isEmpty())
+        summary+=QStringLiteral("\n")+t("Keşif sağlayıcıları")+QStringLiteral(":\n")
+            +providerLines.join(QStringLiteral("\n"));
+    m_summary->setText(summary);
     for(const auto &d:e->devices){
         const int row=m_devices->rowCount();m_devices->insertRow(row);
         const QStringList values{d.address.toString(),d.hostname,d.macAddress,d.vendor,

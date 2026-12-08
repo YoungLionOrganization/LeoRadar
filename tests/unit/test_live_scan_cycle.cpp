@@ -446,6 +446,61 @@ private slots:
         QCOMPARE(current->latencyMs.value(), 3.0);
     }
 
+    void incompleteProviderCoveragePreservesOnlyRelevantDevices()
+    {
+        Device ssdpOnly;
+        ssdpOnly.address=QHostAddress("192.0.2.40");
+        ssdpOnly.discoveryMethods={DiscoveryMethod::Ssdp};
+        ssdpOnly.providerLastObservedUtc.insert(
+            DiscoveryProvider::Ssdp,QDateTime::currentDateTimeUtc().addSecs(-60));
+
+        Device icmpOnly;
+        icmpOnly.address=QHostAddress("192.0.2.41");
+        icmpOnly.discoveryMethods={DiscoveryMethod::Icmp};
+        icmpOnly.providerLastObservedUtc.insert(
+            DiscoveryProvider::Icmp,QDateTime::currentDateTimeUtc().addSecs(-60));
+
+        LiveScanCycle cycle;
+        cycle.setPreviousInventory({ssdpOnly,icmpOnly});
+        ScanReport report;
+        report.totalTargets=254;
+        report.completedTargets=254;
+        DiscoveryProviderStatus icmpStatus;
+        icmpStatus.state=DiscoveryProviderState::Completed;
+        report.providerStatuses.insert(DiscoveryProvider::Icmp,icmpStatus);
+        DiscoveryProviderStatus ssdpStatus;
+        ssdpStatus.state=DiscoveryProviderState::Failed;
+        ssdpStatus.error=QStringLiteral("injected socket failure");
+        report.providerStatuses.insert(DiscoveryProvider::Ssdp,ssdpStatus);
+
+        const auto missed=cycle.missed({ssdpOnly,icmpOnly},report);
+        QCOMPARE(missed.size(),1);
+        QCOMPARE(missed.constFirst().address,icmpOnly.address);
+    }
+
+    void incompleteArpCoveragePreservesArpOnlyDevice()
+    {
+        Device arpOnly;
+        arpOnly.address=QHostAddress("192.0.2.42");
+        arpOnly.discoveryMethods={DiscoveryMethod::Arp};
+        arpOnly.providerLastObservedUtc.insert(
+            DiscoveryProvider::ActiveArp,QDateTime::currentDateTimeUtc().addSecs(-60));
+
+        LiveScanCycle cycle;
+        cycle.setPreviousInventory({arpOnly});
+        ScanReport report;
+        report.totalTargets=254;
+        report.completedTargets=254;
+        DiscoveryProviderStatus icmpStatus;
+        icmpStatus.state=DiscoveryProviderState::Completed;
+        report.providerStatuses.insert(DiscoveryProvider::Icmp,icmpStatus);
+        DiscoveryProviderStatus arpStatus;
+        arpStatus.state=DiscoveryProviderState::Degraded;
+        arpStatus.error=QStringLiteral("injected ARP failure");
+        report.providerStatuses.insert(DiscoveryProvider::ActiveArp,arpStatus);
+        QVERIFY(cycle.missed({arpOnly},report).isEmpty());
+    }
+
     void newCycleDoesNotInheritStaleReachability() {
         LiveScanCycle cycle;
         DeviceObservation obs;obs.address=QHostAddress("192.168.1.2");obs.method=DiscoveryMethod::ReverseDns;
