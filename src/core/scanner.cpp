@@ -306,7 +306,8 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
                 if (probeResult.outcome != ProbeOutcome::Reachable || shouldStop())
                     continue;
 
-                const ScanResult result{ip, {}, "Çevrimiçi", probeResult.latencyMs};
+                const ScanResult result{ip, {}, "Çevrimiçi", probeResult.latencyMs,
+                                        QDateTime::currentDateTimeUtc()};
                 {
                     QMutexLocker lock(&resultMutex);
                     found.append(result);
@@ -336,5 +337,47 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
     report.error = std::move(firstError);
     report.cancelled = report.error.isEmpty()
         && (cancelled() || probeCancelled.load(std::memory_order_relaxed));
+
+    DiscoveryProviderStatus icmpStatus;
+    icmpStatus.state = report.cancelled ? DiscoveryProviderState::Cancelled
+        : !report.error.isEmpty() ? DiscoveryProviderState::Failed
+        : report.completedTargets == report.totalTargets
+            ? DiscoveryProviderState::Completed : DiscoveryProviderState::Degraded;
+    icmpStatus.observationCount = static_cast<quint32>(report.results.size());
+    for (const ScanResult &result : report.results) {
+        if (result.observedUtc.isValid()
+            && (!icmpStatus.lastObservationUtc.isValid()
+                || result.observedUtc > icmpStatus.lastObservationUtc))
+            icmpStatus.lastObservationUtc = result.observedUtc;
+    }
+    icmpStatus.completedUtc = QDateTime::currentDateTimeUtc();
+    icmpStatus.error = report.error;
+    report.providerStatuses.insert(DiscoveryProvider::Icmp, icmpStatus);
+
+    DiscoveryProviderStatus arpStatus;
+    if (!request.activeArp) {
+        arpStatus.state = DiscoveryProviderState::NotRequested;
+    } else if (probe) {
+        arpStatus.state = DiscoveryProviderState::NotRun;
+        arpStatus.error = QCoreApplication::translate(
+            "LeoRadar", "Etkin ARP sağlayıcısı enjekte edilmiş ICMP testinde çalıştırılmadı.");
+    } else if (report.cancelled) {
+        arpStatus.state = DiscoveryProviderState::Cancelled;
+    } else if (arpError.isEmpty()) {
+        arpStatus.state = DiscoveryProviderState::Completed;
+    } else {
+        arpStatus.state = arpFound.isEmpty()
+            ? DiscoveryProviderState::Failed : DiscoveryProviderState::Degraded;
+        arpStatus.error = arpError;
+    }
+    arpStatus.observationCount = static_cast<quint32>(report.neighborObservations.size());
+    for (const DeviceObservation &observation : report.neighborObservations) {
+        if (observation.observedUtc.isValid()
+            && (!arpStatus.lastObservationUtc.isValid()
+                || observation.observedUtc > arpStatus.lastObservationUtc))
+            arpStatus.lastObservationUtc = observation.observedUtc;
+    }
+    arpStatus.completedUtc = QDateTime::currentDateTimeUtc();
+    report.providerStatuses.insert(DiscoveryProvider::ActiveArp, arpStatus);
     return report;
 }

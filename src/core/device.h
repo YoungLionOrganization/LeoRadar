@@ -19,6 +19,20 @@ enum class DiscoveryMethod
     Ssdp
 };
 
+enum class DiscoveryProvider
+{
+    Icmp,
+    ActiveArp,
+    NeighborCache,
+    Mdns,
+    Ssdp,
+    ReverseDns,
+    TcpConnect,
+    Udp
+};
+
+DiscoveryProvider discoveryProviderFor(DiscoveryMethod method);
+
 enum class DeviceReachability
 {
     Unknown,
@@ -52,6 +66,8 @@ struct DeviceObservation
     // True only when this observation provides positive current liveness evidence.
     bool reachable{false};
     QDateTime observedUtc;
+    // Explicit source provider when a method can be produced by multiple collectors.
+    std::optional<DiscoveryProvider> provider;
     // OS neighbor-cache read time/state are not the device's last-seen time.
     QDateTime neighborCacheReadUtc;
     std::optional<NeighborCacheState> neighborState;
@@ -65,6 +81,8 @@ struct Device
     QString vendor;
     std::optional<double> latencyMs{};
     QVector<DiscoveryMethod> discoveryMethods;
+    // Last positive or metadata observation time for each independent provider.
+    QMap<DiscoveryProvider, QDateTime> providerLastObservedUtc;
     DeviceReachability reachability{DeviceReachability::Unknown};
     QDateTime lastObservedUtc;
     bool notObservedInLatestScan{false};

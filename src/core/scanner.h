@@ -3,6 +3,8 @@
 #include "device.h"
 
 #include <QHostAddress>
+#include <QDateTime>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -16,6 +18,7 @@ struct ScanResult
     QString hostname;
     QString status;
     std::optional<double> latencyMs{};
+    QDateTime observedUtc;
 };
 
 struct ScanRequest
@@ -36,9 +39,29 @@ struct ScanRequest
     QHostAddress icmpSourceAddress;
 };
 
+enum class DiscoveryProviderState
+{
+    NotRequested,
+    Completed,
+    Degraded,
+    Failed,
+    NotRun,
+    Cancelled
+};
+
+struct DiscoveryProviderStatus
+{
+    DiscoveryProviderState state{DiscoveryProviderState::NotRequested};
+    quint32 observationCount{0};
+    QDateTime lastObservationUtc;
+    QDateTime completedUtc;
+    QString error;
+};
+
 struct ScanReport
 {
     QVector<ScanResult> results;
+    QMap<DiscoveryProvider, DiscoveryProviderStatus> providerStatuses;
     QString error;
     bool cancelled{false};
     quint32 completedTargets{0};

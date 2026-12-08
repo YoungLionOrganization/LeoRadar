@@ -62,6 +62,20 @@ bool isValidUnicastMacAddress(const QString &value)
     return isValidMacAddress(normalizedMacAddress(value));
 }
 
+DiscoveryProvider discoveryProviderFor(DiscoveryMethod method)
+{
+    switch (method) {
+    case DiscoveryMethod::Icmp: return DiscoveryProvider::Icmp;
+    case DiscoveryMethod::Arp: return DiscoveryProvider::NeighborCache;
+    case DiscoveryMethod::ReverseDns: return DiscoveryProvider::ReverseDns;
+    case DiscoveryMethod::TcpConnect: return DiscoveryProvider::TcpConnect;
+    case DiscoveryMethod::Udp: return DiscoveryProvider::Udp;
+    case DiscoveryMethod::Mdns: return DiscoveryProvider::Mdns;
+    case DiscoveryMethod::Ssdp: return DiscoveryProvider::Ssdp;
+    }
+    return DiscoveryProvider::Icmp;
+}
+
 bool DeviceRegistry::merge(const DeviceObservation &observation, QString &error)
 {
     error.clear();
@@ -129,6 +143,9 @@ bool DeviceRegistry::merge(const DeviceObservation &observation, QString &error)
         device.latencyMs = observation.latencyMs;
     if (!device.discoveryMethods.contains(observation.method))
         device.discoveryMethods.append(observation.method);
+    const DiscoveryProvider provider = observation.provider.value_or(
+        discoveryProviderFor(observation.method));
+    device.providerLastObservedUtc.insert(provider, observedUtc);
     if (observation.reachable)
         device.reachability = DeviceReachability::Reachable;
 

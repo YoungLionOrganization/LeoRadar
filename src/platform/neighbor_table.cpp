@@ -105,6 +105,7 @@ DeviceObservation observationFor(quint32 address, const QString &mac,
     DeviceObservation observation;
     observation.address = QHostAddress(address);
     observation.method = DiscoveryMethod::Arp;
+    observation.provider = DiscoveryProvider::NeighborCache;
     observation.macAddress = mac;
     observation.reachable = state == NeighborCacheState::Reachable;
     observation.observedUtc = cacheReadUtc;

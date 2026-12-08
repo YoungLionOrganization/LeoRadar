@@ -301,8 +301,10 @@ ArpProbeResult ActiveArpProbe::run(
         DeviceObservation observation;
         observation.address = targetAddress;
         observation.method = DiscoveryMethod::Arp;
+        observation.provider = DiscoveryProvider::ActiveArp;
         observation.macAddress = formatMac(reply->senderMac);
         observation.reachable = true;
+        observation.observedUtc = QDateTime::currentDateTimeUtc();
         ::close(socketFd);
         return {Outcome::Found, observation, {}};
     }

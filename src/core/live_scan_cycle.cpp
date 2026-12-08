@@ -22,6 +22,36 @@ void clearInheritedField(QString &value, QDateTime &observedUtc,
     }
 }
 
+bool hasCompleteProviderCoverage(const Device &device, const ScanReport &report)
+{
+    // Legacy/test reports without provider metadata retain the old ICMP-only
+    // completion rule. Production ScanController always records requested providers.
+    if (report.providerStatuses.isEmpty())
+        return true;
+
+    QSet<DiscoveryProvider> required;
+    for (auto it = device.providerLastObservedUtc.cbegin();
+         it != device.providerLastObservedUtc.cend(); ++it) {
+        if (it.key() != DiscoveryProvider::ReverseDns)
+            required.insert(it.key());
+    }
+    if (required.isEmpty()) {
+        for (const DiscoveryMethod method : device.discoveryMethods) {
+            const DiscoveryProvider provider = discoveryProviderFor(method);
+            if (provider != DiscoveryProvider::ReverseDns)
+                required.insert(provider);
+        }
+    }
+
+    for (const DiscoveryProvider provider : required) {
+        const auto status = report.providerStatuses.constFind(provider);
+        if (status == report.providerStatuses.cend()
+            || status->state != DiscoveryProviderState::Completed)
+            return false;
+    }
+    return true;
+}
+
 QDateTime latestIdentityObservation(const Device &device)
 {
     QDateTime latest;
@@ -116,6 +146,11 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
             && currentMac == previousMac;
 
         if (noNewMacEvidence || sameMacEvidence) {
+            for (auto it = previous->providerLastObservedUtc.cbegin();
+                 it != previous->providerLastObservedUtc.cend(); ++it) {
+                if (!device.providerLastObservedUtc.contains(it.key()))
+                    device.providerLastObservedUtc.insert(it.key(), it.value());
+            }
             if (device.hostname.isEmpty()) {
                 device.hostname = previous->hostname;
                 device.hostnameObservedUtc = previous->hostnameObservedUtc;
@@ -178,6 +213,11 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
         }
 
         if (matchingPrevious) {
+            for (auto it = matchingPrevious->providerLastObservedUtc.cbegin();
+                 it != matchingPrevious->providerLastObservedUtc.cend(); ++it) {
+                if (!device.providerLastObservedUtc.contains(it.key()))
+                    device.providerLastObservedUtc.insert(it.key(), it.value());
+            }
             if (device.hostname.isEmpty()) {
                 device.hostname = matchingPrevious->hostname;
                 device.hostnameObservedUtc = matchingPrevious->hostnameObservedUtc;
@@ -239,6 +279,8 @@ QVector<QHostAddress> LiveScanCycle::movedAddresses(
         if (m_currentPositiveAddresses.contains(device.address.toIPv4Address()))
             continue;
 
+        if (!hasCompleteProviderCoverage(device, report))
+            continue;
         const QString mac = normalizedMac(device.macAddress);
         if (isValidUnicastMacAddress(mac) && currentMacs.contains(mac))
             result.append(device.address);
@@ -260,6 +302,8 @@ QVector<Device> LiveScanCycle::missed(const QVector<Device> &previous,
         moved.insert(address.toIPv4Address());
 
     for (auto device : previous) {
+        if (!hasCompleteProviderCoverage(device, report))
+            continue;
         const quint32 addressKey = device.address.toIPv4Address();
         if (m_currentPositiveAddresses.contains(addressKey)
             || moved.contains(addressKey)) {
