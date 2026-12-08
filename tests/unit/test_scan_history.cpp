@@ -34,6 +34,41 @@ private slots:
         QVERIFY(second.clear(error));
         ScanHistory third(path); QVERIFY(third.load(error)); QVERIFY(third.entries().isEmpty());
     }
+    void recordsPendingDnsEnrichmentAndKeepsLegacyRecordsReadable()
+    {
+        auto withPending = entry("dns-pending");
+        withPending.request.resolveHostnames = true;
+        withPending.pendingDnsLookupsAtSave = 3;
+        const auto restored = HistoryEntry::fromJson(withPending.toJson());
+        QVERIFY(restored.has_value());
+        QVERIFY(restored->pendingDnsLookupsAtSave.has_value());
+        QCOMPARE(*restored->pendingDnsLookupsAtSave, 3);
+
+        auto legacy = entry("legacy");
+        auto legacyJson = legacy.toJson();
+        legacyJson.insert("dns", true);
+        const auto restoredLegacy = HistoryEntry::fromJson(legacyJson);
+        QVERIFY(restoredLegacy.has_value());
+        QVERIFY(!restoredLegacy->pendingDnsLookupsAtSave.has_value());
+    }
+
+    void rejectsInvalidPendingDnsCounts()
+    {
+        auto value = entry("invalid-pending");
+        value.request.resolveHostnames = true;
+        auto object = value.toJson();
+        object.insert("pendingDnsLookupsAtSave", -1);
+        QVERIFY(!HistoryEntry::fromJson(object));
+
+        object.insert("pendingDnsLookupsAtSave", 4105);
+        QVERIFY(!HistoryEntry::fromJson(object));
+
+        value.request.resolveHostnames = false;
+        object = value.toJson();
+        object.insert("pendingDnsLookupsAtSave", 1);
+        QVERIFY(!HistoryEntry::fromJson(object));
+    }
+
     void corruptFileIsNotOverwritten() {
         QTemporaryDir dir; QVERIFY(dir.isValid());
         const auto path=dir.filePath("history.json");
