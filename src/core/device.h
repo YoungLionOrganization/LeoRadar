@@ -49,8 +49,10 @@ struct DeviceObservation
     QString macAddress;
     QString vendor;
     std::optional<double> latencyMs{};
+    // True only when this observation provides positive current liveness evidence.
     bool reachable{false};
     QDateTime observedUtc;
+    // OS neighbor-cache read time/state are not the device's last-seen time.
     QDateTime neighborCacheReadUtc;
     std::optional<NeighborCacheState> neighborState;
 };
