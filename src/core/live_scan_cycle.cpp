@@ -25,9 +25,12 @@ void clearInheritedField(QString &value, QDateTime &observedUtc,
 QDateTime latestIdentityObservation(const Device &device)
 {
     QDateTime latest;
-    for (const QDateTime *candidate : {&device.hostnameObservedUtc,
-                                       &device.macAddressObservedUtc,
-                                       &device.vendorObservedUtc}) {
+    const QDateTime *candidates[] = {
+        &device.hostnameObservedUtc,
+        &device.macAddressObservedUtc,
+        &device.vendorObservedUtc
+    };
+    for (const QDateTime *candidate : candidates) {
         if (candidate->isValid() && (!latest.isValid() || *candidate > latest))
             latest = *candidate;
     }
