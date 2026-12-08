@@ -1,5 +1,6 @@
 #include "device_inventory_service.h"
 
+#include <QSignalSpy>
 #include <QtTest>
 
 class DeviceInventoryServiceTests final : public QObject
