@@ -123,6 +123,14 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 
 `device-inventory-service-tests` verifies application-level observation merging, signal publication, preservation of partial data, rejection without mutation, value-based lookup/snapshots, inventory reset behavior, and delayed reverse-DNS enrichment that updates hostname provenance/time without changing reachability, latency, or last-observed time.
 
+### DNS enrichment and history snapshots
+
+- Reverse-DNS requests are asynchronous, generation-scoped, deduplicated, and bounded to eight active lookups plus 4,096 queued lookups. A new scan generation aborts older requests; callbacks from an older generation cannot update the current inventory.
+- History is persisted as an immutable snapshot at scan completion. The snapshot records the exact number of queued and active reverse lookups at that boundary when DNS enrichment is enabled. Later DNS callbacks may enrich the current live inventory, but never mutate an already-saved history entry.
+- History detail explicitly distinguishes DNS disabled, legacy records with unknown enrichment status, pending lookups at save time, and no pending lookups at save time. A pending count is a snapshot of outstanding work, not a promise that every reverse lookup will return a hostname.
+- `discovery-service-tests` covers concurrency/queue bounds, deduplication, lookup failures, generation draining, cancellation, destruction safety, and late callbacks. `scan-history-unit-tests` uses a delayed resolver to verify that saved pending counts and device data remain unchanged after a DNS result arrives or its generation is cancelled.
+- Automated tests use a deterministic resolver and do not depend on external DNS, local network response times, or OS resolver configuration. Actual reverse-DNS availability and response quality remain environment-dependent.
+
 ### Live identity continuity
 
 - Each hostname, MAC address and vendor value carries its own UTC observation timestamp and discovery-method provenance. These identity timestamps are independent from the per-round `lastObservedUtc`, reachability and latency fields.
