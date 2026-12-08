@@ -561,8 +561,10 @@
   "Ağ rotası değişti · Canlı izleme durduruldu. Hedefi ve ağı kontrol edip yeniden başlatın.": "Маршрут сети изменился · Мониторинг остановлен. Проверьте цель и сеть, затем запустите мониторинг снова.",
   "Ağ rotası değişti": "Маршрут сети изменился",
   "Canlı izleme güvenlik için durduruldu. Ağ rotası değişti. Yeni rotayı kullanmak için hedefi gözden geçirip canlı izlemeyi yeniden başlatın.": "Мониторинг остановлен в целях безопасности из-за изменения маршрута сети. Проверьте цель и перезапустите мониторинг, чтобы использовать новый маршрут.",
-  "DNS zenginleştirmesi kapalı": "DNS-обогащение отключено",
-  "DNS zenginleştirmesi tamamlandı": "DNS-обогащение завершено",
-  "DNS zenginleştirmesi eksik (%1 bekleyen sorgu)": "DNS-обогащение не завершено (ожидает запросов: %1)",
-  "Eski kayıtta DNS zenginleştirme durumu bilinmiyor": "Статус DNS-обогащения в старой записи неизвестен"
+  "DNS zenginleştirmesi kapalı": "Обогащение DNS отключено",
+  "DNS zenginleştirmesi tamamlandı": "Обогащение DNS завершено",
+  "DNS zenginleştirmesi eksik (%1 bekleyen sorgu)": "Обогащение DNS не завершено (%1 запросов ожидают)",
+  "Eski kayıtta DNS zenginleştirme durumu bilinmiyor": "Статус DNS-обогащения в старой записи неизвестен",
+  "Son 50 tarama bu cihazda saklanır. Sonuçlar tarama bitişindeki anlık görüntüsüdür; bekleyen DNS sorguları ayrıca kaydedilir.": "Последние 50 сканирований хранятся на устройстве. Результаты — снимки на момент завершения сканирования; ожидающие DNS-запросы записываются отдельно.",
+  "Kayıt anında bekleyen DNS sorgusu yok": "На момент сохранения ожидающих DNS-запросов нет"
 }
