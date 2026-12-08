@@ -308,6 +308,42 @@ private slots:
         QVERIFY(cycle.movedAddresses({previous}, complete).isEmpty());
     }
 
+    void reachableNeighborCacheStateIsPositiveEvidence()
+    {
+        Device previous;
+        previous.address = QHostAddress("192.168.1.54");
+        previous.macAddress = "02:11:22:33:44:cc";
+        previous.lastObservedUtc = QDateTime::currentDateTimeUtc().addSecs(-120);
+
+        LiveScanCycle cycle;
+        cycle.setPreviousInventory({previous});
+        const auto cacheRead = QDateTime::currentDateTimeUtc();
+        DeviceObservation cached;
+        cached.address = previous.address;
+        cached.method = DiscoveryMethod::Arp;
+        cached.macAddress = previous.macAddress;
+        cached.reachable = true;
+        cached.neighborCacheReadUtc = cacheRead;
+        cached.observedUtc = cacheRead;
+        cached.neighborState = NeighborCacheState::Reachable;
+        QString error;
+        QVERIFY(cycle.observe(cached, cacheRead, error));
+
+        const Device *current = cycle.find(previous.address);
+        QVERIFY(current);
+        QCOMPARE(current->reachability, DeviceReachability::Reachable);
+        QCOMPARE(current->lastObservedUtc, cacheRead);
+        QVERIFY(!current->notObservedInLatestScan);
+        QCOMPARE(current->neighborCacheReadUtc, cacheRead);
+        QVERIFY(current->neighborState.has_value());
+        QCOMPARE(*current->neighborState, NeighborCacheState::Reachable);
+
+        ScanReport complete;
+        complete.totalTargets = 254;
+        complete.completedTargets = 254;
+        QVERIFY(cycle.missed({previous}, complete).isEmpty());
+    }
+
     void staleNeighborMacConflictDoesNotReplaceKnownIdentity()
     {
         Device previous;
