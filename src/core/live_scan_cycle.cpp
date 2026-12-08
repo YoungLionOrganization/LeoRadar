@@ -15,7 +15,7 @@ void clearInheritedField(QString &value, QDateTime &observedUtc,
 {
     if (value == previousValue && observedUtc == previousObservedUtc) {
         value.clear();
-        observedUtc = {};
+        observedUtc = QDateTime();
         source.reset();
     }
 }
