@@ -172,6 +172,10 @@ private slots:
         QCOMPARE(moved.size(), 1);
         QCOMPARE(moved.constFirst(), previous.address);
         QVERIFY(cycle.missed({previous}, complete).isEmpty());
+        ScanReport incomplete = complete;
+        incomplete.completedTargets = 253;
+        QVERIFY(cycle.movedAddresses({previous}, incomplete).isEmpty());
+        QVERIFY(cycle.missed({previous}, incomplete).isEmpty());
 
         const auto current = cycle.observations();
         QCOMPARE(current.size(), 2);
