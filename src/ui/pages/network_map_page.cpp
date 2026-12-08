@@ -1122,6 +1122,19 @@ void NetworkMapPage::upsertDevice(const Device &device)
     scheduleUpdate();
 }
 
+void NetworkMapPage::removeDevice(const QHostAddress &address)
+{
+    if (address.protocol() != QAbstractSocket::IPv4Protocol || address.isNull())
+        return;
+
+    m_devices.remove(address.toIPv4Address());
+    if (!isReplay() && m_selected == address.toString()) {
+        m_selected.clear();
+        m_focusSelection = false;
+    }
+    scheduleUpdate();
+}
+
 void NetworkMapPage::clearDevices()
 {
     m_devices.clear();
