@@ -41,6 +41,7 @@ QDateTime latestIdentityObservation(const Device &device)
 void LiveScanCycle::setPreviousInventory(const QVector<Device> &devices)
 {
     m_previousIdentity.clear();
+    m_currentPositiveAddresses.clear();
     m_currentMacEvidence.clear();
     for (const auto &device : devices) {
         if (device.address.protocol() == QAbstractSocket::IPv4Protocol
@@ -53,6 +54,8 @@ void LiveScanCycle::setPreviousInventory(const QVector<Device> &devices)
 bool LiveScanCycle::observe(const DeviceObservation &observation,
                             const QDateTime &now, QString &error)
 {
+    const quint32 addressKey = observation.address.toIPv4Address();
+
     // DNS enrichment alone never creates a fresh device or refreshes liveness.
     if (observation.method == DiscoveryMethod::ReverseDns
         && !m_current.find(observation.address)) {
@@ -60,21 +63,48 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
     }
 
     DeviceObservation timedObservation = observation;
-    if (!timedObservation.observedUtc.isValid())
-        timedObservation.observedUtc = now;
+    if (!timedObservation.observedUtc.isValid()) {
+        timedObservation.observedUtc = observation.neighborCacheReadUtc.isValid()
+            ? observation.neighborCacheReadUtc : now;
+    }
+
+    // A stale cache entry must not replace a previously known identity at the
+    // same IP. Keep its state/read time, but discard conflicting MAC-derived data.
+    const bool cacheOnlyNeighbor = observation.method == DiscoveryMethod::Arp
+        && observation.neighborCacheReadUtc.isValid() && !observation.reachable;
+    if (cacheOnlyNeighbor && !timedObservation.macAddress.isEmpty()) {
+        QString trustedMac;
+        if (const Device *current = m_current.find(observation.address))
+            trustedMac = normalizedMac(current->macAddress);
+        if (trustedMac.isEmpty()) {
+            const auto previous = m_previousIdentity.constFind(addressKey);
+            if (previous != m_previousIdentity.cend())
+                trustedMac = normalizedMac(previous->macAddress);
+        }
+        const QString cachedMac = normalizedMac(timedObservation.macAddress);
+        if (isValidUnicastMacAddress(trustedMac)
+            && cachedMac != trustedMac) {
+            timedObservation.macAddress.clear();
+            timedObservation.vendor.clear();
+        }
+    }
 
     if (!m_current.merge(timedObservation, error))
         return false;
 
-    const QString observedMac = normalizedMac(observation.macAddress);
-    const bool hasFreshMacEvidence = isValidUnicastMacAddress(observedMac);
-    if (hasFreshMacEvidence)
-        m_currentMacEvidence.insert(observation.address.toIPv4Address(), observedMac);
+    const QString observedMac = normalizedMac(timedObservation.macAddress);
+    const bool hasFreshMacEvidence = observation.reachable
+        && isValidUnicastMacAddress(observedMac);
+    if (observation.reachable) {
+        m_currentPositiveAddresses.insert(addressKey);
+        if (hasFreshMacEvidence)
+            m_currentMacEvidence.insert(addressKey, observedMac);
+    }
 
     Device device = *m_current.find(observation.address);
     const QString currentMac = normalizedMac(device.macAddress);
     const bool currentHasMac = isValidUnicastMacAddress(currentMac);
-    const auto previous = m_previousIdentity.constFind(observation.address.toIPv4Address());
+    const auto previous = m_previousIdentity.constFind(addressKey);
     if (previous != m_previousIdentity.cend()) {
         const QString previousMac = normalizedMac(previous->macAddress);
         const bool previousHasMac = isValidUnicastMacAddress(previousMac);
@@ -118,9 +148,8 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
         }
     }
 
-    // A DHCP move can place the same validated unicast MAC at a new IP.
-    // Transfer identity metadata from that prior address, but never its
-    // reachability, latency or last-observed time.
+    // A DHCP move can place the same positively observed unicast MAC at a new
+    // IP. Cache-only entries never transfer identity or retire an old address.
     if (hasFreshMacEvidence) {
         const Device *matchingPrevious = nullptr;
         QDateTime matchingFreshness;
@@ -156,9 +185,20 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
         }
     }
 
-    if (observation.method != DiscoveryMethod::ReverseDns)
+    if (observation.reachable) {
         device.lastObservedUtc = now;
-    device.notObservedInLatestScan = false;
+        device.notObservedInLatestScan = false;
+    } else if (observation.method != DiscoveryMethod::ReverseDns
+               && !m_currentPositiveAddresses.contains(addressKey)) {
+        // Neighbor-cache reads and other non-positive evidence are metadata,
+        // not proof that the device was alive during this round.
+        device.reachability = DeviceReachability::Unknown;
+        device.latencyMs.reset();
+        device.notObservedInLatestScan = true;
+        if (previous != m_previousIdentity.cend())
+            device.lastObservedUtc = previous->lastObservedUtc;
+    }
+
     m_current.replace(device);
     return true;
 }
@@ -179,7 +219,7 @@ QVector<QHostAddress> LiveScanCycle::movedAddresses(
     for (const Device &device : previous) {
         // A simultaneously observed old IP remains a current address, even if
         // the same adapter is also observed on another address.
-        if (m_current.find(device.address))
+        if (m_currentPositiveAddresses.contains(device.address.toIPv4Address()))
             continue;
 
         const QString mac = normalizedMac(device.macAddress);
@@ -203,10 +243,56 @@ QVector<Device> LiveScanCycle::missed(const QVector<Device> &previous,
         moved.insert(address.toIPv4Address());
 
     for (auto device : previous) {
-        if (m_current.find(device.address)
-            || moved.contains(device.address.toIPv4Address())) {
+        const quint32 addressKey = device.address.toIPv4Address();
+        if (m_currentPositiveAddresses.contains(addressKey)
+            || moved.contains(addressKey)) {
             continue;
         }
+
+        if (const Device *currentEvidence = m_current.find(device.address)) {
+            const QString previousMac = normalizedMac(device.macAddress);
+            const QString currentMac = normalizedMac(currentEvidence->macAddress);
+            const bool macCompatible = previousMac.isEmpty()
+                || currentMac.isEmpty() || previousMac == currentMac;
+            if (macCompatible) {
+                if (!currentEvidence->hostname.isEmpty()
+                    && (device.hostname.isEmpty()
+                        || (currentEvidence->hostnameObservedUtc.isValid()
+                            && (!device.hostnameObservedUtc.isValid()
+                                || currentEvidence->hostnameObservedUtc > device.hostnameObservedUtc)))) {
+                    device.hostname = currentEvidence->hostname;
+                    device.hostnameObservedUtc = currentEvidence->hostnameObservedUtc;
+                    device.hostnameSource = currentEvidence->hostnameSource;
+                }
+                if (!currentEvidence->macAddress.isEmpty()
+                    && (device.macAddress.isEmpty()
+                        || (currentEvidence->macAddressObservedUtc.isValid()
+                            && (!device.macAddressObservedUtc.isValid()
+                                || currentEvidence->macAddressObservedUtc > device.macAddressObservedUtc)))) {
+                    device.macAddress = currentEvidence->macAddress;
+                    device.macAddressObservedUtc = currentEvidence->macAddressObservedUtc;
+                    device.macAddressSource = currentEvidence->macAddressSource;
+                }
+                if (!currentEvidence->vendor.isEmpty()
+                    && (device.vendor.isEmpty()
+                        || (currentEvidence->vendorObservedUtc.isValid()
+                            && (!device.vendorObservedUtc.isValid()
+                                || currentEvidence->vendorObservedUtc > device.vendorObservedUtc)))) {
+                    device.vendor = currentEvidence->vendor;
+                    device.vendorObservedUtc = currentEvidence->vendorObservedUtc;
+                    device.vendorSource = currentEvidence->vendorSource;
+                }
+                for (const auto method : currentEvidence->discoveryMethods) {
+                    if (!device.discoveryMethods.contains(method))
+                        device.discoveryMethods.append(method);
+                }
+            }
+            if (currentEvidence->neighborCacheReadUtc.isValid())
+                device.neighborCacheReadUtc = currentEvidence->neighborCacheReadUtc;
+            if (currentEvidence->neighborState.has_value())
+                device.neighborState = currentEvidence->neighborState;
+        }
+
         device.reachability = DeviceReachability::Unknown;
         device.latencyMs.reset();
         device.notObservedInLatestScan = true;
