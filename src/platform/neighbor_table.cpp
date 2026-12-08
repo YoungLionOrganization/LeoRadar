@@ -35,44 +35,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 #elif defined(Q_OS_WIN)
-    PMIB_IPNET_TABLE2 table = nullptr;
-    const ULONG result = GetIpNetTable2(AF_INET, &table);
-    if (result == ERROR_NO_DATA)
-        return report;
-    if (result != NO_ERROR || !table) {
-        report.error = QCoreApplication::translate(
-            "LeoRadar", "Windows komşu tablosu okunamadı (hata %1).").arg(result);
-        if (table)
-            FreeMibTable(table);
-        return report;
-    }
-
-    for (ULONG index = 0; index < table->NumEntries; ++index) {
-        const MIB_IPNET_ROW2 &row = table->Table[index];
-        if (row.Address.si_family != AF_INET
-            || (request.interfaceIndex > 0
-                && row.InterfaceIndex != static_cast<NET_IFINDEX>(request.interfaceIndex))
-            || row.PhysicalAddressLength != 6) {
-            continue;
-        }
-
-        const quint32 address = ntohl(row.Address.Ipv4.sin_addr.s_addr);
-        if (address == 0 || !belongsToRequest(address, request))
-            continue;
-
-        const QString mac = macAddress(row.PhysicalAddress, row.PhysicalAddressLength);
-        if (mac.isEmpty()
-            || !matchesNeighborInterface(address, static_cast<int>(row.InterfaceIndex),
-                                         request, routeLookupFailed)) {
-            continue;
-        }
-
-        NeighborCacheState state = row.IsUnreachable
-            ? NeighborCacheState::Unreachable : neighborStateFromWindows(row.State);
-        report.observations.append(observationFor(address, mac, state, cacheReadUtc));
-    }
-    FreeMibTable(table);
-
+#include <netioapi.h>
 #elif defined(Q_OS_MACOS)
 #include <arpa/inet.h>
 #include <errno.h>
@@ -331,47 +294,43 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
     ::close(socketFd);
 
 #elif defined(Q_OS_WIN)
-    ULONG tableSize = 0;
-    ULONG result = GetIpNetTable(nullptr, &tableSize, FALSE);
+    PMIB_IPNET_TABLE2 table = nullptr;
+    const ULONG result = GetIpNetTable2(AF_INET, &table);
     if (result == ERROR_NO_DATA)
         return report;
-    if (result != ERROR_INSUFFICIENT_BUFFER && result != NO_ERROR) {
-        report.error = QCoreApplication::translate("LeoRadar", "Windows ARP tablosu boyutu alınamadı (hata %1).")
-                           .arg(result);
-        return report;
-    }
-    if (tableSize == 0)
-        return report;
-
-    QByteArray tableBuffer;
-    tableBuffer.resize(static_cast<qsizetype>(tableSize));
-    auto *table = reinterpret_cast<PMIB_IPNETTABLE>(tableBuffer.data());
-    result = GetIpNetTable(table, &tableSize, FALSE);
-    if (result == ERROR_NO_DATA)
-        return report;
-    if (result != NO_ERROR) {
-        report.error = QCoreApplication::translate("LeoRadar", "Windows ARP tablosu okunamadı (hata %1).")
-                           .arg(result);
+    if (result != NO_ERROR || !table) {
+        report.error = QCoreApplication::translate(
+            "LeoRadar", "Windows komşu tablosu okunamadı (hata %1).").arg(result);
+        if (table)
+            FreeMibTable(table);
         return report;
     }
 
-    for (DWORD index = 0; index < table->dwNumEntries; ++index) {
-        const MIB_IPNETROW &row = table->table[index];
-        if ((request.interfaceIndex > 0
-             && row.dwIndex != static_cast<DWORD>(request.interfaceIndex))
-            || row.dwPhysAddrLen != 6)
+    for (ULONG index = 0; index < table->NumEntries; ++index) {
+        const MIB_IPNET_ROW2 &row = table->Table[index];
+        if (row.Address.si_family != AF_INET
+            || (request.interfaceIndex > 0
+                && row.InterfaceIndex != static_cast<NET_IFINDEX>(request.interfaceIndex))
+            || row.PhysicalAddressLength != 6) {
             continue;
+        }
 
-        const quint32 address = ntohl(row.dwAddr);
+        const quint32 address = ntohl(row.Address.Ipv4.sin_addr.s_addr);
         if (address == 0 || !belongsToRequest(address, request))
             continue;
 
-        const QString mac = macAddress(row.bPhysAddr, row.dwPhysAddrLen);
-        if (!mac.isEmpty()
-            && matchesNeighborInterface(address, static_cast<int>(row.dwIndex),
-                                         request, routeLookupFailed))
-            report.observations.append(observationFor(address, mac, false));
+        const QString mac = macAddress(row.PhysicalAddress, row.PhysicalAddressLength);
+        if (mac.isEmpty()
+            || !matchesNeighborInterface(address, static_cast<int>(row.InterfaceIndex),
+                                         request, routeLookupFailed)) {
+            continue;
+        }
+
+        const NeighborCacheState state = row.IsUnreachable
+            ? NeighborCacheState::Unreachable : neighborStateFromWindows(row.State);
+        report.observations.append(observationFor(address, mac, state, cacheReadUtc));
     }
+    FreeMibTable(table);
 
 #elif defined(Q_OS_MACOS)
     int mib[6] = {CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_FLAGS, RTF_LLINFO};
