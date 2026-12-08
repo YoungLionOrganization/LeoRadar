@@ -121,7 +121,14 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 
 ### Application device inventory tests
 
-`device-inventory-service-tests` verifies application-level observation merging, signal publication, preservation of partial data, rejection without mutation, value-based lookup/snapshots and inventory reset behavior.
+`device-inventory-service-tests` verifies application-level observation merging, signal publication, preservation of partial data, rejection without mutation, value-based lookup/snapshots, inventory reset behavior, and delayed reverse-DNS enrichment that updates hostname provenance/time without changing reachability, latency, or last-observed time.
+
+### Live identity continuity
+
+- Each hostname, MAC address and vendor value carries its own UTC observation timestamp and discovery-method provenance. These identity timestamps are independent from the per-round `lastObservedUtc`, reachability and latency fields.
+- A new live round retains the prior identity when the current round has no contradictory MAC evidence, or when the newly observed MAC matches. A newly observed/different MAC prevents the previous IP's hostname/vendor from being inherited; if the conflict is discovered later in the same round, previously inherited metadata is cleared.
+- Reverse-DNS results may enrich the retained inventory during the live-monitoring wait interval. They do not create a device, mark it reachable, or refresh its last-observed time. The next round advances the discovery generation and rejects/aborts callbacks from older work.
+- `live-scan-cycle-tests` covers metadata provenance/age retention, changed-MAC identity rejection, late conflict discovery, and DNS enrichment without stale liveness. `device-inventory-service-tests` covers delayed DNS updates after a round has completed. MAC compatibility is a conservative identity heuristic; IP-to-MAC evidence can still be stale in the operating-system neighbor cache, which is addressed separately by the neighbor-cache freshness issue.
 
 ## Network Map tests
 
