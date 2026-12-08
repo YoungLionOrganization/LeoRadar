@@ -555,5 +555,10 @@
   "ICMP arayüz kapsamı geçersiz.": "Der ICMP-Schnittstellenbereich ist ungültig.",
   "Seçilen ağ arayüzü artık kullanılabilir değil.": "Die ausgewählte Netzwerkschnittstelle ist nicht mehr verfügbar.",
   "Seçilen ağ arayüzünde tarama ağıyla eşleşen IPv4 kaynak adresi bulunamadı.": "Auf der ausgewählten Netzwerkschnittstelle wurde keine IPv4-Quelladresse gefunden, die zum Scan-Netzwerk passt.",
-  "ICMP arayüz ve kaynak adresi eşleşmesi geçersiz.": "ICMP-Schnittstelle und Quelladresse stimmen nicht überein."
+  "ICMP arayüz ve kaynak adresi eşleşmesi geçersiz.": "ICMP-Schnittstelle und Quelladresse stimmen nicht überein.",
+  "Canlı izleme için sabitlenen ağ rotası artık kullanılamıyor.": "Die für die Live-Überwachung fixierte Netzwerkroute ist nicht mehr verfügbar.",
+  "Özel CIDR hedefi için kullanılabilir bir çıkış rotası belirlenemedi. Ağ bağlantınızı kontrol edin.": "Für das benutzerdefinierte CIDR-Ziel konnte keine nutzbare Ausgangsroute ermittelt werden. Prüfen Sie Ihre Netzwerkverbindung.",
+  "Ağ rotası değişti · Canlı izleme durduruldu. Hedefi ve ağı kontrol edip yeniden başlatın.": "Netzwerkroute geändert · Live-Überwachung gestoppt. Prüfen Sie Ziel und Netzwerk und starten Sie erneut.",
+  "Ağ rotası değişti": "Netzwerkroute geändert",
+  "Canlı izleme güvenlik için durduruldu. Ağ rotası değişti. Yeni rotayı kullanmak için hedefi gözden geçirip canlı izlemeyi yeniden başlatın.": "Die Live-Überwachung wurde aus Sicherheitsgründen gestoppt, weil sich die Netzwerkroute geändert hat. Prüfen Sie das Ziel und starten Sie die Live-Überwachung erneut, um die neue Route zu verwenden."
 }
