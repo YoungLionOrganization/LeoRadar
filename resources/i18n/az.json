@@ -555,5 +555,10 @@
   "ICMP arayüz kapsamı geçersiz.": "ICMP interfeysinin əhatə dairəsi yanlışdır.",
   "Seçilen ağ arayüzü artık kullanılabilir değil.": "Seçilmiş şəbəkə interfeysi artıq əlçatan deyil.",
   "Seçilen ağ arayüzünde tarama ağıyla eşleşen IPv4 kaynak adresi bulunamadı.": "Seçilmiş şəbəkə interfeysində skan şəbəkəsinə uyğun IPv4 mənbə ünvanı tapılmadı.",
-  "ICMP arayüz ve kaynak adresi eşleşmesi geçersiz.": "ICMP interfeysi və mənbə ünvanı uyğun gəlmir."
+  "ICMP arayüz ve kaynak adresi eşleşmesi geçersiz.": "ICMP interfeysi və mənbə ünvanı uyğun gəlmir.",
+  "Canlı izleme için sabitlenen ağ rotası artık kullanılamıyor.": "Canlı izləmə üçün sabitlənmiş şəbəkə marşrutu artıq əlçatan deyil.",
+  "Özel CIDR hedefi için kullanılabilir bir çıkış rotası belirlenemedi. Ağ bağlantınızı kontrol edin.": "Xüsusi CIDR hədəfi üçün uyğun çıxış marşrutu müəyyən edilmədi. Şəbəkə bağlantınızı yoxlayın.",
+  "Ağ rotası değişti · Canlı izleme durduruldu. Hedefi ve ağı kontrol edip yeniden başlatın.": "Şəbəkə marşrutu dəyişdi · Canlı izləmə dayandırıldı. Hədəfi və şəbəkəni yoxlayıb yenidən başladın.",
+  "Ağ rotası değişti": "Şəbəkə marşrutu dəyişdi",
+  "Canlı izleme güvenlik için durduruldu. Ağ rotası değişti. Yeni rotayı kullanmak için hedefi gözden geçirip canlı izlemeyi yeniden başlatın.": "Şəbəkə marşrutu dəyişdiyi üçün təhlükəsizlik məqsədilə canlı izləmə dayandırıldı. Yeni marşrutdan istifadə etmək üçün hədəfi yoxlayıb canlı izləməni yenidən başladın."
 }
