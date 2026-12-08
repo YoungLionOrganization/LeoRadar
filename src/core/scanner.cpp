@@ -2,6 +2,7 @@
 #include <QCoreApplication>
 #include "icmp_probe.h"
 #include "active_arp_probe.h"
+#include "network_interface_discovery.h"
 #include <QNetworkInterface>
 #include <QSet>
 
@@ -157,6 +158,11 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
         return report;
 
     const QString pingExecutable = probe ? QString() : QStandardPaths::findExecutable("ping");
+    IcmpInterfaceBinding icmpBinding;
+    if (!probe && !NetworkInterfaceDiscovery::resolveIcmpBinding(
+                      request.interfaceIndex, request.network, request.prefixLength,
+                      icmpBinding, report.error))
+        return report;
 
     QMutex resultMutex;
     QMutex progressMutex;
@@ -222,7 +228,8 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
                 try {
                     probeResult = probe
                         ? probe(ip, request.timeoutMs, shouldStop)
-                        : IcmpProbe::run(pingExecutable, ip, request.timeoutMs, shouldStop);
+                        : IcmpProbe::run(pingExecutable, ip, request.timeoutMs, shouldStop,
+                                        icmpBinding.interfaceName, icmpBinding.sourceAddress);
                 } catch (const std::exception &exception) {
                     probeResult = {ProbeOutcome::Failed,
                                    QString(QCoreApplication::translate("LeoRadar", "Keşif sağlayıcısı hata verdi: %1"))

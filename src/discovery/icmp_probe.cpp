@@ -60,15 +60,21 @@ bool isValidTarget(const QString &ip)
 }
 
 #if !defined(Q_OS_WIN)
-QStringList pingArguments(const QString &ip, int timeoutMs)
+QStringList pingArguments(const QString &ip, int timeoutMs, const QString &interfaceName)
 {
 #if defined(Q_OS_MACOS)
-    return {"-n", "-c", "1", "-W", QString::number(timeoutMs), ip};
+    QStringList arguments{"-n", "-c", "1", "-W", QString::number(timeoutMs)};
+    if (!interfaceName.isEmpty())
+        arguments << "-b" << interfaceName;
 #else
     // iputils accepts fractional seconds; preserve the UI's millisecond timeout.
-    return {"-n", "-c", "1", "-W",
-            QString::number(timeoutMs / 1000.0, 'f', 3), ip};
+    QStringList arguments{"-n", "-c", "1", "-W",
+                          QString::number(timeoutMs / 1000.0, 'f', 3)};
+    if (!interfaceName.isEmpty())
+        arguments << "-I" << interfaceName;
 #endif
+    arguments << ip;
+    return arguments;
 }
 
 std::optional<double> parseLatency(const QByteArray &output)
@@ -116,7 +122,8 @@ namespace {
 NetworkScanner::ProbeResult runWindowsIcmp(
     const QString &ip,
     int timeoutMs,
-    const NetworkScanner::CancelCheck &shouldStop)
+    const NetworkScanner::CancelCheck &shouldStop,
+    const QHostAddress &sourceAddress)
 {
     using Outcome = NetworkScanner::ProbeOutcome;
 
@@ -154,12 +161,21 @@ NetworkScanner::ProbeResult runWindowsIcmp(
     // IcmpSendEcho is synchronous, but the timeout is strictly bounded by
     // NetworkScanner::MaximumTimeoutMs. Cancellation is checked immediately
     // before and after the native call.
-    const DWORD replyCount = IcmpSendEcho(
-        handle, destination,
-        const_cast<char *>(payload.constData()),
-        static_cast<WORD>(payload.size()), nullptr,
-        replyBuffer.data(), replyBufferSize,
-        static_cast<DWORD>(timeoutMs));
+    const DWORD replyCount = sourceAddress.isNull()
+        ? IcmpSendEcho(
+              handle, destination,
+              const_cast<char *>(payload.constData()),
+              static_cast<WORD>(payload.size()), nullptr,
+              replyBuffer.data(), replyBufferSize,
+              static_cast<DWORD>(timeoutMs))
+        : IcmpSendEcho2Ex(
+              handle, nullptr, nullptr, nullptr,
+              static_cast<IPAddr>(qToBigEndian(sourceAddress.toIPv4Address())),
+              destination,
+              const_cast<char *>(payload.constData()),
+              static_cast<WORD>(payload.size()), nullptr,
+              replyBuffer.data(), replyBufferSize,
+              static_cast<DWORD>(timeoutMs));
 
     if (cancellationRequested(shouldStop))
         return {Outcome::Cancelled, {}};
@@ -192,7 +208,9 @@ NetworkScanner::ProbeResult IcmpProbe::run(
     const QString &executable,
     const QString &ip,
     int timeoutMs,
-    const NetworkScanner::CancelCheck &shouldStop)
+    const NetworkScanner::CancelCheck &shouldStop,
+    const QString &interfaceName,
+    const QHostAddress &sourceAddress)
 {
     using Outcome = NetworkScanner::ProbeOutcome;
 
@@ -209,6 +227,13 @@ NetworkScanner::ProbeResult IcmpProbe::run(
     if (!isValidTarget(ip))
         return {Outcome::Failed, QCoreApplication::translate("LeoRadar", "ICMP keşfi için tek noktaya yayın yapan geçerli bir IPv4 adresi gerekir.")};
 
+    if (interfaceName.trimmed().isEmpty() != sourceAddress.isNull()
+        || (!sourceAddress.isNull()
+            && sourceAddress.protocol() != QAbstractSocket::IPv4Protocol)) {
+        return {Outcome::Failed,
+                QCoreApplication::translate("LeoRadar", "ICMP arayüz ve kaynak adresi eşleşmesi geçersiz.")};
+    }
+
     if (timeoutMs < NetworkScanner::MinimumTimeoutMs
         || timeoutMs > NetworkScanner::MaximumTimeoutMs) {
         return {Outcome::Failed,
@@ -218,14 +243,14 @@ NetworkScanner::ProbeResult IcmpProbe::run(
     }
 
 #if defined(Q_OS_WIN)
-    return runWindowsIcmp(ip, timeoutMs, shouldStop);
+    return runWindowsIcmp(ip, timeoutMs, shouldStop, sourceAddress);
 #else
     QProcess process;
     auto environment = QProcessEnvironment::systemEnvironment();
     environment.insert(QStringLiteral("LC_ALL"), QStringLiteral("C"));
     environment.insert(QStringLiteral("LANG"), QStringLiteral("C"));
     process.setProcessEnvironment(environment);
-    process.start(executable, pingArguments(ip.trimmed(), timeoutMs));
+    process.start(executable, pingArguments(ip.trimmed(), timeoutMs, interfaceName));
 
     if (!process.waitForStarted(kProcessStartupTimeoutMs)) {
         const QProcess::ProcessError processError = process.error();

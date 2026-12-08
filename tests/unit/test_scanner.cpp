@@ -148,6 +148,34 @@ private slots:
             QHostAddress("224.0.0.1")).has_value());
     }
 
+    void icmpBindingRejectsUnavailableInterfaceWithoutFallback()
+    {
+        IcmpInterfaceBinding binding;
+        QString error;
+        QVERIFY(!NetworkInterfaceDiscovery::resolveIcmpBinding(
+            999999, QHostAddress("192.0.2.0"), 24, binding, error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(binding.interfaceName.isEmpty());
+        QVERIFY(binding.sourceAddress.isNull());
+    }
+
+    void icmpBindingUsesTheExplicitlySelectedInterface()
+    {
+        const auto interfaces = NetworkInterfaceDiscovery::activeIpv4Interfaces();
+        QVERIFY(!interfaces.isEmpty());
+
+        const NetworkInterfaceInfo selected = interfaces.constFirst();
+        const quint32 networkValue = selected.address.toIPv4Address() & 0xFFFFFF00u;
+        const QHostAddress network(networkValue);
+        IcmpInterfaceBinding binding;
+        QString error;
+        QVERIFY2(NetworkInterfaceDiscovery::resolveIcmpBinding(
+                     selected.interfaceIndex, network, 24, binding, error),
+                 qPrintable(error));
+        QCOMPARE(binding.interfaceName, selected.name);
+        QCOMPARE(binding.sourceAddress, selected.address);
+    }
+
     void validatesWorkerLimit()
     {
         ScanRequest request;
@@ -664,6 +692,32 @@ private slots:
     }
 
 #ifdef Q_OS_LINUX
+    void icmpProbeBindsToTheRequestedInterface()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString argumentsPath = directory.filePath("arguments.txt");
+        const QByteArray script = QString(
+            "#!/bin/sh\\nprintf '%%s\\n' \"$@\" > '%1'\\necho '64 bytes from 192.0.2.1: time=1.00 ms'\\nexit 0\\n")
+            .arg(argumentsPath).toUtf8();
+        const QString executable = createExecutable(directory, "ping-bound", script);
+        QVERIFY(!executable.isEmpty());
+
+        const auto result = IcmpProbe::run(
+            executable, "192.0.2.1", 1000, [] { return false; },
+            "test-interface", QHostAddress("192.0.2.2"));
+        QCOMPARE(result.outcome, NetworkScanner::ProbeOutcome::Reachable);
+
+        QFile argumentsFile(argumentsPath);
+        QVERIFY(argumentsFile.open(QIODevice::ReadOnly));
+        const QStringList arguments = QString::fromUtf8(argumentsFile.readAll())
+                                          .split('\\n', Qt::SkipEmptyParts);
+        const qsizetype interfaceOption = arguments.indexOf("-I");
+        QVERIFY(interfaceOption >= 0);
+        QVERIFY(interfaceOption + 1 < arguments.size());
+        QCOMPARE(arguments.at(interfaceOption + 1), QString("test-interface"));
+    }
+
     void icmpProbeExtractsRoundTripTime()
     {
         QTemporaryDir directory;

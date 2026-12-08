@@ -12,5 +12,7 @@ public:
         const QString &executable,
         const QString &ip,
         int timeoutMs,
-        const NetworkScanner::CancelCheck &shouldStop);
+        const NetworkScanner::CancelCheck &shouldStop,
+        const QString &interfaceName = {},
+        const QHostAddress &sourceAddress = {});
 };

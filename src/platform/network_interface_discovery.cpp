@@ -74,6 +74,54 @@ std::optional<int> NetworkInterfaceDiscovery::routeInterfaceIndex(
     return std::nullopt;
 }
 
+bool NetworkInterfaceDiscovery::resolveIcmpBinding(
+    int interfaceIndex,
+    const QHostAddress &network,
+    int prefixLength,
+    IcmpInterfaceBinding &binding,
+    QString &error)
+{
+    binding = {};
+    error.clear();
+
+    // A zero index is used by custom-CIDR scans, whose route is not pinned yet.
+    if (interfaceIndex == 0)
+        return true;
+
+    if (interfaceIndex < 0
+        || network.protocol() != QAbstractSocket::IPv4Protocol
+        || prefixLength < 20 || prefixLength > 30) {
+        error = QStringLiteral("ICMP arayüz kapsamı geçersiz.");
+        return false;
+    }
+
+    const QNetworkInterface interface = QNetworkInterface::interfaceFromIndex(interfaceIndex);
+    const auto flags = interface.flags();
+    if (!interface.isValid()
+        || !flags.testFlag(QNetworkInterface::IsUp)
+        || !flags.testFlag(QNetworkInterface::IsRunning)
+        || flags.testFlag(QNetworkInterface::IsLoopBack)
+        || interface.name().trimmed().isEmpty()) {
+        error = QStringLiteral("Seçilen ağ arayüzü artık kullanılabilir değil.");
+        return false;
+    }
+
+    for (const QNetworkAddressEntry &entry : interface.addressEntries()) {
+        const QHostAddress address = entry.ip();
+        if (address.protocol() != QAbstractSocket::IPv4Protocol
+            || address.isNull() || address.isLoopback()
+            || !address.isInSubnet(network, prefixLength))
+            continue;
+
+        binding.interfaceName = interface.name();
+        binding.sourceAddress = address;
+        return true;
+    }
+
+    error = QStringLiteral("Seçilen ağ arayüzünde tarama ağıyla eşleşen IPv4 kaynak adresi bulunamadı.");
+    return false;
+}
+
 QVector<NetworkInterfaceInfo> NetworkInterfaceDiscovery::activeIpv4Interfaces()
 {
     QVector<NetworkInterfaceInfo> interfaces;

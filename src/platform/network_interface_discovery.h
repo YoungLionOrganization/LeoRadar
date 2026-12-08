@@ -6,6 +6,12 @@
 
 #include <optional>
 
+struct IcmpInterfaceBinding
+{
+    QString interfaceName;
+    QHostAddress sourceAddress;
+};
+
 struct NetworkInterfaceInfo
 {
     int interfaceIndex{0};
@@ -25,4 +31,11 @@ public:
     // Resolves the OS-selected egress interface without sending a UDP datagram.
     static std::optional<int> routeInterfaceIndex(const QHostAddress &destination);
     static bool isSupportedIpv4Address(const QHostAddress &address, int prefixLength);
+    // Resolves a selected interface and a source address inside the requested scan CIDR.
+    // Returns false rather than allowing the operating system to choose another route.
+    static bool resolveIcmpBinding(int interfaceIndex,
+                                   const QHostAddress &network,
+                                   int prefixLength,
+                                   IcmpInterfaceBinding &binding,
+                                   QString &error);
 };
