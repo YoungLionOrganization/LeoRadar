@@ -150,6 +150,33 @@ private slots:
         QVERIFY(!service.find(QHostAddress(QStringLiteral("2001:db8::1"))).has_value());
     }
 
+    void removeDevicePublishesRemovalAndUpdatesInventoryCount()
+    {
+        DeviceInventoryService service;
+        QString error;
+        DeviceObservation first;
+        first.address = QHostAddress(QStringLiteral("192.0.2.31"));
+        first.method = DiscoveryMethod::Arp;
+        first.macAddress = QStringLiteral("02:11:22:33:44:77");
+        DeviceObservation second = first;
+        second.address = QHostAddress(QStringLiteral("192.0.2.32"));
+        second.macAddress = QStringLiteral("02:11:22:33:44:78");
+        QVERIFY(service.mergeObservation(first, error));
+        QVERIFY(service.mergeObservation(second, error));
+
+        QSignalSpy removed(&service, &DeviceInventoryService::deviceRemoved);
+        QSignalSpy changed(&service, &DeviceInventoryService::inventoryChanged);
+        QVERIFY(service.removeDevice(first.address));
+        QCOMPARE(removed.size(), 1);
+        QCOMPARE(removed.constFirst().constFirst().value<QHostAddress>(), first.address);
+        QCOMPARE(changed.size(), 1);
+        QCOMPARE(changed.constFirst().constFirst().toLongLong(), qint64(1));
+        QVERIFY(!service.find(first.address).has_value());
+        QVERIFY(service.find(second.address).has_value());
+        QVERIFY(!service.removeDevice(first.address));
+        QCOMPARE(removed.size(), 1);
+    }
+
     void clearPublishesResetAndRetainsEmptyState()
     {
         DeviceInventoryService service;
