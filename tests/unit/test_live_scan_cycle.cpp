@@ -53,6 +53,7 @@ private slots:
         DeviceObservation observation;
         observation.address = previous.address;
         observation.method = DiscoveryMethod::Arp;
+        observation.reachable = true;
         const auto now = QDateTime::currentDateTimeUtc();
         QString error;
         QVERIFY(cycle.observe(observation, now, error));
@@ -117,6 +118,7 @@ private slots:
         changedMac.address = previous.address;
         changedMac.method = DiscoveryMethod::Arp;
         changedMac.macAddress = "02:aa:bb:cc:dd:ee";
+        changedMac.reachable = true;
         QVERIFY(cycle.observe(changedMac, now.addSecs(1), error));
 
         const Device *current = cycle.find(previous.address);
@@ -159,6 +161,7 @@ private slots:
         firstCurrent.address = QHostAddress("192.168.1.31");
         firstCurrent.method = DiscoveryMethod::Arp;
         firstCurrent.macAddress = previous.macAddress;
+        firstCurrent.reachable = true;
         QVERIFY(cycle.observe(firstCurrent, QDateTime::currentDateTimeUtc(), error));
 
         DeviceObservation secondCurrent = firstCurrent;
@@ -187,7 +190,7 @@ private slots:
         QCOMPARE(cycle.find(firstCurrent.address)->hostnameObservedUtc,
                  previous.hostnameObservedUtc);
         QCOMPARE(cycle.find(firstCurrent.address)->macAddress, previous.macAddress);
-        QVERIFY(cycle.find(firstCurrent.address)->reachability == DeviceReachability::Unknown);
+        QCOMPARE(cycle.find(firstCurrent.address)->reachability, DeviceReachability::Reachable);
         QVERIFY(!cycle.find(firstCurrent.address)->latencyMs);
 
         // If the old address is also observed in this round, it is a
@@ -210,6 +213,7 @@ private slots:
         newOccupant.address = previous.address;
         newOccupant.method = DiscoveryMethod::Arp;
         newOccupant.macAddress = "02:aa:bb:cc:dd:ee";
+        newOccupant.reachable = true;
         QVERIFY(reused.observe(newOccupant, QDateTime::currentDateTimeUtc(), error));
         DeviceObservation movedDevice = firstCurrent;
         QVERIFY(reused.observe(movedDevice, QDateTime::currentDateTimeUtc(), error));
@@ -287,12 +291,19 @@ private slots:
         QString error;const auto now=QDateTime::currentDateTimeUtc();
         QVERIFY(!cycle.observe(obs,now,error));
         obs.method=DiscoveryMethod::Arp;
+        obs.neighborCacheReadUtc = now;
+        obs.observedUtc = now;
+        obs.neighborState = NeighborCacheState::Stale;
         QVERIFY(cycle.observe(obs,now,error));
         QVERIFY(cycle.find(obs.address)->reachability==DeviceReachability::Unknown);
         QVERIFY(!cycle.find(obs.address)->latencyMs);
+        QVERIFY(cycle.find(obs.address)->notObservedInLatestScan);
         obs.method=DiscoveryMethod::ReverseDns;
         QVERIFY(cycle.observe(obs,now.addSecs(1),error));
-        QCOMPARE(cycle.find(obs.address)->lastObservedUtc,now);
+        QVERIFY(!cycle.find(obs.address)->lastObservedUtc.isValid());
+        QCOMPARE(cycle.find(obs.address)->neighborCacheReadUtc, now);
+        QVERIFY(cycle.find(obs.address)->neighborState.has_value());
+        QCOMPARE(*cycle.find(obs.address)->neighborState, NeighborCacheState::Stale);
     }
 };
 QTEST_APPLESS_MAIN(LiveScanTests)
