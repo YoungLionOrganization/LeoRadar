@@ -360,8 +360,15 @@ private slots:
         complete.completedTargets = 254;
         QVERIFY(cycle.movedAddresses({previous, sameMacAtAnotherOldIp}, complete).isEmpty());
         const auto missed = cycle.missed({previous, sameMacAtAnotherOldIp}, complete);
-        QCOMPARE(missed.size(), 1);
-        QCOMPARE(missed.constFirst().address, previous.address);
+        QCOMPARE(missed.size(), 2);
+        QVERIFY(std::any_of(missed.cbegin(), missed.cend(),
+                            [&previous](const Device &device) {
+            return device.address == previous.address;
+        }));
+        QVERIFY(std::any_of(missed.cbegin(), missed.cend(),
+                            [&sameMacAtAnotherOldIp](const Device &device) {
+            return device.address == sameMacAtAnotherOldIp.address;
+        }));
     }
 
     void reverseDnsEnrichmentDoesNotRefreshRoundLiveness()
