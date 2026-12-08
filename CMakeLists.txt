@@ -210,7 +210,11 @@ if(BUILD_TESTING)
     leoradar_enable_warnings(leoradar-oui-tests)
     add_test(NAME oui-database-tests COMMAND leoradar-oui-tests)
 
-    add_executable(leoradar-history-tests tests/unit/test_scan_history.cpp)
+    add_executable(leoradar-history-tests
+        tests/unit/test_scan_history.cpp
+        src/application/discovery_service.cpp
+        src/application/discovery_service.h
+    )
     target_include_directories(leoradar-history-tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src/application
     )
