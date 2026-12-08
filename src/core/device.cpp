@@ -117,6 +117,10 @@ bool DeviceRegistry::merge(const DeviceObservation &observation, QString &error)
         device.vendorObservedUtc = observedUtc;
         device.vendorSource = observation.method;
     }
+    if (observation.neighborCacheReadUtc.isValid())
+        device.neighborCacheReadUtc = observation.neighborCacheReadUtc.toUTC();
+    if (observation.neighborState.has_value())
+        device.neighborState = observation.neighborState;
     if (observation.latencyMs)
         device.latencyMs = observation.latencyMs;
     if (!device.discoveryMethods.contains(observation.method))
