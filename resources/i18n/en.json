@@ -560,5 +560,9 @@
   "Özel CIDR hedefi için kullanılabilir bir çıkış rotası belirlenemedi. Ağ bağlantınızı kontrol edin.": "No usable egress route could be resolved for the custom CIDR target. Check your network connection.",
   "Ağ rotası değişti · Canlı izleme durduruldu. Hedefi ve ağı kontrol edip yeniden başlatın.": "Network route changed · Live monitoring stopped. Check the target and network, then restart.",
   "Ağ rotası değişti": "Network route changed",
-  "Canlı izleme güvenlik için durduruldu. Ağ rotası değişti. Yeni rotayı kullanmak için hedefi gözden geçirip canlı izlemeyi yeniden başlatın.": "Live monitoring was stopped for safety because the network route changed. Review the target and restart live monitoring to use the new route."
+  "Canlı izleme güvenlik için durduruldu. Ağ rotası değişti. Yeni rotayı kullanmak için hedefi gözden geçirip canlı izlemeyi yeniden başlatın.": "Live monitoring was stopped for safety because the network route changed. Review the target and restart live monitoring to use the new route.",
+  "DNS zenginleştirmesi kapalı": "DNS enrichment disabled",
+  "DNS zenginleştirmesi tamamlandı": "DNS enrichment complete",
+  "DNS zenginleştirmesi eksik (%1 bekleyen sorgu)": "DNS enrichment incomplete (%1 lookups pending)",
+  "Eski kayıtta DNS zenginleştirme durumu bilinmiyor": "DNS enrichment status unknown (legacy record)"
 }
