@@ -564,5 +564,7 @@
   "DNS zenginleştirmesi kapalı": "DNS enrichment disabled",
   "DNS zenginleştirmesi tamamlandı": "DNS enrichment complete",
   "DNS zenginleştirmesi eksik (%1 bekleyen sorgu)": "DNS enrichment incomplete (%1 lookups pending)",
-  "Eski kayıtta DNS zenginleştirme durumu bilinmiyor": "DNS enrichment status unknown (legacy record)"
+  "Eski kayıtta DNS zenginleştirme durumu bilinmiyor": "DNS enrichment status unknown (legacy record)",
+  "Son 50 tarama bu cihazda saklanır. Sonuçlar tarama bitişindeki anlık görüntüsüdür; bekleyen DNS sorguları ayrıca kaydedilir.": "The last 50 scans are stored on this device. Results are snapshots at scan completion; pending DNS lookups are recorded separately.",
+  "Kayıt anında bekleyen DNS sorgusu yok": "No DNS lookups pending at save time"
 }
