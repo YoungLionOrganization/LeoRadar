@@ -167,6 +167,10 @@ private slots:
         changedSource.sourceAddress = QHostAddress("198.51.100.10");
         QVERIFY(!NetworkInterfaceDiscovery::sameRouteBinding(initial, changedSource));
 
+        IcmpInterfaceBinding renamedInterface = initial;
+        renamedInterface.interfaceName = "wlan1";
+        QVERIFY(!NetworkInterfaceDiscovery::sameRouteBinding(initial, renamedInterface));
+
         IcmpInterfaceBinding unresolved;
         QVERIFY(!NetworkInterfaceDiscovery::sameRouteBinding(initial, unresolved));
     }
