@@ -21,6 +21,7 @@ public:
     DeviceFilterProxyModel *proxyModel() const;
     DeviceDetailsWidget *detailsWidget() const;
     void clearDevices();
+    void removeDevice(const QString &ip);
     void upsertDevice(const Device &device);
     void updateCount();
     void retranslateDynamic();
