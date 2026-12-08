@@ -57,6 +57,11 @@ bool isValidDiscoveryMethod(DiscoveryMethod method)
 }
 }
 
+bool isValidUnicastMacAddress(const QString &value)
+{
+    return isValidMacAddress(normalizedMacAddress(value));
+}
+
 bool DeviceRegistry::merge(const DeviceObservation &observation, QString &error)
 {
     error.clear();
@@ -126,6 +131,13 @@ void DeviceRegistry::replace(const Device &device)
 {
     if (device.address.protocol()==QAbstractSocket::IPv4Protocol && !device.address.isNull())
         m_devices.insert(device.address.toIPv4Address(),device);
+}
+
+bool DeviceRegistry::remove(const QHostAddress &address)
+{
+    if (address.protocol() != QAbstractSocket::IPv4Protocol || address.isNull())
+        return false;
+    return m_devices.remove(address.toIPv4Address()) > 0;
 }
 
 const Device *DeviceRegistry::find(const QHostAddress &address) const
