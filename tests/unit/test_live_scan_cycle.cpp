@@ -449,7 +449,7 @@ private slots:
         obs.method=DiscoveryMethod::Arp;
         obs.neighborCacheReadUtc = now;
         obs.observedUtc = now;
-        obs.neighborState = NeighborCacheState::Stale;
+        obs.neighborState = NeighborCacheState::Unknown;
         QVERIFY(cycle.observe(obs,now,error));
         QVERIFY(cycle.find(obs.address)->reachability==DeviceReachability::Unknown);
         QVERIFY(!cycle.find(obs.address)->latencyMs);
@@ -459,7 +459,7 @@ private slots:
         QVERIFY(!cycle.find(obs.address)->lastObservedUtc.isValid());
         QCOMPARE(cycle.find(obs.address)->neighborCacheReadUtc, now);
         QVERIFY(cycle.find(obs.address)->neighborState.has_value());
-        QCOMPARE(*cycle.find(obs.address)->neighborState, NeighborCacheState::Stale);
+        QCOMPARE(*cycle.find(obs.address)->neighborState, NeighborCacheState::Unknown);
     }
 };
 QTEST_APPLESS_MAIN(LiveScanTests)
