@@ -3,6 +3,7 @@
 #include <QAbstractSocket>
 #include <QNetworkAddressEntry>
 #include <QNetworkInterface>
+#include <QCoreApplication>
 #include <QUdpSocket>
 
 #include <algorithm>
@@ -91,7 +92,7 @@ bool NetworkInterfaceDiscovery::resolveIcmpBinding(
     if (interfaceIndex < 0
         || network.protocol() != QAbstractSocket::IPv4Protocol
         || prefixLength < 20 || prefixLength > 30) {
-        error = QStringLiteral("ICMP arayüz kapsamı geçersiz.");
+        error = QCoreApplication::translate("LeoRadar", "ICMP arayüz kapsamı geçersiz.");
         return false;
     }
 
@@ -102,7 +103,7 @@ bool NetworkInterfaceDiscovery::resolveIcmpBinding(
         || !flags.testFlag(QNetworkInterface::IsRunning)
         || flags.testFlag(QNetworkInterface::IsLoopBack)
         || interface.name().trimmed().isEmpty()) {
-        error = QStringLiteral("Seçilen ağ arayüzü artık kullanılabilir değil.");
+        error = QCoreApplication::translate("LeoRadar", "Seçilen ağ arayüzü artık kullanılabilir değil.");
         return false;
     }
 
@@ -118,7 +119,7 @@ bool NetworkInterfaceDiscovery::resolveIcmpBinding(
         return true;
     }
 
-    error = QStringLiteral("Seçilen ağ arayüzünde tarama ağıyla eşleşen IPv4 kaynak adresi bulunamadı.");
+    error = QCoreApplication::translate("LeoRadar", "Seçilen ağ arayüzünde tarama ağıyla eşleşen IPv4 kaynak adresi bulunamadı.");
     return false;
 }
 

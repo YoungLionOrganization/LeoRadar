@@ -1,4 +1,8 @@
 {
+  "ICMP arayüz kapsamı geçersiz.": "The ICMP interface scope is invalid.",
+  "Seçilen ağ arayüzü artık kullanılabilir değil.": "The selected network interface is no longer available.",
+  "Seçilen ağ arayüzünde tarama ağıyla eşleşen IPv4 kaynak adresi bulunamadı.": "No IPv4 source address matching the scan network was found on the selected interface.",
+  "ICMP arayüz ve kaynak adresi eşleşmesi geçersiz.": "The ICMP interface and source address do not match.",
   "Ayarlar": "Settings",
   "Görünüm": "Appearance",
   "Sistem": "System",
