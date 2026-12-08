@@ -177,6 +177,20 @@ private slots:
         QCOMPARE(binding.sourceAddress, selected.address);
     }
 
+    void scanDoesNotFallBackWhenSelectedInterfaceIsUnavailable()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.0.2.0");
+        request.prefixLength = 30;
+        request.interfaceIndex = 999999;
+
+        const ScanReport report = NetworkScanner::scan(request, [] { return false; });
+        QVERIFY(report.results.isEmpty());
+        QVERIFY(report.error.contains("kullanılabilir değil"));
+        QCOMPARE(report.completedTargets, quint32(0));
+        QVERIFY(!report.cancelled);
+    }
+
     void validatesWorkerLimit()
     {
         ScanRequest request;
