@@ -32,6 +32,7 @@ public:
     void setScope(const QHostAddress &network, int prefix, const QSet<QString> &localAddresses = {}, int interfaceIndex = 0);
     void setHistory(const QVector<HistoryEntry> &entries);
     void upsertDevice(const Device &device);
+    void removeDevice(const QHostAddress &address);
     void clearDevices();
     void setScanning(bool scanning);
     void setScanEnabled(bool enabled);
