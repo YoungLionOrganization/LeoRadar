@@ -55,6 +55,46 @@ private slots:
         QCOMPARE(pending.last().ip, QStringLiteral("192.0.2.12"));
     }
 
+    void exposesPendingLookupCountAndSignalsGenerationDrain()
+    {
+        QVector<PendingLookup> pending;
+        int nextId = 1;
+        DiscoveryService service(nullptr, makeResolver(pending, nextId), [](int) {});
+        QSignalSpy drained(&service, &DiscoveryService::generationLookupsFinished);
+        service.beginGeneration(13);
+
+        for (int i = 1; i <= 3; ++i)
+            service.requestReverseLookup(QStringLiteral("192.0.2.%1").arg(i), 13);
+
+        QCOMPARE(service.pendingLookupCount(), 3);
+        pending.at(0).completion(QStringLiteral("one.example"), true);
+        QCOMPARE(service.pendingLookupCount(), 2);
+        QCOMPARE(drained.size(), 0);
+
+        pending.at(1).completion(QStringLiteral(""), false);
+        QCOMPARE(service.pendingLookupCount(), 1);
+        QCOMPARE(drained.size(), 0);
+
+        pending.at(2).completion(QStringLiteral("three.example"), true);
+        QCOMPARE(service.pendingLookupCount(), 0);
+        QCOMPARE(drained.size(), 1);
+        QCOMPARE(drained.constFirst().constFirst().toULongLong(), quint64(13));
+    }
+
+    void resolverStartFailureStillDrainsGeneration()
+    {
+        DiscoveryService service(nullptr,
+            [](const QString &, QObject *, DiscoveryService::Completion) { return -1; },
+            [](int) {});
+        QSignalSpy drained(&service, &DiscoveryService::generationLookupsFinished);
+        service.beginGeneration(14);
+        service.requestReverseLookup(QStringLiteral("192.0.2.14"), 14);
+
+        QCOMPARE(service.pendingLookupCount(), 0);
+        QCOMPARE(drained.size(), 1);
+        QCOMPARE(drained.constFirst().constFirst().toULongLong(), quint64(14));
+    }
+
     void deduplicatesRequestsWithinGeneration()
     {
         QVector<PendingLookup> pending;
@@ -82,16 +122,23 @@ private slots:
         QCOMPARE(pending.size(), 1);
 
         const auto oldCompletion = pending.first().completion;
+        QSignalSpy drained(&service, &DiscoveryService::generationLookupsFinished);
         service.beginGeneration(2);
 
         QCOMPARE(aborted, QVector<int>{40});
         oldCompletion(QStringLiteral("stale.example"), true);
         QCOMPARE(resolved.size(), 0);
+        QCOMPARE(drained.size(), 0);
+        QCOMPARE(service.pendingLookupCount(), 0);
 
         service.requestReverseLookup(QStringLiteral("192.0.2.21"), 1);
         QCOMPARE(pending.size(), 1);
         service.requestReverseLookup(QStringLiteral("192.0.2.21"), 2);
         QCOMPARE(pending.size(), 2);
+        QCOMPARE(service.pendingLookupCount(), 1);
+        pending.last().completion(QStringLiteral("current.example"), true);
+        QCOMPARE(drained.size(), 1);
+        QCOMPARE(drained.constFirst().constFirst().toULongLong(), quint64(2));
     }
 
     void emitsOnlySuccessfulUsefulHostnames()
