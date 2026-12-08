@@ -19,4 +19,5 @@ public:
 private:
     DeviceRegistry m_current;
     QMap<quint32, Device> m_previousIdentity;
+    QMap<quint32, QString> m_currentMacEvidence;
 };
