@@ -139,6 +139,45 @@ private slots:
         }
     }
 
+    void staleNeighborCacheReadDoesNotRefreshIdentityAge()
+    {
+        DeviceRegistry registry;
+        QString error;
+        const QDateTime identityObserved = QDateTime::currentDateTimeUtc().addSecs(-3600);
+
+        DeviceObservation known;
+        known.address = QHostAddress("192.0.2.17");
+        known.method = DiscoveryMethod::Arp;
+        known.macAddress = "02:11:22:33:44:17";
+        known.observedUtc = identityObserved;
+        QVERIFY(registry.merge(known, error));
+
+        DeviceObservation stale;
+        stale.address = known.address;
+        stale.method = DiscoveryMethod::Arp;
+        stale.macAddress = known.macAddress;
+        stale.observedUtc = QDateTime::currentDateTimeUtc();
+        stale.neighborCacheReadUtc = stale.observedUtc;
+        stale.neighborState = NeighborCacheState::Stale;
+        QVERIFY(registry.merge(stale, error));
+
+        const Device *device = registry.find(known.address);
+        QVERIFY(device);
+        QCOMPARE(device->macAddressObservedUtc, identityObserved);
+        QCOMPARE(device->neighborCacheReadUtc, stale.neighborCacheReadUtc);
+        QVERIFY(device->neighborState.has_value());
+        QCOMPARE(*device->neighborState, NeighborCacheState::Stale);
+
+        DeviceRegistry cacheOnlyRegistry;
+        DeviceObservation cacheOnly = stale;
+        cacheOnly.address = QHostAddress("192.0.2.18");
+        QVERIFY(cacheOnlyRegistry.merge(cacheOnly, error));
+        const Device *cacheOnlyDevice = cacheOnlyRegistry.find(cacheOnly.address);
+        QVERIFY(cacheOnlyDevice);
+        QVERIFY(!cacheOnlyDevice->macAddressObservedUtc.isValid());
+        QCOMPARE(cacheOnlyDevice->neighborCacheReadUtc, cacheOnly.neighborCacheReadUtc);
+    }
+
     void rejectsUnknownDiscoveryMethods()
     {
         DeviceRegistry registry;
