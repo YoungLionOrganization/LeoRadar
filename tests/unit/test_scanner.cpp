@@ -164,10 +164,21 @@ private slots:
         // Both adapters own addresses in the same CIDR. The first represents
         // the default-route adapter; the selected adapter must still win.
         QVector<IcmpInterfaceCandidate> interfaces;
-        interfaces.append({10, "eth0", true, true, false,
-                           {QHostAddress("192.0.2.10")}});
-        interfaces.append({11, "eth1", true, true, false,
-                           {QHostAddress("192.0.2.20")}});
+        IcmpInterfaceCandidate defaultAdapter;
+        defaultAdapter.interfaceIndex = 10;
+        defaultAdapter.interfaceName = "eth0";
+        defaultAdapter.isUp = true;
+        defaultAdapter.isRunning = true;
+        defaultAdapter.ipv4Addresses = {QHostAddress("192.0.2.10")};
+        interfaces.append(defaultAdapter);
+
+        IcmpInterfaceCandidate selectedAdapter;
+        selectedAdapter.interfaceIndex = 11;
+        selectedAdapter.interfaceName = "eth1";
+        selectedAdapter.isUp = true;
+        selectedAdapter.isRunning = true;
+        selectedAdapter.ipv4Addresses = {QHostAddress("192.0.2.20")};
+        interfaces.append(selectedAdapter);
 
         IcmpInterfaceBinding binding;
         QString error;
