@@ -29,7 +29,7 @@ private slots:
         report.completedTargets=254;report.error="failure";
         QVERIFY(next.missed(first.observations(),report).isEmpty());
     }
-    void observedDevicesRetainIdentityButNotStaleLiveness()
+    void positiveArpObservationRetainsIdentityAndRefreshesLiveness()
     {
         const auto previousTime = QDateTime::currentDateTimeUtc().addSecs(-300);
         Device previous;
@@ -67,7 +67,7 @@ private slots:
         QCOMPARE(current->vendor, previous.vendor);
         QVERIFY(current->discoveryMethods.contains(DiscoveryMethod::Icmp));
         QVERIFY(current->discoveryMethods.contains(DiscoveryMethod::Arp));
-        QCOMPARE(current->reachability, DeviceReachability::Unknown);
+        QCOMPARE(current->reachability, DeviceReachability::Reachable);
         QVERIFY(!current->latencyMs);
         QCOMPARE(current->lastObservedUtc, now);
         QCOMPARE(current->hostnameObservedUtc, previous.hostnameObservedUtc);
