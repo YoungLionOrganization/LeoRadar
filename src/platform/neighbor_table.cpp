@@ -147,7 +147,7 @@ struct LeoNeighborIpNetRow2
         struct {
             BOOLEAN IsRouter : 1;
             BOOLEAN IsUnreachable : 1;
-        };
+        } FlagBits;
         UCHAR Flags;
     };
     union {
@@ -387,7 +387,7 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
             continue;
         }
 
-        const NeighborCacheState state = row.IsUnreachable
+        const NeighborCacheState state = row.FlagBits.IsUnreachable
             ? NeighborCacheState::Unreachable : neighborStateFromWindows(row.State);
         report.observations.append(observationFor(address, mac, state, cacheReadUtc));
     }
