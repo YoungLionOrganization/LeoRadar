@@ -128,6 +128,60 @@ private slots:
         QCOMPARE(*current->macAddressSource, DiscoveryMethod::Arp);
         QCOMPARE(current->reachability, DeviceReachability::Reachable);
         QVERIFY(!current->latencyMs);
+
+        ScanReport complete;
+        complete.totalTargets = 254;
+        complete.completedTargets = 254;
+        QVERIFY(cycle.movedAddresses({previous}, complete).isEmpty());
+        QVERIFY(cycle.missed({previous}, complete).isEmpty());
+        QCOMPARE(cycle.observations().size(), 1);
+    }
+
+    void movedMacRetiresOnlyUnobservedHistoricalIpAliases()
+    {
+        Device previous;
+        previous.address = QHostAddress("192.168.1.30");
+        previous.macAddress = "02:11:22:33:44:66";
+        previous.hostname = "moving-host";
+
+        LiveScanCycle cycle;
+        cycle.setPreviousInventory({previous});
+        QString error;
+
+        DeviceObservation firstCurrent;
+        firstCurrent.address = QHostAddress("192.168.1.31");
+        firstCurrent.method = DiscoveryMethod::Arp;
+        firstCurrent.macAddress = previous.macAddress;
+        QVERIFY(cycle.observe(firstCurrent, QDateTime::currentDateTimeUtc(), error));
+
+        DeviceObservation secondCurrent = firstCurrent;
+        secondCurrent.address = QHostAddress("192.168.1.32");
+        QVERIFY(cycle.observe(secondCurrent, QDateTime::currentDateTimeUtc(), error));
+
+        ScanReport complete;
+        complete.totalTargets = 254;
+        complete.completedTargets = 254;
+        const auto moved = cycle.movedAddresses({previous}, complete);
+        QCOMPARE(moved.size(), 1);
+        QCOMPARE(moved.constFirst(), previous.address);
+        QVERIFY(cycle.missed({previous}, complete).isEmpty());
+
+        const auto current = cycle.observations();
+        QCOMPARE(current.size(), 2);
+        QVERIFY(cycle.find(firstCurrent.address));
+        QVERIFY(cycle.find(secondCurrent.address));
+        QVERIFY(!cycle.find(previous.address));
+
+        // If the old address is also observed in this round, it is a
+        // simultaneous current address and must not be retired as an alias.
+        LiveScanCycle multiAddress;
+        multiAddress.setPreviousInventory({previous});
+        DeviceObservation oldAddress = firstCurrent;
+        oldAddress.address = previous.address;
+        QVERIFY(multiAddress.observe(oldAddress, QDateTime::currentDateTimeUtc(), error));
+        QVERIFY(multiAddress.observe(firstCurrent, QDateTime::currentDateTimeUtc(), error));
+        QVERIFY(multiAddress.movedAddresses({previous}, complete).isEmpty());
+        QCOMPARE(multiAddress.observations().size(), 2);
     }
 
     void reverseDnsEnrichmentDoesNotRefreshRoundLiveness()
