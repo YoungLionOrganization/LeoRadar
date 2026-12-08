@@ -211,6 +211,9 @@ if(BUILD_TESTING)
     add_test(NAME oui-database-tests COMMAND leoradar-oui-tests)
 
     add_executable(leoradar-history-tests tests/unit/test_scan_history.cpp)
+    target_include_directories(leoradar-history-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/application
+    )
     target_link_libraries(leoradar-history-tests PRIVATE leoradar_core Qt6::Test)
     leoradar_enable_warnings(leoradar-history-tests)
     add_test(NAME scan-history-unit-tests COMMAND leoradar-history-tests)
