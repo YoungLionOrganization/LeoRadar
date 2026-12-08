@@ -159,6 +159,26 @@ private slots:
         QVERIFY(binding.sourceAddress.isNull());
     }
 
+    void icmpBindingSelectsRequestedInterfaceWhenSubnetsOverlap()
+    {
+        // Both adapters own addresses in the same CIDR. The first represents
+        // the default-route adapter; the selected adapter must still win.
+        QVector<IcmpInterfaceCandidate> interfaces;
+        interfaces.append({10, "eth0", true, true, false,
+                           {QHostAddress("192.0.2.10")}});
+        interfaces.append({11, "eth1", true, true, false,
+                           {QHostAddress("192.0.2.20")}});
+
+        IcmpInterfaceBinding binding;
+        QString error;
+        QVERIFY2(NetworkInterfaceDiscovery::resolveIcmpBinding(
+                     interfaces, 11, QHostAddress("192.0.2.0"), 24,
+                     binding, error),
+                 qPrintable(error));
+        QCOMPARE(binding.interfaceName, QString("eth1"));
+        QCOMPARE(binding.sourceAddress, QHostAddress("192.0.2.20"));
+    }
+
     void icmpBindingUsesTheExplicitlySelectedInterface()
     {
         const auto interfaces = NetworkInterfaceDiscovery::activeIpv4Interfaces();
