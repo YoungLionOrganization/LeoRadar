@@ -136,3 +136,10 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 ## Release-specific coverage
 
 The candidate adds OUI parser tests, bounded mDNS/SSDP packet parser tests, device history matching across DHCP changes and package smoke checks. Native DEB/RPM workflows build against distribution Qt and install the resulting packages. Physical map and topology require manual acceptance on actual hardware; the automated fixtures do not establish real positioning accuracy. See `docs/release-checklist.md` for publication gates.
+
+## Custom-CIDR live-monitoring route pinning
+
+- `NetworkInterfaceDiscovery::routeIcmpBinding` captures the OS-selected egress interface index, interface name and local IPv4 source address through a UDP route lookup; it does not send a datagram.
+- Custom-CIDR live sessions retain that route snapshot and bind every ICMP round to the captured interface/source address. Before each later round, the application resolves the route again; an interface or source-address change stops the session and requires the user to review the target and start a new session.
+- `test_scanner` covers route identity changes and fail-closed behavior when the pinned interface is no longer available. CI exercises the Linux, Windows and macOS build/test matrix.
+- The route lookup is a snapshot, not a guarantee that a remote network will accept traffic. A route can change during an active round; ICMP remains bound to the captured egress interface/source address and may fail rather than silently selecting another interface. Automated tests do not prove physical packet egress on every vendor driver or VPN implementation; that requires packet capture on representative hardware.
