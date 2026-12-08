@@ -66,6 +66,44 @@ private slots:
         QCOMPARE(device->discoveryMethods.size(), 2);
     }
 
+    void delayedReverseDnsEnrichesIdentityWithoutChangingLiveness()
+    {
+        DeviceInventoryService service;
+        QString error;
+        const auto observed = QDateTime::currentDateTimeUtc().addSecs(-60);
+        DeviceObservation icmp;
+        icmp.address = QHostAddress(QStringLiteral("192.0.2.30"));
+        icmp.method = DiscoveryMethod::Icmp;
+        icmp.reachable = true;
+        icmp.latencyMs = 2.75;
+        icmp.observedUtc = observed;
+        QVERIFY(service.mergeObservation(icmp, error));
+
+        Device retained;
+        retained.address = icmp.address;
+        retained.reachability = DeviceReachability::Reachable;
+        retained.latencyMs = icmp.latencyMs;
+        retained.lastObservedUtc = observed;
+        service.publishDevice(retained);
+
+        DeviceObservation dns;
+        dns.address = icmp.address;
+        dns.method = DiscoveryMethod::ReverseDns;
+        dns.hostname = QStringLiteral("delayed-host.local");
+        dns.observedUtc = observed.addSecs(45);
+        QVERIFY(service.mergeObservation(dns, error));
+
+        const auto device = service.find(icmp.address);
+        QVERIFY(device.has_value());
+        QCOMPARE(device->hostname, dns.hostname);
+        QCOMPARE(device->hostnameObservedUtc, dns.observedUtc);
+        QVERIFY(device->hostnameSource.has_value());
+        QCOMPARE(*device->hostnameSource, DiscoveryMethod::ReverseDns);
+        QCOMPARE(device->reachability, DeviceReachability::Reachable);
+        QCOMPARE(device->latencyMs.value(), 2.75);
+        QCOMPARE(device->lastObservedUtc, observed);
+    }
+
     void rejectsInvalidObservationWithoutPublishingOrMutating()
     {
         DeviceInventoryService service;
