@@ -44,6 +44,7 @@ void DiscoveryService::beginGeneration(quint64 generation)
     m_queue.clear();
     m_requestedIps.clear();
     m_generation = generation;
+    m_drainSignalEmitted = true;
 
     for (const int lookupId : lookupIds)
         m_aborter(lookupId);
@@ -70,7 +71,13 @@ void DiscoveryService::requestReverseLookup(const QString &ip, quint64 generatio
 
     m_requestedIps.insert(normalizedIp);
     m_queue.enqueue({normalizedIp, generation});
+    m_drainSignalEmitted = false;
     startQueuedLookups();
+}
+
+int DiscoveryService::pendingLookupCount() const
+{
+    return m_queue.size() + m_activeLookups.size();
 }
 
 void DiscoveryService::startQueuedLookups()
@@ -106,6 +113,11 @@ void DiscoveryService::startQueuedLookups()
         }
 
         active->lookupId = lookupId;
+    }
+
+    if (m_queue.isEmpty() && m_activeLookups.isEmpty() && !m_drainSignalEmitted) {
+        m_drainSignalEmitted = true;
+        emit generationLookupsFinished(m_generation);
     }
 }
 
