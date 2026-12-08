@@ -102,6 +102,8 @@ bool DeviceRegistry::merge(const DeviceObservation &observation, QString &error)
     Device &device = it.value();
     const QDateTime observedUtc = observation.observedUtc.isValid()
         ? observation.observedUtc.toUTC() : QDateTime::currentDateTimeUtc();
+    const bool cacheOnlyNeighborObservation = observation.method == DiscoveryMethod::Arp
+        && observation.neighborCacheReadUtc.isValid() && !observation.reachable;
     if (!observation.hostname.trimmed().isEmpty()) {
         device.hostname = observation.hostname.trimmed();
         device.hostnameObservedUtc = observedUtc;
@@ -109,12 +111,14 @@ bool DeviceRegistry::merge(const DeviceObservation &observation, QString &error)
     }
     if (!mac.isEmpty()) {
         device.macAddress = mac;
-        device.macAddressObservedUtc = observedUtc;
+        if (!cacheOnlyNeighborObservation)
+            device.macAddressObservedUtc = observedUtc;
         device.macAddressSource = observation.method;
     }
     if (!observation.vendor.trimmed().isEmpty()) {
         device.vendor = observation.vendor.trimmed();
-        device.vendorObservedUtc = observedUtc;
+        if (!cacheOnlyNeighborObservation)
+            device.vendorObservedUtc = observedUtc;
         device.vendorSource = observation.method;
     }
     if (observation.neighborCacheReadUtc.isValid())
