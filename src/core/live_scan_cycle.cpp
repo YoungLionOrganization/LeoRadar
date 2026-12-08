@@ -21,6 +21,18 @@ void clearInheritedField(QString &value, QDateTime &observedUtc,
         source.reset();
     }
 }
+
+QDateTime latestIdentityObservation(const Device &device)
+{
+    QDateTime latest;
+    for (const QDateTime *candidate : {&device.hostnameObservedUtc,
+                                       &device.macAddressObservedUtc,
+                                       &device.vendorObservedUtc}) {
+        if (candidate->isValid() && (!latest.isValid() || *candidate > latest))
+            latest = *candidate;
+    }
+    return latest;
+}
 }
 
 void LiveScanCycle::setPreviousInventory(const QVector<Device> &devices)
@@ -94,6 +106,45 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
             clearInheritedField(device.vendor, device.vendorObservedUtc,
                                 device.vendorSource, previous->vendor,
                                 previous->vendorObservedUtc);
+        }
+    }
+
+    // A DHCP move can place the same validated unicast MAC at a new IP.
+    // Transfer identity metadata from that prior address, but never its
+    // reachability, latency or last-observed time.
+    if (currentHasMac) {
+        const Device *matchingPrevious = nullptr;
+        QDateTime matchingFreshness;
+        for (auto it = m_previousIdentity.cbegin(); it != m_previousIdentity.cend(); ++it) {
+            if (it->address == device.address
+                || normalizedMac(it->macAddress) != currentMac
+                || !isValidUnicastMacAddress(currentMac)) {
+                continue;
+            }
+            const QDateTime freshness = latestIdentityObservation(it.value());
+            if (!matchingPrevious
+                || (freshness.isValid()
+                    && (!matchingFreshness.isValid() || freshness > matchingFreshness))) {
+                matchingPrevious = &it.value();
+                matchingFreshness = freshness;
+            }
+        }
+
+        if (matchingPrevious) {
+            if (device.hostname.isEmpty()) {
+                device.hostname = matchingPrevious->hostname;
+                device.hostnameObservedUtc = matchingPrevious->hostnameObservedUtc;
+                device.hostnameSource = matchingPrevious->hostnameSource;
+            }
+            if (device.vendor.isEmpty()) {
+                device.vendor = matchingPrevious->vendor;
+                device.vendorObservedUtc = matchingPrevious->vendorObservedUtc;
+                device.vendorSource = matchingPrevious->vendorSource;
+            }
+            for (const auto method : matchingPrevious->discoveryMethods) {
+                if (!device.discoveryMethods.contains(method))
+                    device.discoveryMethods.append(method);
+            }
         }
     }
 
