@@ -148,6 +148,46 @@ private slots:
             QHostAddress("224.0.0.1")).has_value());
     }
 
+    void routeBindingIdentityIncludesInterfaceAndSourceAddress()
+    {
+        IcmpInterfaceBinding initial;
+        initial.interfaceIndex = 7;
+        initial.interfaceName = "wlan0";
+        initial.sourceAddress = QHostAddress("192.0.2.10");
+
+        IcmpInterfaceBinding same = initial;
+        QVERIFY(NetworkInterfaceDiscovery::sameRouteBinding(initial, same));
+
+        IcmpInterfaceBinding changedInterface = initial;
+        changedInterface.interfaceIndex = 8;
+        changedInterface.interfaceName = "tun0";
+        QVERIFY(!NetworkInterfaceDiscovery::sameRouteBinding(initial, changedInterface));
+
+        IcmpInterfaceBinding changedSource = initial;
+        changedSource.sourceAddress = QHostAddress("198.51.100.10");
+        QVERIFY(!NetworkInterfaceDiscovery::sameRouteBinding(initial, changedSource));
+
+        IcmpInterfaceBinding unresolved;
+        QVERIFY(!NetworkInterfaceDiscovery::sameRouteBinding(initial, unresolved));
+    }
+
+    void scanFailsClosedWhenPinnedLiveRouteIsUnavailable()
+    {
+        ScanRequest request;
+        request.network = QHostAddress("192.0.2.0");
+        request.prefixLength = 24;
+        request.enforceIcmpBinding = true;
+        request.icmpInterfaceIndex = 999999;
+        request.icmpInterfaceName = "missing0";
+        request.icmpSourceAddress = QHostAddress("192.0.2.10");
+
+        const ScanReport report = NetworkScanner::scan(request, [] { return false; });
+        QVERIFY(report.results.isEmpty());
+        QVERIFY(report.error.contains(QStringLiteral("sabitlenen")));
+        QCOMPARE(report.completedTargets, quint32(0));
+        QVERIFY(!report.cancelled);
+    }
+
     void icmpBindingRejectsUnavailableInterfaceWithoutFallback()
     {
         IcmpInterfaceBinding binding;
