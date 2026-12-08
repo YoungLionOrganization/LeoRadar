@@ -253,6 +253,117 @@ private slots:
         QVERIFY(missed.constFirst().notObservedInLatestScan);
     }
 
+    void staleNeighborCacheDoesNotRefreshLivenessOrSuppressMissed()
+    {
+        Device previous;
+        previous.address = QHostAddress("192.168.1.50");
+        previous.hostname = "cached-host";
+        previous.macAddress = "02:11:22:33:44:99";
+        previous.reachability = DeviceReachability::Reachable;
+        previous.latencyMs = 2.5;
+        previous.lastObservedUtc = QDateTime::currentDateTimeUtc().addSecs(-600);
+        previous.hostnameObservedUtc = previous.lastObservedUtc;
+        previous.macAddressObservedUtc = previous.lastObservedUtc;
+        previous.hostnameSource = DiscoveryMethod::ReverseDns;
+        previous.macAddressSource = DiscoveryMethod::Arp;
+
+        LiveScanCycle cycle;
+        cycle.setPreviousInventory({previous});
+        const auto cacheRead = QDateTime::currentDateTimeUtc();
+        DeviceObservation cached;
+        cached.address = previous.address;
+        cached.method = DiscoveryMethod::Arp;
+        cached.macAddress = previous.macAddress;
+        cached.neighborCacheReadUtc = cacheRead;
+        cached.observedUtc = cacheRead;
+        cached.neighborState = NeighborCacheState::Stale;
+        QString error;
+        QVERIFY(cycle.observe(cached, cacheRead, error));
+
+        const Device *current = cycle.find(previous.address);
+        QVERIFY(current);
+        QCOMPARE(current->macAddress, previous.macAddress);
+        QCOMPARE(current->hostname, previous.hostname);
+        QCOMPARE(current->lastObservedUtc, previous.lastObservedUtc);
+        QCOMPARE(current->reachability, DeviceReachability::Unknown);
+        QVERIFY(!current->latencyMs);
+        QVERIFY(current->notObservedInLatestScan);
+        QCOMPARE(current->neighborCacheReadUtc, cacheRead);
+        QVERIFY(current->neighborState.has_value());
+        QCOMPARE(*current->neighborState, NeighborCacheState::Stale);
+
+        ScanReport complete;
+        complete.totalTargets = 254;
+        complete.completedTargets = 254;
+        const auto missed = cycle.missed({previous}, complete);
+        QCOMPARE(missed.size(), 1);
+        QCOMPARE(missed.constFirst().address, previous.address);
+        QCOMPARE(missed.constFirst().lastObservedUtc, previous.lastObservedUtc);
+        QCOMPARE(missed.constFirst().reachability, DeviceReachability::Unknown);
+        QVERIFY(!missed.constFirst().latencyMs);
+        QVERIFY(missed.constFirst().notObservedInLatestScan);
+        QCOMPARE(missed.constFirst().neighborCacheReadUtc, cacheRead);
+        QVERIFY(cycle.movedAddresses({previous}, complete).isEmpty());
+    }
+
+    void staleNeighborMacConflictDoesNotReplaceKnownIdentity()
+    {
+        Device previous;
+        previous.address = QHostAddress("192.168.1.51");
+        previous.hostname = "known-host";
+        previous.macAddress = "02:11:22:33:44:aa";
+        previous.vendor = "Known Vendor";
+
+        LiveScanCycle cycle;
+        cycle.setPreviousInventory({previous});
+        DeviceObservation stale;
+        stale.address = previous.address;
+        stale.method = DiscoveryMethod::Arp;
+        stale.macAddress = "02:aa:bb:cc:dd:ee";
+        stale.vendor = "Wrong Vendor";
+        stale.neighborCacheReadUtc = QDateTime::currentDateTimeUtc();
+        stale.neighborState = NeighborCacheState::Stale;
+        QString error;
+        QVERIFY(cycle.observe(stale, stale.neighborCacheReadUtc, error));
+
+        const Device *current = cycle.find(previous.address);
+        QVERIFY(current);
+        QCOMPARE(current->macAddress, previous.macAddress);
+        QCOMPARE(current->hostname, previous.hostname);
+        QCOMPARE(current->vendor, previous.vendor);
+        QVERIFY(current->neighborState.has_value());
+        QCOMPARE(*current->neighborState, NeighborCacheState::Stale);
+        QVERIFY(current->notObservedInLatestScan);
+    }
+
+    void staleNeighborCacheCannotTriggerIpMove()
+    {
+        Device previous;
+        previous.address = QHostAddress("192.168.1.52");
+        previous.macAddress = "02:11:22:33:44:bb";
+        Device sameMacAtAnotherOldIp = previous;
+        sameMacAtAnotherOldIp.address = QHostAddress("192.168.1.53");
+
+        LiveScanCycle cycle;
+        cycle.setPreviousInventory({previous, sameMacAtAnotherOldIp});
+        DeviceObservation stale;
+        stale.address = sameMacAtAnotherOldIp.address;
+        stale.method = DiscoveryMethod::Arp;
+        stale.macAddress = previous.macAddress;
+        stale.neighborCacheReadUtc = QDateTime::currentDateTimeUtc();
+        stale.neighborState = NeighborCacheState::Stale;
+        QString error;
+        QVERIFY(cycle.observe(stale, stale.neighborCacheReadUtc, error));
+
+        ScanReport complete;
+        complete.totalTargets = 254;
+        complete.completedTargets = 254;
+        QVERIFY(cycle.movedAddresses({previous, sameMacAtAnotherOldIp}, complete).isEmpty());
+        const auto missed = cycle.missed({previous, sameMacAtAnotherOldIp}, complete);
+        QCOMPARE(missed.size(), 1);
+        QCOMPARE(missed.constFirst().address, previous.address);
+    }
+
     void reverseDnsEnrichmentDoesNotRefreshRoundLiveness()
     {
         LiveScanCycle cycle;
