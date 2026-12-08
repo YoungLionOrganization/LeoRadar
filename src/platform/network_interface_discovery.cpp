@@ -99,6 +99,8 @@ bool NetworkInterfaceDiscovery::sameRouteBinding(
 {
     return left.interfaceIndex > 0
         && left.interfaceIndex == right.interfaceIndex
+        && !left.interfaceName.isEmpty()
+        && left.interfaceName == right.interfaceName
         && !left.sourceAddress.isNull()
         && left.sourceAddress == right.sourceAddress;
 }
