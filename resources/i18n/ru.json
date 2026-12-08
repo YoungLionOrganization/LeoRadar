@@ -555,5 +555,10 @@
   "ICMP arayüz kapsamı geçersiz.": "Недопустимая область действия интерфейса ICMP.",
   "Seçilen ağ arayüzü artık kullanılabilir değil.": "Выбранный сетевой интерфейс больше недоступен.",
   "Seçilen ağ arayüzünde tarama ağıyla eşleşen IPv4 kaynak adresi bulunamadı.": "На выбранном сетевом интерфейсе не найден IPv4-адрес источника, соответствующий сканируемой сети.",
-  "ICMP arayüz ve kaynak adresi eşleşmesi geçersiz.": "Интерфейс ICMP и исходный адрес не соответствуют друг другу."
+  "ICMP arayüz ve kaynak adresi eşleşmesi geçersiz.": "Интерфейс ICMP и исходный адрес не соответствуют друг другу.",
+  "Canlı izleme için sabitlenen ağ rotası artık kullanılamıyor.": "Закреплённый маршрут сети для мониторинга в реальном времени больше недоступен.",
+  "Özel CIDR hedefi için kullanılabilir bir çıkış rotası belirlenemedi. Ağ bağlantınızı kontrol edin.": "Не удалось определить доступный исходящий маршрут для пользовательской цели CIDR. Проверьте сетевое подключение.",
+  "Ağ rotası değişti · Canlı izleme durduruldu. Hedefi ve ağı kontrol edip yeniden başlatın.": "Маршрут сети изменился · Мониторинг остановлен. Проверьте цель и сеть, затем запустите мониторинг снова.",
+  "Ağ rotası değişti": "Маршрут сети изменился",
+  "Canlı izleme güvenlik için durduruldu. Ağ rotası değişti. Yeni rotayı kullanmak için hedefi gözden geçirip canlı izlemeyi yeniden başlatın.": "Мониторинг остановлен в целях безопасности из-за изменения маршрута сети. Проверьте цель и перезапустите мониторинг, чтобы использовать новый маршрут."
 }
