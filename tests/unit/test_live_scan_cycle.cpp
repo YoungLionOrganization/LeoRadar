@@ -287,6 +287,7 @@ private slots:
         QCOMPARE(current->macAddress, previous.macAddress);
         QCOMPARE(current->hostname, previous.hostname);
         QCOMPARE(current->lastObservedUtc, previous.lastObservedUtc);
+        QCOMPARE(current->macAddressObservedUtc, previous.macAddressObservedUtc);
         QCOMPARE(current->reachability, DeviceReachability::Unknown);
         QVERIFY(!current->latencyMs);
         QVERIFY(current->notObservedInLatestScan);
@@ -369,6 +370,7 @@ private slots:
         QCOMPARE(current->macAddress, previous.macAddress);
         QCOMPARE(current->hostname, previous.hostname);
         QCOMPARE(current->vendor, previous.vendor);
+        QCOMPARE(current->macAddressObservedUtc, previous.macAddressObservedUtc);
         QVERIFY(current->neighborState.has_value());
         QCOMPARE(*current->neighborState, NeighborCacheState::Stale);
         QVERIFY(current->notObservedInLatestScan);
