@@ -196,7 +196,8 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
     }
 
     if (observation.reachable) {
-        device.lastObservedUtc = now;
+        device.lastObservedUtc = timedObservation.observedUtc.isValid()
+            ? timedObservation.observedUtc.toUTC() : now;
         device.notObservedInLatestScan = false;
     } else if (observation.method != DiscoveryMethod::ReverseDns
                && !m_currentPositiveAddresses.contains(addressKey)) {
