@@ -162,7 +162,8 @@ private slots:
     void icmpBindingUsesTheExplicitlySelectedInterface()
     {
         const auto interfaces = NetworkInterfaceDiscovery::activeIpv4Interfaces();
-        QVERIFY(!interfaces.isEmpty());
+        if (interfaces.isEmpty())
+            QSKIP("No active non-loopback IPv4 interface is available in this test environment.");
 
         const NetworkInterfaceInfo selected = interfaces.constFirst();
         const quint32 networkValue = selected.address.toIPv4Address() & 0xFFFFFF00u;
@@ -698,7 +699,7 @@ private slots:
         QVERIFY(directory.isValid());
         const QString argumentsPath = directory.filePath("arguments.txt");
         const QByteArray script = QString(
-            "#!/bin/sh\\nprintf '%%s\\n' \"$@\" > '%1'\\necho '64 bytes from 192.0.2.1: time=1.00 ms'\\nexit 0\\n")
+            "#!/bin/sh\nprintf '%%s\n' \"$@\" > '%1'\necho '64 bytes from 192.0.2.1: time=1.00 ms'\nexit 0\n")
             .arg(argumentsPath).toUtf8();
         const QString executable = createExecutable(directory, "ping-bound", script);
         QVERIFY(!executable.isEmpty());
@@ -711,7 +712,7 @@ private slots:
         QFile argumentsFile(argumentsPath);
         QVERIFY(argumentsFile.open(QIODevice::ReadOnly));
         const QStringList arguments = QString::fromUtf8(argumentsFile.readAll())
-                                          .split('\\n', Qt::SkipEmptyParts);
+                                          .split('\n', Qt::SkipEmptyParts);
         const qsizetype interfaceOption = arguments.indexOf("-I");
         QVERIFY(interfaceOption >= 0);
         QVERIFY(interfaceOption + 1 < arguments.size());

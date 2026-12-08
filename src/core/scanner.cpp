@@ -154,15 +154,16 @@ ScanReport NetworkScanner::scan(const ScanRequest &request,
         return report;
     }
 
-    if (!probe && !validateEnvironment(report.error))
-        return report;
-
-    const QString pingExecutable = probe ? QString() : QStandardPaths::findExecutable("ping");
     IcmpInterfaceBinding icmpBinding;
     if (!probe && !NetworkInterfaceDiscovery::resolveIcmpBinding(
                       request.interfaceIndex, request.network, request.prefixLength,
                       icmpBinding, report.error))
         return report;
+
+    if (!probe && !validateEnvironment(report.error))
+        return report;
+
+    const QString pingExecutable = probe ? QString() : QStandardPaths::findExecutable("ping");
 
     QMutex resultMutex;
     QMutex progressMutex;
