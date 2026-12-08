@@ -63,11 +63,11 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
         return false;
 
     Device device = *m_current.find(observation.address);
+    const QString currentMac = normalizedMac(device.macAddress);
+    const bool currentHasMac = isValidUnicastMacAddress(currentMac);
     const auto previous = m_previousIdentity.constFind(observation.address.toIPv4Address());
     if (previous != m_previousIdentity.cend()) {
-        const QString currentMac = normalizedMac(device.macAddress);
         const QString previousMac = normalizedMac(previous->macAddress);
-        const bool currentHasMac = isValidUnicastMacAddress(currentMac);
         const bool previousHasMac = isValidUnicastMacAddress(previousMac);
 
         // A missing MAC in this round is not contradictory evidence: retain the
