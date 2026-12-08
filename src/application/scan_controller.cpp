@@ -96,20 +96,67 @@ bool ScanController::start(const ScanRequest &request, QString &error)
 
         try {
             report = m_scanFunction(request, shouldCancel, onResult, onProgress);
-            if (request.readNeighborTable && !report.cancelled && report.error.isEmpty()) {
+            DiscoveryProviderStatus neighborStatus;
+            if (!request.readNeighborTable) {
+                neighborStatus.state=DiscoveryProviderState::NotRequested;
+            } else if (report.cancelled) {
+                neighborStatus.state=DiscoveryProviderState::Cancelled;
+            } else if (!report.error.isEmpty()) {
+                neighborStatus.state=DiscoveryProviderState::NotRun;
+                neighborStatus.error=report.error;
+            } else {
                 const NeighborTableReport neighbors = NeighborTableReader::read(request);
                 report.neighborObservations += neighbors.observations;
-                if (!neighbors.error.isEmpty()) {
-                    if (!report.neighborError.isEmpty()) report.neighborError+=QStringLiteral(" · ");
+                neighborStatus.observationCount=static_cast<quint32>(neighbors.observations.size());
+                for (const DeviceObservation &observation : neighbors.observations) {
+                    if (observation.observedUtc.isValid()
+                        && (!neighborStatus.lastObservationUtc.isValid()
+                            || observation.observedUtc>neighborStatus.lastObservationUtc))
+                        neighborStatus.lastObservationUtc=observation.observedUtc;
+                }
+                if (neighbors.error.isEmpty()) {
+                    neighborStatus.state=DiscoveryProviderState::Completed;
+                } else {
+                    neighborStatus.state=neighbors.observations.isEmpty()
+                        ? DiscoveryProviderState::Failed : DiscoveryProviderState::Degraded;
+                    neighborStatus.error=neighbors.error;
+                    if (!report.neighborError.isEmpty())
+                        report.neighborError+=QStringLiteral(" · ");
                     report.neighborError+=neighbors.error;
                 }
             }
-            if (request.localServices && !report.cancelled && report.error.isEmpty()) {
+            neighborStatus.completedUtc=QDateTime::currentDateTimeUtc();
+            report.providerStatuses.insert(DiscoveryProvider::NeighborCache,neighborStatus);
+
+            if (!request.localServices) {
+                DiscoveryProviderStatus notRequested;
+                notRequested.state=DiscoveryProviderState::NotRequested;
+                notRequested.completedUtc=QDateTime::currentDateTimeUtc();
+                report.providerStatuses.insert(DiscoveryProvider::Mdns,notRequested);
+                report.providerStatuses.insert(DiscoveryProvider::Ssdp,notRequested);
+            } else if (report.cancelled) {
+                DiscoveryProviderStatus cancelled;
+                cancelled.state=DiscoveryProviderState::Cancelled;
+                cancelled.completedUtc=QDateTime::currentDateTimeUtc();
+                report.providerStatuses.insert(DiscoveryProvider::Mdns,cancelled);
+                report.providerStatuses.insert(DiscoveryProvider::Ssdp,cancelled);
+            } else if (!report.error.isEmpty()) {
+                DiscoveryProviderStatus notRun;
+                notRun.state=DiscoveryProviderState::NotRun;
+                notRun.error=report.error;
+                notRun.completedUtc=QDateTime::currentDateTimeUtc();
+                report.providerStatuses.insert(DiscoveryProvider::Mdns,notRun);
+                report.providerStatuses.insert(DiscoveryProvider::Ssdp,notRun);
+            } else {
                 const auto services=LocalServiceDiscovery::scan(request,shouldCancel);
                 report.neighborObservations+=services.observations;
                 report.cancelled=services.cancelled;
+                for (auto it=services.providerStatuses.cbegin();
+                     it!=services.providerStatuses.cend();++it)
+                    report.providerStatuses.insert(it.key(),it.value());
                 if (!services.error.isEmpty()) {
-                    if (!report.neighborError.isEmpty()) report.neighborError+=QStringLiteral(" · ");
+                    if (!report.neighborError.isEmpty())
+                        report.neighborError+=QStringLiteral(" · ");
                     report.neighborError+=services.error;
                 }
             }

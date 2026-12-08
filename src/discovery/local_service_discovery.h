@@ -6,6 +6,7 @@ struct LocalServiceReport {
     QVector<DeviceObservation> observations;
     QString error;
     bool cancelled{false};
+    QMap<DiscoveryProvider, DiscoveryProviderStatus> providerStatuses;
 };
 
 class LocalServiceDiscovery final {

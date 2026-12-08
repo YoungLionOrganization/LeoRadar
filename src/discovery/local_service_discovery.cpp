@@ -70,7 +70,9 @@ std::optional<DeviceObservation> LocalServiceDiscovery::parseSsdp(const QByteArr
         else if (key=="usn") usn=value;
     }
     if (st.isEmpty()||usn.isEmpty()||st.size()>512||usn.size()>512) return std::nullopt;
-    DeviceObservation d;d.address=sender;d.method=DiscoveryMethod::Ssdp;d.reachable=true;
+    DeviceObservation d;d.address=sender;d.method=DiscoveryMethod::Ssdp;
+    d.provider=DiscoveryProvider::Ssdp;d.reachable=true;
+    d.observedUtc=QDateTime::currentDateTimeUtc();
     // Never fetch LOCATION URLs or assert manufacturer from an HTTP server header.
     return d;
 }
@@ -104,63 +106,183 @@ std::optional<DeviceObservation> LocalServiceDiscovery::parseMdns(const QByteArr
         p+=len;
     }
     if (host.isEmpty()) return std::nullopt;
-    DeviceObservation d;d.address=sender;d.method=DiscoveryMethod::Mdns;d.hostname=host;d.reachable=true;
+    DeviceObservation d;d.address=sender;d.method=DiscoveryMethod::Mdns;
+    d.provider=DiscoveryProvider::Mdns;d.hostname=host;d.reachable=true;
+    d.observedUtc=QDateTime::currentDateTimeUtc();
     return d;
 }
 
-LocalServiceReport LocalServiceDiscovery::scan(const ScanRequest &request,const NetworkScanner::CancelCheck &cancel)
+LocalServiceReport LocalServiceDiscovery::scan(const ScanRequest &request,
+                                               const NetworkScanner::CancelCheck &cancel)
 {
     LocalServiceReport report;
     const auto tr=[](const char *s){return QCoreApplication::translate("LeoRadar",s);};
+    const auto finishStatus = [](DiscoveryProviderStatus &status) {
+        status.completedUtc = QDateTime::currentDateTimeUtc();
+    };
+    auto &ssdpStatus = report.providerStatuses[DiscoveryProvider::Ssdp];
+    auto &mdnsStatus = report.providerStatuses[DiscoveryProvider::Mdns];
+    const auto failBoth = [&](const QString &error,
+                              DiscoveryProviderState state = DiscoveryProviderState::Failed) {
+        ssdpStatus.state = state;
+        mdnsStatus.state = state;
+        ssdpStatus.error = error;
+        mdnsStatus.error = error;
+        finishStatus(ssdpStatus);
+        finishStatus(mdnsStatus);
+        report.error = error;
+    };
+
     QString error;
-    if (!NetworkScanner::validateRequest(request,error)) {report.error=error;return report;}
+    if (!NetworkScanner::validateRequest(request,error)) {
+        failBoth(error);
+        return report;
+    }
     const auto iface=QNetworkInterface::interfaceFromIndex(request.interfaceIndex);
     QHostAddress source;
     for (const auto &entry:iface.addressEntries())
-        if (entry.ip().protocol()==QAbstractSocket::IPv4Protocol&&entry.prefixLength()==request.prefixLength
-            &&entry.ip().isInSubnet(request.network,request.prefixLength)) {source=entry.ip();break;}
+        if (entry.ip().protocol()==QAbstractSocket::IPv4Protocol
+            && entry.prefixLength()==request.prefixLength
+            && entry.ip().isInSubnet(request.network,request.prefixLength)) {
+            source=entry.ip();
+            break;
+        }
     if (source.isNull()||!iface.flags().testFlag(QNetworkInterface::IsUp)) {
-        report.error=tr("Yerel servis keşfi seçili yerel ağ gerektirir.");return report;
+        failBoth(tr("Yerel servis keşfi seçili yerel ağ gerektirir."));
+        return report;
     }
-    if (cancel&&cancel()) {report.cancelled=true;return report;}
+    if (cancel&&cancel()) {
+        report.cancelled=true;
+        failBoth(tr("Yerel servis keşfi iptal edildi."),DiscoveryProviderState::Cancelled);
+        return report;
+    }
+
     QUdpSocket socket;
-    if (!socket.bind(source,0)) {report.error=socket.errorString();return report;}
+    if (!socket.bind(source,0)) {
+        failBoth(socket.errorString());
+        return report;
+    }
     socket.setMulticastInterface(iface);
     socket.setSocketOption(QAbstractSocket::MulticastTtlOption,1);
-    const QByteArray ssdp="M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 1\r\nST: ssdp:all\r\n\r\n";
-    bool sent=socket.writeDatagram(ssdp,QHostAddress("239.255.255.250"),1900)>=0;
-    QSet<quint16> ids;
-    for (const auto &type:{"_workstation._tcp.local","_http._tcp.local","_ipp._tcp.local","_airplay._tcp.local","_googlecast._tcp.local","_smb._tcp.local"}) {
-        quint16 id;
-        do {id=quint16(QRandomGenerator::global()->bounded(1,65536));} while(ids.contains(id));
-        ids.insert(id);
-        if (socket.writeDatagram(query(id,QByteArray(type)),QHostAddress("224.0.0.251"),5353)>=0) sent=true;
+
+    const QByteArray ssdp="M-SEARCH * HTTP/1.1\\r\\nHOST: 239.255.255.250:1900\\r\\nMAN: \\"ssdp:discover\\"\\r\\nMX: 1\\r\\nST: ssdp:all\\r\\n\\r\\n";
+    const qint64 ssdpBytes=socket.writeDatagram(ssdp,QHostAddress("239.255.255.250"),1900);
+    if (ssdpBytes!=ssdp.size()) {
+        ssdpStatus.state=DiscoveryProviderState::Failed;
+        ssdpStatus.error=socket.errorString();
+    } else {
+        ssdpStatus.state=DiscoveryProviderState::Completed;
     }
-    if (!sent) {report.error=socket.errorString();return report;}
-    QElapsedTimer timer;timer.start();
+
+    QSet<quint16> ids;
+    constexpr int mdnsQueryCount=6;
+    int mdnsSent=0;
+    QStringList mdnsErrors;
+    for (const auto &type:{"_workstation._tcp.local","_http._tcp.local",
+                           "_ipp._tcp.local","_airplay._tcp.local",
+                           "_googlecast._tcp.local","_smb._tcp.local"}) {
+        quint16 id;
+        do {id=quint16(QRandomGenerator::global()->bounded(1,65536));}
+        while(ids.contains(id));
+        const QByteArray packet=query(id,QByteArray(type));
+        const qint64 bytes=socket.writeDatagram(packet,QHostAddress("224.0.0.251"),5353);
+        if (bytes==packet.size()) {
+            ids.insert(id);
+            ++mdnsSent;
+        } else {
+            mdnsErrors.append(socket.errorString());
+        }
+    }
+    mdnsStatus.state = mdnsSent==mdnsQueryCount ? DiscoveryProviderState::Completed
+        : mdnsSent>0 ? DiscoveryProviderState::Degraded : DiscoveryProviderState::Failed;
+    if (!mdnsErrors.isEmpty())
+        mdnsStatus.error=mdnsErrors.join(QStringLiteral(" · "));
+
+    if (ssdpStatus.state!=DiscoveryProviderState::Completed
+        || mdnsStatus.state!=DiscoveryProviderState::Completed) {
+        QStringList errors;
+        if (!ssdpStatus.error.isEmpty())
+            errors.append(tr("SSDP: ")+ssdpStatus.error);
+        if (!mdnsStatus.error.isEmpty())
+            errors.append(tr("mDNS: ")+mdnsStatus.error);
+        report.error=errors.join(QStringLiteral(" · "));
+    }
+
+    if (ssdpStatus.state==DiscoveryProviderState::Failed
+        && mdnsStatus.state==DiscoveryProviderState::Failed) {
+        finishStatus(ssdpStatus);
+        finishStatus(mdnsStatus);
+        return report;
+    }
+
+    QElapsedTimer timer;
+    timer.start();
     QSet<QString> seen;
     const quint32 mask=0xffffffffu<<(32-request.prefixLength);
     const quint32 network=request.network.toIPv4Address()&mask;
     int processed=0;
     while (timer.elapsed()<1800 && processed<8192) {
-        if (cancel&&cancel()) {report.cancelled=true;break;}
-        if (!socket.hasPendingDatagrams()) socket.waitForReadyRead(50);
+        if (cancel&&cancel()) {
+            report.cancelled=true;
+            ssdpStatus.state=DiscoveryProviderState::Cancelled;
+            mdnsStatus.state=DiscoveryProviderState::Cancelled;
+            break;
+        }
+        if (!socket.hasPendingDatagrams())
+            socket.waitForReadyRead(50);
         while (socket.hasPendingDatagrams()&&processed++<8192) {
-            if (cancel&&cancel()) {report.cancelled=true;return report;}
+            if (cancel&&cancel()) {
+                report.cancelled=true;
+                ssdpStatus.state=DiscoveryProviderState::Cancelled;
+                mdnsStatus.state=DiscoveryProviderState::Cancelled;
+                break;
+            }
             const auto packet=socket.receiveDatagram(16384);
             const auto sender=packet.senderAddress();
             if (!usable(sender)||!sender.isInSubnet(request.network,request.prefixLength)
-                ||sender.toIPv4Address()==network||sender.toIPv4Address()==(network|~mask)) continue;
+                ||sender.toIPv4Address()==network||sender.toIPv4Address()==(network|~mask))
+                continue;
             std::optional<DeviceObservation> observed;
             const auto data=packet.data();
             if (packet.senderPort()==5353&&data.size()>=12&&ids.contains(word(data,0)))
                 observed=parseMdns(data,sender,word(data,0));
-            else observed=parseSsdp(data,sender);
-            if (!observed) continue;
+            else
+                observed=parseSsdp(data,sender);
+            if (!observed)
+                continue;
             const auto key=sender.toString()+QLatin1Char('/')+QString::number(int(observed->method));
-            if (seen.contains(key)) continue;
-            seen.insert(key);report.observations.append(*observed);
+            if (seen.contains(key))
+                continue;
+            seen.insert(key);
+            if (observed->method==DiscoveryMethod::Mdns) {
+                ++mdnsStatus.observationCount;
+                if (!mdnsStatus.lastObservationUtc.isValid()
+                    || observed->observedUtc>mdnsStatus.lastObservationUtc)
+                    mdnsStatus.lastObservationUtc=observed->observedUtc;
+            } else if (observed->method==DiscoveryMethod::Ssdp) {
+                ++ssdpStatus.observationCount;
+                if (!ssdpStatus.lastObservationUtc.isValid()
+                    || observed->observedUtc>ssdpStatus.lastObservationUtc)
+                    ssdpStatus.lastObservationUtc=observed->observedUtc;
+            }
+            report.observations.append(*observed);
         }
+        if (report.cancelled)
+            break;
     }
+
+    if (processed>=8192 && timer.elapsed()<1800) {
+        if (ssdpStatus.state==DiscoveryProviderState::Completed)
+            ssdpStatus.state=DiscoveryProviderState::Degraded;
+        if (mdnsStatus.state==DiscoveryProviderState::Completed)
+            mdnsStatus.state=DiscoveryProviderState::Degraded;
+        const QString limitError=tr("Yerel servis yanıtı işleme sınırına ulaşıldı.");
+        if (ssdpStatus.error.isEmpty()) ssdpStatus.error=limitError;
+        if (mdnsStatus.error.isEmpty()) mdnsStatus.error=limitError;
+        if (report.error.isEmpty()) report.error=limitError;
+    }
+
+    finishStatus(ssdpStatus);
+    finishStatus(mdnsStatus);
     return report;
 }
