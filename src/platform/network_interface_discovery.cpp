@@ -82,6 +82,35 @@ bool NetworkInterfaceDiscovery::resolveIcmpBinding(
     IcmpInterfaceBinding &binding,
     QString &error)
 {
+    QVector<IcmpInterfaceCandidate> candidates;
+    for (const QNetworkInterface &interface : QNetworkInterface::allInterfaces()) {
+        const auto flags = interface.flags();
+        IcmpInterfaceCandidate candidate;
+        candidate.interfaceIndex = interface.index();
+        candidate.interfaceName = interface.name();
+        candidate.isUp = flags.testFlag(QNetworkInterface::IsUp);
+        candidate.isRunning = flags.testFlag(QNetworkInterface::IsRunning);
+        candidate.isLoopback = flags.testFlag(QNetworkInterface::IsLoopBack);
+        for (const QNetworkAddressEntry &entry : interface.addressEntries()) {
+            const QHostAddress address = entry.ip();
+            if (address.protocol() == QAbstractSocket::IPv4Protocol)
+                candidate.ipv4Addresses.append(address);
+        }
+        candidates.append(std::move(candidate));
+    }
+
+    return resolveIcmpBinding(candidates, interfaceIndex, network, prefixLength,
+                              binding, error);
+}
+
+bool NetworkInterfaceDiscovery::resolveIcmpBinding(
+    const QVector<IcmpInterfaceCandidate> &interfaces,
+    int interfaceIndex,
+    const QHostAddress &network,
+    int prefixLength,
+    IcmpInterfaceBinding &binding,
+    QString &error)
+{
     binding = {};
     error.clear();
 
@@ -96,25 +125,24 @@ bool NetworkInterfaceDiscovery::resolveIcmpBinding(
         return false;
     }
 
-    const QNetworkInterface interface = QNetworkInterface::interfaceFromIndex(interfaceIndex);
-    const auto flags = interface.flags();
-    if (!interface.isValid()
-        || !flags.testFlag(QNetworkInterface::IsUp)
-        || !flags.testFlag(QNetworkInterface::IsRunning)
-        || flags.testFlag(QNetworkInterface::IsLoopBack)
-        || interface.name().trimmed().isEmpty()) {
+    const auto selected = std::find_if(
+        interfaces.cbegin(), interfaces.cend(),
+        [interfaceIndex](const IcmpInterfaceCandidate &candidate) {
+            return candidate.interfaceIndex == interfaceIndex;
+        });
+    if (selected == interfaces.cend()
+        || !selected->isUp || !selected->isRunning || selected->isLoopback
+        || selected->interfaceName.trimmed().isEmpty()) {
         error = QCoreApplication::translate("LeoRadar", "Seçilen ağ arayüzü artık kullanılabilir değil.");
         return false;
     }
 
-    for (const QNetworkAddressEntry &entry : interface.addressEntries()) {
-        const QHostAddress address = entry.ip();
-        if (address.protocol() != QAbstractSocket::IPv4Protocol
-            || address.isNull() || address.isLoopback()
+    for (const QHostAddress &address : selected->ipv4Addresses) {
+        if (address.isNull() || address.isLoopback()
             || !address.isInSubnet(network, prefixLength))
             continue;
 
-        binding.interfaceName = interface.name();
+        binding.interfaceName = selected->interfaceName;
         binding.sourceAddress = address;
         return true;
     }
