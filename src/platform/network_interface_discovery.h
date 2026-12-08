@@ -12,6 +12,17 @@ struct IcmpInterfaceBinding
     QHostAddress sourceAddress;
 };
 
+// Injectable snapshot of an interface, allowing deterministic multi-NIC tests.
+struct IcmpInterfaceCandidate
+{
+    int interfaceIndex{0};
+    QString interfaceName;
+    bool isUp{false};
+    bool isRunning{false};
+    bool isLoopback{false};
+    QVector<QHostAddress> ipv4Addresses;
+};
+
 struct NetworkInterfaceInfo
 {
     int interfaceIndex{0};
@@ -34,6 +45,13 @@ public:
     // Resolves a selected interface and a source address inside the requested scan CIDR.
     // Returns false rather than allowing the operating system to choose another route.
     static bool resolveIcmpBinding(int interfaceIndex,
+                                   const QHostAddress &network,
+                                   int prefixLength,
+                                   IcmpInterfaceBinding &binding,
+                                   QString &error);
+    // Pure resolver used by production discovery and overlapping-subnet tests.
+    static bool resolveIcmpBinding(const QVector<IcmpInterfaceCandidate> &interfaces,
+                                   int interfaceIndex,
                                    const QHostAddress &network,
                                    int prefixLength,
                                    IcmpInterfaceBinding &binding,
