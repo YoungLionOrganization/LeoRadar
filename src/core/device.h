@@ -25,6 +25,8 @@ enum class DeviceReachability
     Reachable
 };
 
+bool isValidUnicastMacAddress(const QString &value);
+
 struct DeviceObservation
 {
     QHostAddress address;
@@ -67,6 +69,7 @@ public:
 
     // Replace a previously validated observation snapshot (including negative state).
     void replace(const Device &device);
+    bool remove(const QHostAddress &address);
     const Device *find(const QHostAddress &address) const;
     QVector<Device> snapshot() const;
     qsizetype size() const;
