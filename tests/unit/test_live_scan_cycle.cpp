@@ -39,6 +39,12 @@ private slots:
         previous.discoveryMethods = {DiscoveryMethod::Icmp, DiscoveryMethod::Arp};
         previous.reachability = DeviceReachability::Reachable;
         previous.lastObservedUtc = previousTime;
+        previous.hostnameObservedUtc = previousTime.addSecs(-30);
+        previous.macAddressObservedUtc = previousTime.addSecs(-20);
+        previous.vendorObservedUtc = previousTime.addSecs(-10);
+        previous.hostnameSource = DiscoveryMethod::ReverseDns;
+        previous.macAddressSource = DiscoveryMethod::Arp;
+        previous.vendorSource = DiscoveryMethod::Arp;
         previous.notObservedInLatestScan = true;
 
         LiveScanCycle cycle;
@@ -61,12 +67,92 @@ private slots:
         QCOMPARE(current->reachability, DeviceReachability::Unknown);
         QVERIFY(!current->latencyMs);
         QCOMPARE(current->lastObservedUtc, now);
+        QCOMPARE(current->hostnameObservedUtc, previous.hostnameObservedUtc);
+        QCOMPARE(current->macAddressObservedUtc, previous.macAddressObservedUtc);
+        QCOMPARE(current->vendorObservedUtc, previous.vendorObservedUtc);
+        QCOMPARE(current->hostnameSource, previous.hostnameSource);
+        QCOMPARE(current->macAddressSource, previous.macAddressSource);
+        QCOMPARE(current->vendorSource, previous.vendorSource);
         QVERIFY(!current->notObservedInLatestScan);
 
         ScanReport report;
         report.totalTargets = 254;
         report.completedTargets = 254;
         QVERIFY(cycle.missed({previous}, report).isEmpty());
+    }
+
+    void conflictingMacDoesNotInheritOldIdentity()
+    {
+        Device previous;
+        previous.address = QHostAddress("192.168.1.23");
+        previous.hostname = "old-host";
+        previous.macAddress = "02:11:22:33:44:55";
+        previous.vendor = "Old Vendor";
+        previous.hostnameObservedUtc = QDateTime::currentDateTimeUtc().addSecs(-60);
+        previous.macAddressObservedUtc = previous.hostnameObservedUtc;
+        previous.vendorObservedUtc = previous.hostnameObservedUtc;
+        previous.hostnameSource = DiscoveryMethod::ReverseDns;
+        previous.macAddressSource = DiscoveryMethod::Arp;
+        previous.vendorSource = DiscoveryMethod::Arp;
+
+        LiveScanCycle cycle;
+        cycle.setPreviousInventory({previous});
+        QString error;
+        const auto now = QDateTime::currentDateTimeUtc();
+
+        DeviceObservation icmp;
+        icmp.address = previous.address;
+        icmp.method = DiscoveryMethod::Icmp;
+        icmp.reachable = true;
+        QVERIFY(cycle.observe(icmp, now, error));
+        QCOMPARE(cycle.find(previous.address)->hostname, previous.hostname);
+
+        DeviceObservation changedMac;
+        changedMac.address = previous.address;
+        changedMac.method = DiscoveryMethod::Arp;
+        changedMac.macAddress = "02:aa:bb:cc:dd:ee";
+        QVERIFY(cycle.observe(changedMac, now.addSecs(1), error));
+
+        const Device *current = cycle.find(previous.address);
+        QVERIFY(current);
+        QCOMPARE(current->macAddress, changedMac.macAddress);
+        QVERIFY(current->hostname.isEmpty());
+        QVERIFY(current->vendor.isEmpty());
+        QCOMPARE(current->macAddressSource,
+                 std::optional<DiscoveryMethod>(DiscoveryMethod::Arp));
+        QCOMPARE(current->reachability, DeviceReachability::Reachable);
+        QVERIFY(!current->latencyMs);
+    }
+
+    void reverseDnsEnrichmentDoesNotRefreshRoundLiveness()
+    {
+        LiveScanCycle cycle;
+        DeviceObservation icmp;
+        icmp.address = QHostAddress("192.168.1.24");
+        icmp.method = DiscoveryMethod::Icmp;
+        icmp.reachable = true;
+        icmp.latencyMs = 3.0;
+
+        const auto observed = QDateTime::currentDateTimeUtc();
+        QString error;
+        QVERIFY(cycle.observe(icmp, observed, error));
+
+        DeviceObservation dns;
+        dns.address = icmp.address;
+        dns.method = DiscoveryMethod::ReverseDns;
+        dns.hostname = "delayed-host.local";
+        const auto enrichedAt = observed.addSecs(45);
+        QVERIFY(cycle.observe(dns, enrichedAt, error));
+
+        const Device *current = cycle.find(icmp.address);
+        QVERIFY(current);
+        QCOMPARE(current->hostname, dns.hostname);
+        QCOMPARE(current->hostnameObservedUtc, enrichedAt);
+        QCOMPARE(current->hostnameSource,
+                 std::optional<DiscoveryMethod>(DiscoveryMethod::ReverseDns));
+        QCOMPARE(current->lastObservedUtc, observed);
+        QCOMPARE(current->reachability, DeviceReachability::Reachable);
+        QCOMPARE(current->latencyMs.value(), 3.0);
     }
 
     void newCycleDoesNotInheritStaleReachability() {
