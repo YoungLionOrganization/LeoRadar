@@ -133,7 +133,7 @@ void HistoryPage::details() {
         dnsStatus = t("DNS zenginleştirmesi eksik (%1 bekleyen sorgu)")
                         .arg(*e->pendingDnsLookupsAtSave);
     } else {
-        dnsStatus = t("DNS zenginleştirmesi tamamlandı");
+        dnsStatus = t("Kayıt anında bekleyen DNS sorgusu yok");
     }
     m_summary->setText(scanSummary + QStringLiteral("\n") + dnsStatus);
     for(const auto &d:e->devices){
