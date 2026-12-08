@@ -70,9 +70,15 @@ private slots:
         QCOMPARE(current->hostnameObservedUtc, previous.hostnameObservedUtc);
         QCOMPARE(current->macAddressObservedUtc, previous.macAddressObservedUtc);
         QCOMPARE(current->vendorObservedUtc, previous.vendorObservedUtc);
-        QCOMPARE(current->hostnameSource, previous.hostnameSource);
-        QCOMPARE(current->macAddressSource, previous.macAddressSource);
-        QCOMPARE(current->vendorSource, previous.vendorSource);
+        QVERIFY(current->hostnameSource.has_value());
+        QVERIFY(previous.hostnameSource.has_value());
+        QCOMPARE(*current->hostnameSource, *previous.hostnameSource);
+        QVERIFY(current->macAddressSource.has_value());
+        QVERIFY(previous.macAddressSource.has_value());
+        QCOMPARE(*current->macAddressSource, *previous.macAddressSource);
+        QVERIFY(current->vendorSource.has_value());
+        QVERIFY(previous.vendorSource.has_value());
+        QCOMPARE(*current->vendorSource, *previous.vendorSource);
         QVERIFY(!current->notObservedInLatestScan);
 
         ScanReport report;
@@ -118,8 +124,8 @@ private slots:
         QCOMPARE(current->macAddress, changedMac.macAddress);
         QVERIFY(current->hostname.isEmpty());
         QVERIFY(current->vendor.isEmpty());
-        QCOMPARE(current->macAddressSource,
-                 std::optional<DiscoveryMethod>(DiscoveryMethod::Arp));
+        QVERIFY(current->macAddressSource.has_value());
+        QCOMPARE(*current->macAddressSource, DiscoveryMethod::Arp);
         QCOMPARE(current->reachability, DeviceReachability::Reachable);
         QVERIFY(!current->latencyMs);
     }
@@ -148,8 +154,8 @@ private slots:
         QVERIFY(current);
         QCOMPARE(current->hostname, dns.hostname);
         QCOMPARE(current->hostnameObservedUtc, enrichedAt);
-        QCOMPARE(current->hostnameSource,
-                 std::optional<DiscoveryMethod>(DiscoveryMethod::ReverseDns));
+        QVERIFY(current->hostnameSource.has_value());
+        QCOMPARE(*current->hostnameSource, DiscoveryMethod::ReverseDns);
         QCOMPARE(current->lastObservedUtc, observed);
         QCOMPARE(current->reachability, DeviceReachability::Reachable);
         QCOMPARE(current->latencyMs.value(), 3.0);
