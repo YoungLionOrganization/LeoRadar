@@ -130,6 +130,15 @@ Do not interpret an empty ICMP result as proof that every target is offline. It 
 - Reverse-DNS results may enrich the retained inventory during the live-monitoring wait interval. They do not create a device, mark it reachable, or refresh its last-observed time. The next round advances the discovery generation and rejects/aborts callbacks from older work.
 - `live-scan-cycle-tests` covers metadata provenance/age retention, changed-MAC identity rejection, late conflict discovery, and DNS enrichment without stale liveness. `device-inventory-service-tests` covers delayed DNS updates after a round has completed. MAC compatibility is a conservative identity heuristic; IP-to-MAC evidence can still be stale in the operating-system neighbor cache, which is addressed separately by the neighbor-cache freshness issue.
 
+### Live IP move reconciliation
+
+- After a complete, successful round, an old IP is retired from the current inventory only when its validated unicast MAC is observed at another IP and the old address itself was not observed in that round.
+- If the same MAC is observed at multiple current IPs, every currently observed address is retained. This avoids collapsing simultaneous multi-address observations into one device.
+- If an old IP is observed again with a different MAC, that address is treated as current IP reuse; the new identity replaces the old one, while the previous round remains available in scan history.
+- Cancelled, failed or incomplete rounds never retire addresses. A missing response alone is not enough to infer a move.
+- Retired addresses are removed incrementally from the live inventory, device list and network map. The prior completed scan history still records the old IP.
+- MAC matching accepts validated unicast addresses, including locally administered addresses, but MACs are not cryptographic or globally reliable device identifiers. Spoofing, virtualization, privacy randomization and stale neighbor-cache entries can produce false matches or prevent a match. Automated tests validate reconciliation logic; real network behavior depends on fresh neighbor evidence and must be checked on representative networks.
+
 ## Network Map tests
 
 - `network-map-unit-tests`: deterministic IPv4 sorting, address grouping, deduplication, scope exclusion, typed status and search filters.
