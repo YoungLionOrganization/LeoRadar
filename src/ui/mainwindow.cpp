@@ -416,6 +416,16 @@ MainWindow::MainWindow(QWidget *parent, LanguageManager *languageManager)
     });
     connect(m_deviceInventory, &DeviceInventoryService::deviceUpdated,
             m_devicesPage, &DevicesPage::upsertDevice);
+    connect(m_deviceInventory, &DeviceInventoryService::deviceRemoved, this,
+            [this](const QHostAddress &address) {
+        const QString ip = address.toString();
+        m_devicesPage->removeDevice(ip);
+        m_mapPage->removeDevice(address);
+        if (m_workspacePage && m_workspacePage->selectedDevice() == ip) {
+            m_workspacePage->selectDevice({});
+            m_workspacePage->setSelectedDeviceDetails(nullptr);
+        }
+    });
     connect(m_deviceInventory, &DeviceInventoryService::inventoryCleared,
             m_devicesPage, &DevicesPage::clearDevices);
     connect(m_deviceInventory, &DeviceInventoryService::deviceUpdated,
@@ -764,7 +774,13 @@ void MainWindow::handleScanFinished(const ScanReport &report)
         // Keep this generation alive during the waiting interval so delayed DNS
         // can enrich identity without changing reachability. The next round
         // advances the generation before starting new work.
-        m_deviceInventory->publishDevices(m_liveCycle->missed(m_deviceInventory->snapshot(),report));
+        const QVector<Device> previousInventory = m_deviceInventory->snapshot();
+        for (const QHostAddress &address :
+             m_liveCycle->movedAddresses(previousInventory, report)) {
+            m_deviceInventory->removeDevice(address);
+        }
+        m_deviceInventory->publishDevices(
+            m_liveCycle->missed(previousInventory, report));
     }
     const int count = static_cast<int>(liveCycle?m_liveCycle->size():m_deviceInventory->size());
     setStatusMessage([count, completed = report.completedTargets, total = report.totalTargets,
