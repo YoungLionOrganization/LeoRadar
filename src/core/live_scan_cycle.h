@@ -2,6 +2,8 @@
 #include "device.h"
 #include "scanner.h"
 
+#include <QSet>
+
 // One scan's evidence is isolated from the retained display inventory.
 class LiveScanCycle final {
 public:
@@ -19,5 +21,6 @@ public:
 private:
     DeviceRegistry m_current;
     QMap<quint32, Device> m_previousIdentity;
+    QSet<quint32> m_currentPositiveAddresses;
     QMap<quint32, QString> m_currentMacEvidence;
 };
