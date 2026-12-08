@@ -29,9 +29,11 @@ public:
 
     void beginGeneration(quint64 generation);
     void requestReverseLookup(const QString &ip, quint64 generation);
+    int pendingLookupCount() const;
 
 signals:
     void hostnameResolved(const QString &ip, const QString &hostname);
+    void generationLookupsFinished(quint64 generation);
 
 private:
     struct QueuedLookup
@@ -57,4 +59,5 @@ private:
     QHash<quint64, ActiveLookup> m_activeLookups;
     quint64 m_generation{0};
     quint64 m_nextToken{1};
+    bool m_drainSignalEmitted{true};
 };
