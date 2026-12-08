@@ -38,6 +38,7 @@ QDateTime latestIdentityObservation(const Device &device)
 void LiveScanCycle::setPreviousInventory(const QVector<Device> &devices)
 {
     m_previousIdentity.clear();
+    m_currentMacEvidence.clear();
     for (const auto &device : devices) {
         if (device.address.protocol() == QAbstractSocket::IPv4Protocol
             && !device.address.isNull()) {
@@ -61,6 +62,11 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
 
     if (!m_current.merge(timedObservation, error))
         return false;
+
+    const QString observedMac = normalizedMac(observation.macAddress);
+    const bool hasFreshMacEvidence = isValidUnicastMacAddress(observedMac);
+    if (hasFreshMacEvidence)
+        m_currentMacEvidence.insert(observation.address.toIPv4Address(), observedMac);
 
     Device device = *m_current.find(observation.address);
     const QString currentMac = normalizedMac(device.macAddress);
@@ -112,13 +118,12 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
     // A DHCP move can place the same validated unicast MAC at a new IP.
     // Transfer identity metadata from that prior address, but never its
     // reachability, latency or last-observed time.
-    if (currentHasMac) {
+    if (hasFreshMacEvidence) {
         const Device *matchingPrevious = nullptr;
         QDateTime matchingFreshness;
         for (auto it = m_previousIdentity.cbegin(); it != m_previousIdentity.cend(); ++it) {
             if (it->address == device.address
-                || normalizedMac(it->macAddress) != currentMac
-                || !isValidUnicastMacAddress(currentMac)) {
+                || normalizedMac(it->macAddress) != observedMac) {
                 continue;
             }
             const QDateTime freshness = latestIdentityObservation(it.value());
@@ -165,11 +170,8 @@ QVector<QHostAddress> LiveScanCycle::movedAddresses(
     }
 
     QSet<QString> currentMacs;
-    for (const Device &device : m_current.snapshot()) {
-        const QString mac = normalizedMac(device.macAddress);
-        if (isValidUnicastMacAddress(mac))
-            currentMacs.insert(mac);
-    }
+    for (auto it = m_currentMacEvidence.cbegin(); it != m_currentMacEvidence.cend(); ++it)
+        currentMacs.insert(it.value());
 
     for (const Device &device : previous) {
         // A simultaneously observed old IP remains a current address, even if
