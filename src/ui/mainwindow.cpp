@@ -761,8 +761,9 @@ void MainWindow::handleScanFinished(const ScanReport &report)
 
     const bool liveCycle=m_liveCycle.has_value();
     if (liveCycle) {
-        // Freeze this cycle before recording it; late DNS cannot pollute the next round.
-        m_discoveryService->beginGeneration(++m_scanGeneration);
+        // Keep this generation alive during the waiting interval so delayed DNS
+        // can enrich identity without changing reachability. The next round
+        // advances the generation before starting new work.
         m_deviceInventory->publishDevices(m_liveCycle->missed(m_deviceInventory->snapshot(),report));
     }
     const int count = static_cast<int>(liveCycle?m_liveCycle->size():m_deviceInventory->size());
