@@ -34,6 +34,7 @@ struct DeviceObservation
     QString vendor;
     std::optional<double> latencyMs{};
     bool reachable{false};
+    QDateTime observedUtc;
 };
 
 struct Device
@@ -47,6 +48,14 @@ struct Device
     DeviceReachability reachability{DeviceReachability::Unknown};
     QDateTime lastObservedUtc;
     bool notObservedInLatestScan{false};
+
+    // Identity evidence has its own provenance and age; it is not liveness.
+    QDateTime hostnameObservedUtc;
+    QDateTime macAddressObservedUtc;
+    QDateTime vendorObservedUtc;
+    std::optional<DiscoveryMethod> hostnameSource;
+    std::optional<DiscoveryMethod> macAddressSource;
+    std::optional<DiscoveryMethod> vendorSource;
 };
 
 class DeviceRegistry final
