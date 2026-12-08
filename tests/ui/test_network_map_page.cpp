@@ -349,6 +349,25 @@ private slots:
         QCOMPARE(group->count(), 1);
     }
 
+    void removesRetiredLiveAddressAndClearsSelection()
+    {
+        NetworkMapPage page;
+        page.resize(1000, 700);
+        page.show();
+        page.setScope(QHostAddress("192.168.1.0"), 24);
+        Device device;
+        device.address = QHostAddress("192.168.1.25");
+        page.upsertDevice(device);
+        QTRY_COMPARE(page.visibleDeviceCount(), 1);
+        page.selectAddress(device.address.toString());
+        QTRY_COMPARE(page.selectedAddress(), device.address.toString());
+
+        page.removeDevice(device.address);
+
+        QTRY_COMPARE(page.visibleDeviceCount(), 0);
+        QCOMPARE(page.selectedAddress(), QString());
+    }
+
     void deferredUpdatesAppearWhenPageIsShown()
     {
         NetworkMapPage page;
