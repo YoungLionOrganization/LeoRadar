@@ -198,6 +198,34 @@ private slots:
         QCOMPARE(multiAddress.observations().size(), 2);
     }
 
+    void inheritedMacAloneCannotRetireAnotherPreviousAddress()
+    {
+        Device oldAddress;
+        oldAddress.address = QHostAddress("192.168.1.33");
+        oldAddress.macAddress = "02:11:22:33:44:88";
+        Device retainedAddress = oldAddress;
+        retainedAddress.address = QHostAddress("192.168.1.34");
+
+        LiveScanCycle cycle;
+        cycle.setPreviousInventory({oldAddress, retainedAddress});
+        DeviceObservation icmp;
+        icmp.address = retainedAddress.address;
+        icmp.method = DiscoveryMethod::Icmp;
+        icmp.reachable = true;
+        QString error;
+        QVERIFY(cycle.observe(icmp, QDateTime::currentDateTimeUtc(), error));
+        QCOMPARE(cycle.find(retainedAddress.address)->macAddress, oldAddress.macAddress);
+
+        ScanReport complete;
+        complete.totalTargets = 254;
+        complete.completedTargets = 254;
+        QVERIFY(cycle.movedAddresses({oldAddress, retainedAddress}, complete).isEmpty());
+        const auto missed = cycle.missed({oldAddress, retainedAddress}, complete);
+        QCOMPARE(missed.size(), 1);
+        QCOMPARE(missed.constFirst().address, oldAddress.address);
+        QVERIFY(missed.constFirst().notObservedInLatestScan);
+    }
+
     void reverseDnsEnrichmentDoesNotRefreshRoundLiveness()
     {
         LiveScanCycle cycle;
