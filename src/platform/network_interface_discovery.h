@@ -8,6 +8,7 @@
 
 struct IcmpInterfaceBinding
 {
+    int interfaceIndex{0};
     QString interfaceName;
     QHostAddress sourceAddress;
 };
@@ -41,6 +42,10 @@ public:
     static QVector<NetworkInterfaceInfo> activeIpv4Interfaces();
     // Resolves the OS-selected egress interface without sending a UDP datagram.
     static std::optional<int> routeInterfaceIndex(const QHostAddress &destination);
+    // Captures the OS-selected egress interface and source address without sending traffic.
+    static std::optional<IcmpInterfaceBinding> routeIcmpBinding(const QHostAddress &destination);
+    static bool sameRouteBinding(const IcmpInterfaceBinding &left,
+                                 const IcmpInterfaceBinding &right);
     static bool isSupportedIpv4Address(const QHostAddress &address, int prefixLength);
     // Resolves a selected interface and a source address inside the requested scan CIDR.
     // Returns false rather than allowing the operating system to choose another route.
