@@ -25,6 +25,20 @@ enum class DeviceReachability
     Reachable
 };
 
+enum class NeighborCacheState
+{
+    Unknown,
+    Reachable,
+    Stale,
+    Delay,
+    Probe,
+    Failed,
+    Incomplete,
+    Permanent,
+    NoArp,
+    Unreachable
+};
+
 bool isValidUnicastMacAddress(const QString &value);
 
 struct DeviceObservation
@@ -37,6 +51,8 @@ struct DeviceObservation
     std::optional<double> latencyMs{};
     bool reachable{false};
     QDateTime observedUtc;
+    QDateTime neighborCacheReadUtc;
+    std::optional<NeighborCacheState> neighborState;
 };
 
 struct Device
@@ -58,6 +74,8 @@ struct Device
     std::optional<DiscoveryMethod> hostnameSource;
     std::optional<DiscoveryMethod> macAddressSource;
     std::optional<DiscoveryMethod> vendorSource;
+    QDateTime neighborCacheReadUtc;
+    std::optional<NeighborCacheState> neighborState;
 };
 
 class DeviceRegistry final
