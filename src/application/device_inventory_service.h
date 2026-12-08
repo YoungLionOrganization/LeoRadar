@@ -16,6 +16,7 @@ public:
 
     void publishDevice(const Device &device);
     void publishDevices(const QVector<Device> &devices);
+    bool removeDevice(const QHostAddress &address);
     bool mergeObservation(const DeviceObservation &observation, QString &error);
     std::optional<Device> find(const QHostAddress &address) const;
     QVector<Device> snapshot() const;
@@ -25,6 +26,7 @@ public:
 
 signals:
     void deviceUpdated(const Device &device);
+    void deviceRemoved(const QHostAddress &address);
     void inventoryCleared();
     void inventoryChanged(qsizetype deviceCount);
 
