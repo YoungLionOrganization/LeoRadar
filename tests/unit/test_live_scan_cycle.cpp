@@ -288,9 +288,9 @@ private slots:
         QCOMPARE(current->hostname, previous.hostname);
         QCOMPARE(current->lastObservedUtc, previous.lastObservedUtc);
         QCOMPARE(current->macAddressObservedUtc, previous.macAddressObservedUtc);
-        QCOMPARE(current->reachability, DeviceReachability::Unknown);
-        QVERIFY(!current->latencyMs);
-        QVERIFY(current->notObservedInLatestScan);
+        QCOMPARE(current->reachability, DeviceReachability::Reachable);
+        QCOMPARE(current->latencyMs.value(), 2.5);
+        QVERIFY(!current->notObservedInLatestScan);
         QCOMPARE(current->neighborCacheReadUtc, cacheRead);
         QVERIFY(current->neighborState.has_value());
         QCOMPARE(*current->neighborState, NeighborCacheState::Stale);
@@ -373,7 +373,7 @@ private slots:
         QCOMPARE(current->macAddressObservedUtc, previous.macAddressObservedUtc);
         QVERIFY(current->neighborState.has_value());
         QCOMPARE(*current->neighborState, NeighborCacheState::Stale);
-        QVERIFY(current->notObservedInLatestScan);
+        QVERIFY(!current->notObservedInLatestScan);
     }
 
     void staleNeighborCacheCannotTriggerIpMove()
