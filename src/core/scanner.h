@@ -29,6 +29,11 @@ struct ScanRequest
     bool resolveHostnames{true};
     bool activeArp{false};
     bool localServices{false};
+    // Set only for live sessions that pin a custom CIDR to its initial route.
+    bool enforceIcmpBinding{false};
+    int icmpInterfaceIndex{0};
+    QString icmpInterfaceName;
+    QHostAddress icmpSourceAddress;
 };
 
 struct ScanReport
