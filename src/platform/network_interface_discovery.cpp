@@ -69,10 +69,7 @@ std::optional<IcmpInterfaceBinding> NetworkInterfaceDiscovery::routeIcmpBinding(
         for (const QNetworkAddressEntry &entry : interface.addressEntries()) {
             if (entry.ip() != localAddress)
                 continue;
-            const auto flags = interface.flags();
-            if (!flags.testFlag(QNetworkInterface::IsUp)
-                || !flags.testFlag(QNetworkInterface::IsRunning)
-                || interface.name().trimmed().isEmpty())
+            if (interface.name().trimmed().isEmpty())
                 return std::nullopt;
             IcmpInterfaceBinding binding;
             binding.interfaceIndex = interface.index();
