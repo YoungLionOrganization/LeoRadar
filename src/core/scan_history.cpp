@@ -12,7 +12,7 @@
 
 namespace {
 QString trHistory(const char *s) { return QCoreApplication::translate("LeoRadar", s); }
-QJsonObject deviceJson(const Device &d)
+QJsonObject deviceJson(const Device &d, bool includeProviderTimes = true)
 {
     QJsonArray methods;
     for (auto method : d.discoveryMethods) methods.append(int(method));
@@ -20,6 +20,16 @@ QJsonObject deviceJson(const Device &d)
         {"mac",d.macAddress},{"vendor",d.vendor},{"reachable", d.reachability == DeviceReachability::Reachable},
         {"methods", methods}};
     if (d.latencyMs) obj.insert("latencyMs", *d.latencyMs);
+    if (includeProviderTimes) {
+        QJsonArray providerTimes;
+        for (auto it=d.providerLastObservedUtc.cbegin();
+             it!=d.providerLastObservedUtc.cend();++it) {
+            providerTimes.append(QJsonObject{
+                {"provider",int(it.key())},
+                {"observedUtc",it.value().toUTC().toString(Qt::ISODateWithMs)}});
+        }
+        obj.insert("providerLastSeen",providerTimes);
+    }
     return obj;
 }
 }
@@ -28,6 +38,19 @@ QJsonObject HistoryEntry::toJson() const
 {
     QJsonArray items;
     for (const auto &device : devices) items.append(deviceJson(device));
+    QJsonArray providers;
+    for (auto it=report.providerStatuses.cbegin();
+         it!=report.providerStatuses.cend();++it) {
+        QJsonObject status{{"provider",int(it.key())},
+            {"state",int(it->state)},
+            {"observationCount",int(it->observationCount)},
+            {"error",it->error}};
+        if (it->lastObservationUtc.isValid())
+            status.insert("lastObservationUtc",it->lastObservationUtc.toUTC().toString(Qt::ISODateWithMs));
+        if (it->completedUtc.isValid())
+            status.insert("completedUtc",it->completedUtc.toUTC().toString(Qt::ISODateWithMs));
+        providers.append(status);
+    }
     QJsonObject object{{"id",id},{"startedUtc",startedUtc.toUTC().toString(Qt::ISODateWithMs)},
         {"durationMs",double(durationMs)},{"target",target},{"adapter",adapter},
         {"network",request.network.toString()},{"prefix",request.prefixLength},
@@ -35,7 +58,7 @@ QJsonObject HistoryEntry::toJson() const
         {"interfaceIndex",request.interfaceIndex},{"dns",request.resolveHostnames},{"neighbors",request.readNeighborTable},{"activeArp",request.activeArp},{"localServices",request.localServices},
         {"completed",int(report.completedTargets)},{"total",int(report.totalTargets)},
         {"cancelled",report.cancelled},{"error",report.error},{"neighborError",report.neighborError},
-        {"devices",items}};
+        {"providerStatuses",providers},{"devices",items}};
     if (pendingDnsLookupsAtSave.has_value())
         object.insert("pendingDnsLookupsAtSave", *pendingDnsLookupsAtSave);
     return object;
@@ -79,6 +102,39 @@ std::optional<HistoryEntry> HistoryEntry::fromJson(const QJsonObject &o)
     e.report.cancelled=o.value("cancelled").toBool();
     e.report.error=o.value("error").toString();
     e.report.neighborError=o.value("neighborError").toString();
+    if (o.contains("providerStatuses")) {
+        if (!o.value("providerStatuses").isArray()
+            || o.value("providerStatuses").toArray().size()>8)
+            return std::nullopt;
+        QSet<int> seenProviders;
+        for (const auto &value : o.value("providerStatuses").toArray()) {
+            if (!value.isObject()) return std::nullopt;
+            const auto statusObject=value.toObject();
+            const int provider=statusObject.value("provider").toInt(-1);
+            const int state=statusObject.value("state").toInt(-1);
+            const int count=statusObject.value("observationCount").toInt(-1);
+            if (provider<0 || provider>int(DiscoveryProvider::Udp)
+                || state<0 || state>int(DiscoveryProviderState::Cancelled)
+                || count<0 || count>8192 || seenProviders.contains(provider))
+                return std::nullopt;
+            seenProviders.insert(provider);
+            DiscoveryProviderStatus status;
+            status.state=static_cast<DiscoveryProviderState>(state);
+            status.observationCount=static_cast<quint32>(count);
+            status.error=statusObject.value("error").toString();
+            if (statusObject.contains("lastObservationUtc")) {
+                status.lastObservationUtc=QDateTime::fromString(
+                    statusObject.value("lastObservationUtc").toString(),Qt::ISODateWithMs);
+                if (!status.lastObservationUtc.isValid()) return std::nullopt;
+            }
+            if (statusObject.contains("completedUtc")) {
+                status.completedUtc=QDateTime::fromString(
+                    statusObject.value("completedUtc").toString(),Qt::ISODateWithMs);
+                if (!status.completedUtc.isValid()) return std::nullopt;
+            }
+            e.report.providerStatuses.insert(static_cast<DiscoveryProvider>(provider),status);
+        }
+    }
     QSet<quint32> seen;
     for (const auto &value : o.value("devices").toArray()) {
         if (!value.isObject()) return std::nullopt;
@@ -102,6 +158,25 @@ std::optional<HistoryEntry> HistoryEntry::fromJson(const QJsonObject &o)
             const int n=method.toInt(-1);
             if(n<0||n>int(DiscoveryMethod::Ssdp)) return std::nullopt;
             device.discoveryMethods.append(static_cast<DiscoveryMethod>(n));
+        }
+        if (d.contains("providerLastSeen")) {
+            if (!d.value("providerLastSeen").isArray()
+                || d.value("providerLastSeen").toArray().size()>8)
+                return std::nullopt;
+            QSet<int> seenDeviceProviders;
+            for (const auto &providerValue : d.value("providerLastSeen").toArray()) {
+                if (!providerValue.isObject()) return std::nullopt;
+                const auto providerObject=providerValue.toObject();
+                const int provider=providerObject.value("provider").toInt(-1);
+                const QDateTime observed=QDateTime::fromString(
+                    providerObject.value("observedUtc").toString(),Qt::ISODateWithMs);
+                if (provider<0 || provider>int(DiscoveryProvider::Udp)
+                    || !observed.isValid() || seenDeviceProviders.contains(provider))
+                    return std::nullopt;
+                seenDeviceProviders.insert(provider);
+                device.providerLastObservedUtc.insert(
+                    static_cast<DiscoveryProvider>(provider),observed.toUTC());
+            }
         }
         e.devices.append(device);
     }
@@ -172,8 +247,8 @@ bool ScanHistory::clear(QString &error) { return persist({},error); }
 HistoryDiff ScanHistory::compare(const HistoryEntry &older,const HistoryEntry &newer)
 {
     QMap<QString,QJsonObject> a,b;
-    for(const auto &d:older.devices) a.insert(d.address.toString(),deviceJson(d));
-    for(const auto &d:newer.devices) b.insert(d.address.toString(),deviceJson(d));
+    for(const auto &d:older.devices) a.insert(d.address.toString(),deviceJson(d,false));
+    for(const auto &d:newer.devices) b.insert(d.address.toString(),deviceJson(d,false));
     HistoryDiff diff;
     for(auto it=b.cbegin();it!=b.cend();++it)
         if(!a.contains(it.key())) diff.added.append(it.key());

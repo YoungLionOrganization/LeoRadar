@@ -70,6 +70,9 @@ struct ScanReport
     QString neighborError;
 };
 
+QString discoveryProviderName(DiscoveryProvider provider);
+QString discoveryProviderStateName(DiscoveryProviderState state);
+
 class NetworkScanner
 {
 public:

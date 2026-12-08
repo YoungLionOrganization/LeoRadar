@@ -31,6 +31,34 @@ quint32 maskForPrefix(int prefix)
 }
 }
 
+QString discoveryProviderName(DiscoveryProvider provider)
+{
+    switch (provider) {
+    case DiscoveryProvider::Icmp: return QCoreApplication::translate("LeoRadar", "ICMP");
+    case DiscoveryProvider::ActiveArp: return QCoreApplication::translate("LeoRadar", "Etkin ARP");
+    case DiscoveryProvider::NeighborCache: return QCoreApplication::translate("LeoRadar", "Komşu önbelleği");
+    case DiscoveryProvider::Mdns: return QCoreApplication::translate("LeoRadar", "mDNS");
+    case DiscoveryProvider::Ssdp: return QCoreApplication::translate("LeoRadar", "SSDP");
+    case DiscoveryProvider::ReverseDns: return QCoreApplication::translate("LeoRadar", "Reverse DNS");
+    case DiscoveryProvider::TcpConnect: return QCoreApplication::translate("LeoRadar", "TCP bağlantısı");
+    case DiscoveryProvider::Udp: return QCoreApplication::translate("LeoRadar", "UDP");
+    }
+    return QCoreApplication::translate("LeoRadar", "Bilinmeyen sağlayıcı");
+}
+
+QString discoveryProviderStateName(DiscoveryProviderState state)
+{
+    switch (state) {
+    case DiscoveryProviderState::NotRequested: return QCoreApplication::translate("LeoRadar", "İstenmedi");
+    case DiscoveryProviderState::Completed: return QCoreApplication::translate("LeoRadar", "Tamamlandı");
+    case DiscoveryProviderState::Degraded: return QCoreApplication::translate("LeoRadar", "Kısmi");
+    case DiscoveryProviderState::Failed: return QCoreApplication::translate("LeoRadar", "Başarısız");
+    case DiscoveryProviderState::NotRun: return QCoreApplication::translate("LeoRadar", "Çalıştırılmadı");
+    case DiscoveryProviderState::Cancelled: return QCoreApplication::translate("LeoRadar", "İptal edildi");
+    }
+    return QCoreApplication::translate("LeoRadar", "Bilinmiyor");
+}
+
 bool NetworkScanner::validateRequest(const ScanRequest &request, QString &error)
 {
     error.clear();

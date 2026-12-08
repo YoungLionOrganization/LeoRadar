@@ -784,7 +784,9 @@ void MainWindow::handleScanFinished(const ScanReport &report)
     }
     const int count = static_cast<int>(liveCycle?m_liveCycle->size():m_deviceInventory->size());
     setStatusMessage([count, completed = report.completedTargets, total = report.totalTargets,
-                      error = report.error, cancelled = report.cancelled, neighborError = report.neighborError] {
+                      error = report.error, cancelled = report.cancelled,
+                      neighborError = report.neighborError,
+                      providerStatuses = report.providerStatuses] {
         const QString progress = QString(QCoreApplication::translate("LeoRadar", "%1/%2 hedef kontrol edildi"))
             .arg(completed).arg(total);
         QString message;
@@ -798,8 +800,24 @@ void MainWindow::handleScanFinished(const ScanReport &report)
             message = count == 0
                 ? QString(QCoreApplication::translate("LeoRadar", "Tarama tamamlandı · %1. Yanıt veren cihaz bulunamadı; güvenlik duvarları ICMP yanıtlarını engelliyor olabilir.")).arg(progress)
                 : QString(QCoreApplication::translate("LeoRadar", "Tarama tamamlandı · %1 yanıt veren cihaz bulundu · %2.")).arg(count).arg(progress);
+        QStringList degradedProviders;
+        for (auto it=providerStatuses.cbegin();it!=providerStatuses.cend();++it) {
+            if (it->state!=DiscoveryProviderState::Degraded
+                && it->state!=DiscoveryProviderState::Failed)
+                continue;
+            QString detail=discoveryProviderName(it.key())+QStringLiteral(": ")
+                +discoveryProviderStateName(it->state);
+            if (!it->error.isEmpty())
+                detail+=QStringLiteral(" (")+it->error+QLatin1Char(')');
+            degradedProviders.append(detail);
+        }
+        if (!degradedProviders.isEmpty()) {
+            message+=QStringLiteral(" ")+QString(
+                QCoreApplication::translate("LeoRadar","Keşif kapsamı kısmi: %1"))
+                .arg(degradedProviders.join(QStringLiteral(" · ")));
+        }
         if (!neighborError.isEmpty())
-            message += QCoreApplication::translate("LeoRadar", " MAC bilgisi alınamadı: ") + neighborError;
+            message += QCoreApplication::translate("LeoRadar", " Keşif sağlayıcısı uyarısı: ") + neighborError;
         return message;
     });
     if (m_pendingHistory) {
@@ -843,6 +861,7 @@ void MainWindow::addResult(const ScanResult &result, DiscoveryMethod method)
     observation.hostname = result.hostname;
     observation.latencyMs = result.latencyMs;
     observation.reachable = result.status == "Çevrimiçi";
+    observation.observedUtc = result.observedUtc;
     addObservation(observation);
 }
 
