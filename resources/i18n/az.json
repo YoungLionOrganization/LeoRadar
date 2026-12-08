@@ -560,5 +560,9 @@
   "Özel CIDR hedefi için kullanılabilir bir çıkış rotası belirlenemedi. Ağ bağlantınızı kontrol edin.": "Xüsusi CIDR hədəfi üçün uyğun çıxış marşrutu müəyyən edilmədi. Şəbəkə bağlantınızı yoxlayın.",
   "Ağ rotası değişti · Canlı izleme durduruldu. Hedefi ve ağı kontrol edip yeniden başlatın.": "Şəbəkə marşrutu dəyişdi · Canlı izləmə dayandırıldı. Hədəfi və şəbəkəni yoxlayıb yenidən başladın.",
   "Ağ rotası değişti": "Şəbəkə marşrutu dəyişdi",
-  "Canlı izleme güvenlik için durduruldu. Ağ rotası değişti. Yeni rotayı kullanmak için hedefi gözden geçirip canlı izlemeyi yeniden başlatın.": "Şəbəkə marşrutu dəyişdiyi üçün təhlükəsizlik məqsədilə canlı izləmə dayandırıldı. Yeni marşrutdan istifadə etmək üçün hədəfi yoxlayıb canlı izləməni yenidən başladın."
+  "Canlı izleme güvenlik için durduruldu. Ağ rotası değişti. Yeni rotayı kullanmak için hedefi gözden geçirip canlı izlemeyi yeniden başlatın.": "Şəbəkə marşrutu dəyişdiyi üçün təhlükəsizlik məqsədilə canlı izləmə dayandırıldı. Yeni marşrutdan istifadə etmək üçün hədəfi yoxlayıb canlı izləməni yenidən başladın.",
+  "DNS zenginleştirmesi kapalı": "DNS zənginləşdirilməsi söndürülüb",
+  "DNS zenginleştirmesi tamamlandı": "DNS zənginləşdirilməsi tamamlandı",
+  "DNS zenginleştirmesi eksik (%1 bekleyen sorgu)": "DNS zənginləşdirilməsi tamamlanmayıb (%1 sorğu gözləyir)",
+  "Eski kayıtta DNS zenginleştirme durumu bilinmiyor": "Əvvəlki qeyddə DNS zənginləşdirilməsi statusu məlum deyil"
 }
