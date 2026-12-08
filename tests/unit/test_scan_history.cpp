@@ -1,4 +1,5 @@
 #include "scan_history.h"
+#include "discovery_service.h"
 #include <QFile>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -50,6 +51,58 @@ private slots:
         const auto restoredLegacy = HistoryEntry::fromJson(legacyJson);
         QVERIFY(restoredLegacy.has_value());
         QVERIFY(!restoredLegacy->pendingDnsLookupsAtSave.has_value());
+    }
+
+    void delayedResolverPendingCountIsFrozenInHistorySnapshot()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = dir.filePath("history.json");
+        QVector<DiscoveryService::Completion> completions;
+        int nextId = 1;
+        DiscoveryService service(
+            nullptr,
+            [&completions, &nextId](const QString &, QObject *,
+                                    DiscoveryService::Completion completion) {
+                completions.append(std::move(completion));
+                return nextId++;
+            },
+            [](int) {});
+        QSignalSpy resolved(&service, &DiscoveryService::hostnameResolved);
+        service.beginGeneration(31);
+        service.requestReverseLookup("192.0.2.1", 31);
+        service.requestReverseLookup("192.0.2.2", 31);
+        QCOMPARE(service.pendingLookupCount(), 2);
+        QCOMPARE(completions.size(), 2);
+
+        HistoryEntry snapshot = entry("delayed-dns");
+        snapshot.request.resolveHostnames = true;
+        snapshot.pendingDnsLookupsAtSave = service.pendingLookupCount();
+        QString error;
+        ScanHistory history(path);
+        QVERIFY(history.load(error));
+        QVERIFY2(history.append(snapshot, error), qPrintable(error));
+
+        completions.at(0)("resolved-one.example", true);
+        QCOMPARE(service.pendingLookupCount(), 1);
+        QCOMPARE(resolved.size(), 1);
+
+        ScanHistory afterFirstCompletion(path);
+        QVERIFY(afterFirstCompletion.load(error));
+        QCOMPARE(afterFirstCompletion.entries().first().pendingDnsLookupsAtSave.value(), 2);
+        QCOMPARE(afterFirstCompletion.entries().first().devices.first().hostname,
+                 QStringLiteral("nas"));
+
+        // A new scan generation cancels the old request. Its delayed callback
+        // cannot publish into the new generation or rewrite the saved snapshot.
+        service.beginGeneration(32);
+        completions.at(1)("late-two.example", true);
+        QCOMPARE(resolved.size(), 1);
+        ScanHistory afterGenerationChange(path);
+        QVERIFY(afterGenerationChange.load(error));
+        QCOMPARE(afterGenerationChange.entries().first().pendingDnsLookupsAtSave.value(), 2);
+        QCOMPARE(afterGenerationChange.entries().first().devices.first().hostname,
+                 QStringLiteral("nas"));
     }
 
     void rejectsInvalidPendingDnsCounts()
