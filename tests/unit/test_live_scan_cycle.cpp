@@ -143,6 +143,13 @@ private slots:
         previous.address = QHostAddress("192.168.1.30");
         previous.macAddress = "02:11:22:33:44:66";
         previous.hostname = "moving-host";
+        previous.vendor = "Moving Vendor";
+        previous.hostnameObservedUtc = QDateTime::currentDateTimeUtc().addSecs(-90);
+        previous.macAddressObservedUtc = previous.hostnameObservedUtc;
+        previous.vendorObservedUtc = previous.hostnameObservedUtc;
+        previous.hostnameSource = DiscoveryMethod::ReverseDns;
+        previous.macAddressSource = DiscoveryMethod::Arp;
+        previous.vendorSource = DiscoveryMethod::Arp;
 
         LiveScanCycle cycle;
         cycle.setPreviousInventory({previous});
@@ -171,6 +178,13 @@ private slots:
         QVERIFY(cycle.find(firstCurrent.address));
         QVERIFY(cycle.find(secondCurrent.address));
         QVERIFY(!cycle.find(previous.address));
+        QCOMPARE(cycle.find(firstCurrent.address)->hostname, previous.hostname);
+        QCOMPARE(cycle.find(firstCurrent.address)->vendor, previous.vendor);
+        QCOMPARE(cycle.find(firstCurrent.address)->hostnameObservedUtc,
+                 previous.hostnameObservedUtc);
+        QCOMPARE(cycle.find(firstCurrent.address)->macAddress, previous.macAddress);
+        QVERIFY(cycle.find(firstCurrent.address)->reachability == DeviceReachability::Unknown);
+        QVERIFY(!cycle.find(firstCurrent.address)->latencyMs);
 
         // If the old address is also observed in this round, it is a
         // simultaneous current address and must not be retired as an alias.
