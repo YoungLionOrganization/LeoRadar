@@ -3,6 +3,7 @@
 #include <QDateTime>
 #include <QJsonObject>
 #include <QSet>
+#include <optional>
 
 struct HistoryEntry {
     QString id;
@@ -13,6 +14,9 @@ struct HistoryEntry {
     ScanRequest request;
     ScanReport report;
     QVector<Device> devices;
+    // Number of reverse-DNS lookups still pending when this snapshot was saved.
+    // Missing means a legacy record whose enrichment state was not recorded.
+    std::optional<int> pendingDnsLookupsAtSave;
     QJsonObject toJson() const;
     static std::optional<HistoryEntry> fromJson(const QJsonObject &object);
 };
