@@ -40,6 +40,7 @@
 #define NOMINMAX
 #endif
 #include <winsock2.h>
+#include <ws2ipdef.h>
 #include <windows.h>
 #include <iphlpapi.h>
 #elif defined(Q_OS_MACOS)
@@ -134,6 +135,37 @@ NeighborCacheState neighborStateFromLinux(unsigned short state)
     return NeighborCacheState::Unknown;
 }
 #elif defined(Q_OS_WIN)
+struct LeoNeighborIpNetRow2
+{
+    SOCKADDR_INET Address;
+    ULONG InterfaceIndex;
+    ULONGLONG InterfaceLuid;
+    UCHAR PhysicalAddress[32];
+    ULONG PhysicalAddressLength;
+    NL_NEIGHBOR_STATE State;
+    union {
+        struct {
+            BOOLEAN IsRouter : 1;
+            BOOLEAN IsUnreachable : 1;
+        };
+        UCHAR Flags;
+    };
+    union {
+        ULONG LastReachable;
+        ULONG LastUnreachable;
+    } ReachabilityTime;
+};
+
+struct LeoNeighborIpNetTable2
+{
+    ULONG NumEntries;
+    LeoNeighborIpNetRow2 Table[1];
+};
+
+using GetIpNetTable2Function = DWORD (WINAPI *)(ADDRESS_FAMILY,
+                                                LeoNeighborIpNetTable2 **);
+using FreeMibTableFunction = VOID (WINAPI *)(PVOID);
+
 NeighborCacheState neighborStateFromWindows(NL_NEIGHBOR_STATE state)
 {
     switch (state) {
@@ -300,23 +332,46 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
     ::close(socketFd);
 
 #elif defined(Q_OS_WIN)
-    PMIB_IPNET_TABLE2 table = nullptr;
-    const ULONG result = GetIpNetTable2(AF_INET, &table);
-    if (result == ERROR_NO_DATA || result == ERROR_NOT_FOUND)
+    HMODULE ipHelperModule = LoadLibraryW(L"iphlpapi.dll");
+    if (!ipHelperModule) {
+        report.error = QCoreApplication::translate(
+            "LeoRadar", "Windows komşu tablosu kitaplığı yüklenemedi.");
         return report;
+    }
+
+    const auto getIpNetTable2 = reinterpret_cast<GetIpNetTable2Function>(
+        GetProcAddress(ipHelperModule, "GetIpNetTable2"));
+    const auto freeMibTable = reinterpret_cast<FreeMibTableFunction>(
+        GetProcAddress(ipHelperModule, "FreeMibTable"));
+    if (!getIpNetTable2 || !freeMibTable) {
+        FreeLibrary(ipHelperModule);
+        report.error = QCoreApplication::translate(
+            "LeoRadar", "Windows komşu durumu API'si bu sistemde kullanılamıyor.");
+        return report;
+    }
+
+    LeoNeighborIpNetTable2 *table = nullptr;
+    const DWORD result = getIpNetTable2(AF_INET, &table);
+    if (result == ERROR_NOT_FOUND || result == ERROR_NO_DATA) {
+        if (table)
+            freeMibTable(table);
+        FreeLibrary(ipHelperModule);
+        return report;
+    }
     if (result != NO_ERROR || !table) {
+        if (table)
+            freeMibTable(table);
+        FreeLibrary(ipHelperModule);
         report.error = QCoreApplication::translate(
             "LeoRadar", "Windows komşu tablosu okunamadı (hata %1).").arg(result);
-        if (table)
-            FreeMibTable(table);
         return report;
     }
 
     for (ULONG index = 0; index < table->NumEntries; ++index) {
-        const MIB_IPNET_ROW2 &row = table->Table[index];
+        const LeoNeighborIpNetRow2 &row = table->Table[index];
         if (row.Address.si_family != AF_INET
             || (request.interfaceIndex > 0
-                && row.InterfaceIndex != static_cast<NET_IFINDEX>(request.interfaceIndex))
+                && row.InterfaceIndex != static_cast<ULONG>(request.interfaceIndex))
             || row.PhysicalAddressLength != 6) {
             continue;
         }
@@ -336,7 +391,9 @@ NeighborTableReport NeighborTableReader::read(const ScanRequest &request)
             ? NeighborCacheState::Unreachable : neighborStateFromWindows(row.State);
         report.observations.append(observationFor(address, mac, state, cacheReadUtc));
     }
-    FreeMibTable(table);
+
+    freeMibTable(table);
+    FreeLibrary(ipHelperModule);
 
 #elif defined(Q_OS_MACOS)
     int mib[6] = {CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_FLAGS, RTF_LLINFO};
