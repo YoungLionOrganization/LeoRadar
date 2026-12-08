@@ -6,9 +6,9 @@
 
 LeoRadar; yerel ağları keşfetmek, cihazları doğru ve anlaşılır biçimde tanımlamak, canlı ağ durumunu görselleştirmek ve ihtiyaç duyulduğunda daha derin teknik analiz sunmak için geliştirilen açık kaynaklı bir masaüstü uygulamasıdır.
 
-Teknoloji temeli C++20, Qt 6 Widgets ve CMake'tir. Öncelikli masaüstü ortamı Linux'tur; uzun vadeli hedef platformlar Windows ve macOS'u da kapsar.
+Teknoloji temeli C++20, Qt 6 Widgets ve CMake'tir. Şu anki geliştirme ve doğrulama hedefi **Arch Linux**'tur. Diğer masaüstü platformları mevcut çalışma kapsamına dahil değildir.
 
-Ürünün kapsamı, kullanıcı akışları ve özellik davranışları [product-spec.md](product-spec.md) belgesinde; canlı izleme tasarımı [livemonitor.md](livemonitor.md), bunun uygulama ve mimari stratejisi ise [live-monitoring-implementation.md](live-monitoring-implementation.md) belgesinde tanımlanır.
+Ürünün kapsamı, kullanıcı akışları ve özellik davranışları [product-spec.md](product-spec.md) belgesinde; canlı izleme tasarım hedefleri ise [livemonitor.md](livemonitor.md) belgesinde tanımlanır. Uygulamanın mevcut mimarisi [architecture.md](../docs/architecture.md) içinde belgelenir.
 
 ## 2. Geliştirme ilkeleri
 
@@ -18,7 +18,7 @@ Teknoloji temeli C++20, Qt 6 Widgets ve CMake'tir. Öncelikli masaüstü ortamı
 - **Kademeli mimari:** Büyük yeniden yazımlar yerine küçük, test edilebilir ve geri alınabilir iyileştirmeler tercih edilmelidir.
 - **Ölçerek iyileştir:** Performans ve ölçek sorunları ölçümle belirlenmeli; kanıtsız optimizasyon veya soyutlama yapılmamalıdır.
 - **Gizlilik ve kapsam:** Tarama hedefi, yöntemleri ve olası etkisi kullanıcı tarafından anlaşılmalı; veri varsayılan olarak yerel kalmalıdır.
-- **Gerçek tamamlanma:** Bir yetenek yalnızca kodda bulunmasıyla değil, uygun test ve platform doğrulamasıyla güvenilir kabul edilir.
+- **Gerçek tamamlanma:** Bir yetenek yalnızca kodda bulunmasıyla değil, uygun test ve Arch Linux üzerinde doğrulamayla güvenilir kabul edilir.
 
 ## 3. Geliştirme sırası
 
@@ -26,7 +26,7 @@ Geliştirme sırası aşağıdaki stratejik aşamalara dayanır. Bunlar tek tek 
 
 ### Aşama 1 — Mevcut durumun doğrulanması
 
-Mevcut kod ve açık sorunlar incelenerek gerçek hatalar, teknik borç, tekrar eden kayıtlar ve kanıt bekleyen iddialar ayrıştırılır. Sorunların etkisi, tekrar üretilebilirliği, platform kapsamı ve birbirine bağımlılığı anlaşılır hâle getirilir.
+Mevcut kod ve açık sorunlar incelenerek gerçek hatalar, teknik borç, tekrar eden kayıtlar ve kanıt bekleyen iddialar ayrıştırılır. Sorunların etkisi, tekrar üretilebilirliği ve birbirine bağımlılığı anlaşılır hâle getirilir.
 
 ### Aşama 2 — Ağ kapsamı ve cihaz kimliği doğruluğu
 
@@ -44,17 +44,17 @@ Yerel geçmiş, karşılaştırma ve dışa aktarma işlemleri eşzamanlılık, 
 
 Küçük, orta ve büyük ağlarda tarama, tablo, filtreleme, harita ve dışa aktarma davranışları ölçülmelidir. Arayüz güncellemeleri artımlı olmalı, ana iş parçacığını bloke etmemeli ve eski veriyi güncelmiş gibi göstermemelidir.
 
-### Aşama 6 — CI, platform ve yayın güvenilirliği
+### Aşama 6 — Arch Linux derleme, test ve yayın güvenilirliği
 
-Desteklenen platformlarda derleme, test, temiz kurulum, temel tarama, iptal, yükseltme ve kaldırma davranışları doğrulanmalıdır. Yayın süreci aynı kaynak commit'i ve doğrulanmış artifact'ları temel almalıdır.
+CachyOS dahil Arch Linux tabanlı sistemlerde derleme, test, temiz kurulum, temel tarama, iptal, yükseltme ve kaldırma davranışları doğrulanmalıdır. Yayın süreci aynı kaynak commit'ini ve doğrulanmış artifact'ları temel almalıdır.
 
 ### Aşama 7 — Ürün kapsamının genişletilmesi
 
-Stabilite temeli güvenceye alındıktan sonra ürün gereksinimlerinde tanımlanan daha ileri özellikler önceliklendirilir. Bunlar arasında daha kapsamlı TCP/UDP ve servis analizi, ek görselleştirmeler, IPv6 ve gelişmiş ağ bilgileri bulunabilir. Her yeni özellik açık kullanıcı kapsamı, kaynak sınırları, gizlilik ve platform davranışıyla tasarlanmalıdır.
+Stabilite temeli güvenceye alındıktan sonra ürün gereksinimlerinde tanımlanan daha ileri özellikler önceliklendirilir. Bunlar arasında daha kapsamlı TCP/UDP ve servis analizi, ek görselleştirmeler, IPv6 ve gelişmiş ağ bilgileri bulunabilir. Her yeni özellik açık kullanıcı kapsamı, kaynak sınırları ve gizlilik ilkeleriyle tasarlanmalıdır.
 
 ## 4. Stabilite kapısının anlamı
 
-Yeni büyük özellik geliştirmeye geçmeden önce kritik ve yüksek etkili doğrulanmış sorunlar çözülmüş veya gerekçeli biçimde ertelenmiş olmalıdır. Ağ kapsamı, cihaz kimliği, canlı veri, geçmiş, performans ve yayın akışı için uygun test ve platform doğrulamaları bulunmalıdır.
+Yeni büyük özellik geliştirmeye geçmeden önce kritik ve yüksek etkili doğrulanmış sorunlar çözülmüş veya gerekçeli biçimde ertelenmiş olmalıdır. Ağ kapsamı, cihaz kimliği, canlı veri, geçmiş, performans ve yayın akışı için uygun test ve Arch Linux doğrulamaları bulunmalıdır.
 
 Stabilite, yalnızca CI'nin yeşil olması değildir: gerçek ağlarda yanıltıcı sonuç üretmemek, hataları güvenli yönetmek, mevcut işlevleri korumak ve kullanıcıya dürüst durum bilgisi sunmak da bu kapının parçasıdır.
 
@@ -66,7 +66,6 @@ Belgeler farklı amaçlara hizmet eder; aynı görev listesi birden fazla yerde 
 |---|---|
 | [product-spec.md](product-spec.md) | Ürün vizyonu, kullanıcı deneyimi ve özellik gereksinimleri |
 | [livemonitor.md](livemonitor.md) | Canlı izleme ve ağ topolojisi tasarım hedefleri |
-| [live-monitoring-implementation.md](live-monitoring-implementation.md) | Canlı izleme geliştirme sırası, mimari sınırlar ve uygulama stratejisi |
 | [architecture.md](../docs/architecture.md) | Mevcut yazılım mimarisi, veri akışı ve katman sınırları |
 | [design-system.md](../docs/design-system.md) | Görsel dil, tema, QSS ve UI bileşen ilkeleri |
 | [testing.md](../docs/testing.md) | Test yaklaşımı, kalite güvencesi ve doğrulama yöntemi |
