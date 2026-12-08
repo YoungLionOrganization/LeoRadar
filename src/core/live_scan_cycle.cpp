@@ -125,11 +125,21 @@ bool LiveScanCycle::observe(const DeviceObservation &observation,
                 device.macAddress = previous->macAddress;
                 device.macAddressObservedUtc = previous->macAddressObservedUtc;
                 device.macAddressSource = previous->macAddressSource;
+            } else if (!device.macAddressObservedUtc.isValid()
+                       && previous->macAddressObservedUtc.isValid()) {
+                device.macAddressObservedUtc = previous->macAddressObservedUtc;
+                if (previous->macAddressSource.has_value())
+                    device.macAddressSource = previous->macAddressSource;
             }
             if (device.vendor.isEmpty()) {
                 device.vendor = previous->vendor;
                 device.vendorObservedUtc = previous->vendorObservedUtc;
                 device.vendorSource = previous->vendorSource;
+            } else if (!device.vendorObservedUtc.isValid()
+                       && previous->vendorObservedUtc.isValid()) {
+                device.vendorObservedUtc = previous->vendorObservedUtc;
+                if (previous->vendorSource.has_value())
+                    device.vendorSource = previous->vendorSource;
             }
             for (const auto method : previous->discoveryMethods) {
                 if (!device.discoveryMethods.contains(method))
