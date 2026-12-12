@@ -1,5 +1,13 @@
 # LeoRadar · roadmap
 
+## Proposed delivery order
+
+Use the linked checks to identify gaps first. If the current implementation already passes, record the evidence and skip the change. These proposals carry no release commitment.
+
+1. Resolve conflicting observations with traceable identity rules. [Checks 1.1 and 1.2](ARCHITECTURE.md#L15-L27)
+2. Validate session cancellation on Arch Linux before extending live views. [Checks 2.1 and 2.2](ARCHITECTURE.md#L29-L41)
+3. Label inferred topology separately and record remaining platform gaps. [Checks 3.1 and 3.2](ARCHITECTURE.md#L43-L55)
+
 ## Verification plan
 
 Baseline `ee9d13889d`. Read the [architecture preamble](ARCHITECTURE.md#system-boundary) and [agent rules](AGENTS.md). These proposed checks track evidence separately from feature delivery. Existing release plans and policies retain their priority.
