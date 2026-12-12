@@ -16,6 +16,10 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 releases/release.py metadata
+      - name: Validate architecture and roadmap references
+        run: |
+          python3 tools/sync_roadmap_refs.py --check
+          python3 tests/test_roadmap_refs.py
       - name: Validate desktop widget reader and installer scripts
         run: |
           python3 -m unittest discover -s desktop/widgets/tests
